@@ -1,7 +1,7 @@
 window.UREI_INDEX = {
   // 版表示に使う更新情報。内容を更新したらここを手で書き換える（閲覧日ではない）。
   meta: {
-    updated: "2026-11-24"
+    updated: "2026-12-03"
   },
   // ジャンルタブ。works の genres にここの id を入れる（複数可）。空なら UNSORTED に入る。
   genres: [
@@ -76,6 +76,19 @@ window.UREI_INDEX = {
       genres: ["music"],
       added: "2026-11-24",
       ink: "#c99a1e"
+    },
+    {
+      id: "meigyoku",
+      no: 6,
+      title: "MEIGYOKU 名玉",
+      description: "Apple Depth Pro 2 で写真の深度を推定し、Noctilux・Helios 44-2 など名玉レンズのボケと描写を再現するスマホ用アプリ。",
+      status: "live",
+      statusLabel: "LIVE",
+      origin: "CLAUDE ARTIFACT",
+      url: "https://claude.ai/artifact/EnRDFz96Y7MWMUQBY9ZycK",
+      genres: ["photo"],
+      added: "2026-12-03",
+      ink: "#254762"
     }
     // @@WORKS_END — 管理画面はこの行の直前に作品を追加する。この行は消さない。
   ],
