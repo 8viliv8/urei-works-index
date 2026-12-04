@@ -1,7 +1,7 @@
 window.UREI_INDEX = {
   // 版表示に使う更新情報。内容を更新したらここを手で書き換える（閲覧日ではない）。
   meta: {
-    updated: "2026-12-03"
+    updated: "2026-12-04"
   },
   // ジャンルタブ。works の genres にここの id を入れる（複数可）。空なら UNSORTED に入る。
   genres: [
@@ -84,8 +84,8 @@ window.UREI_INDEX = {
       description: "Apple Depth Pro 2 で写真の深度を推定し、Noctilux・Helios 44-2 など名玉レンズのボケと描写を再現するスマホ用アプリ。",
       status: "live",
       statusLabel: "LIVE",
-      origin: "CLAUDE ARTIFACT",
-      url: "https://claude.ai/artifact/EnRDFz96Y7MWMUQBY9ZycK",
+      origin: "GITHUB PAGES",
+      url: "https://8viliv8.github.io/urei-works-index/meigyoku/",
       genres: ["photo"],
       added: "2026-12-03",
       ink: "#254762"
