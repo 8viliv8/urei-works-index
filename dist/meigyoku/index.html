@@ -26,7 +26,7 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 var(--f);overflow:hidden;
 display:grid;grid-template-rows:auto minmax(0,1fr) auto;height:100dvh;
 padding:env(safe-area-inset-top) env(safe-area-inset-right) 0 env(safe-area-inset-left);-webkit-tap-highlight-color:transparent}
-button,label.btn{font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:22px;min-height:44px;padding:0 16px;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
+button,label.btn{white-space:nowrap;font:inherit;color:inherit;background:none;border:1px solid var(--line);border-radius:22px;min-height:44px;padding:0 16px;display:inline-flex;align-items:center;gap:8px;cursor:pointer}
 button:focus-visible,label.btn:focus-within{outline:2px solid var(--ink);outline-offset:2px}
 button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 header{display:flex;align-items:center;gap:10px;padding:8px 14px}
@@ -72,16 +72,40 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .seg button{border-radius:10px;padding:0 12px}
 .ok{color:#9fd8a5}.ng{color:#ff8a7a}
 .small{font-size:13px;color:var(--dim)}
+.tabs{display:flex;gap:4px;align-items:center;padding:0 16px 8px}
+.tabs button{border:0;border-radius:0;min-height:36px;padding:0 10px 0 0;color:var(--dim);font-size:15px}
+.tabs button[aria-selected=true]{color:var(--ink);background:none;box-shadow:inset 0 -2px 0 var(--red)}
+.tabs span{margin-left:auto}
+.looks{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 16px 8px;scrollbar-width:none}
+.looks::-webkit-scrollbar{display:none}
+.look{flex:none;scroll-snap-align:start;width:84px;min-height:84px;border-radius:12px;padding:0;flex-direction:column;justify-content:flex-end;align-items:stretch;overflow:hidden;gap:0}
+.look i{display:block;height:52px;width:100%}
+.look span{font-size:12px;padding:5px 4px;text-align:center}
+.look[aria-pressed=true]{background:none;color:var(--ink);border-color:var(--ink);outline:1px solid var(--ink)}
+.sub{display:flex;gap:6px;padding:0 16px 6px}
+.sub button{min-height:36px;border-radius:18px;font-size:14px;padding:0 14px}
+.gsl{padding:0 16px;max-height:30dvh;overflow:auto}
+.sl{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3.2em;align-items:center;gap:8px;min-height:40px}
+.sl label{font-size:14px;color:var(--dim)}
+.sl output{font-size:13px;text-align:right;font-variant-numeric:tabular-nums}
+.sl input.hue{-webkit-appearance:none;appearance:none;height:10px;border-radius:5px;background:linear-gradient(90deg,#f33,#ff3,#3f3,#3ff,#33f,#f3f,#f33);min-height:10px}
+.sl input.hue::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;border-radius:50%;background:#fff;border:2px solid #000}
+.vp{position:absolute;inset:auto 12px 12px;background:rgba(12,12,13,.92);border:1px solid var(--line);border-radius:14px;padding:12px 14px;display:none}
+.vp.on{display:block}
+.vp .bar{height:4px;background:var(--line);border-radius:2px;margin:8px 0}
+.vp .bar i{display:block;height:100%;width:0;background:var(--ink);border-radius:2px}
+#outVid{display:none;width:100%;max-height:56dvh;background:#000;border-radius:8px}
 @media (min-width:900px){body{grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto minmax(0,1fr)}
 header{grid-column:1/3}.dock{border-top:0;border-left:1px solid var(--line);overflow:auto}}
+@media (max-width:440px){.brand small{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header>
   <div class="brand">MEIGYOKU <small>名玉レンズ</small></div>
-  <label class="btn" for="fileImg">写真</label>
-  <input id="fileImg" type="file" accept="image/*">
+  <label class="btn" for="fileImg">写真・動画</label>
+  <input id="fileImg" type="file" accept="image/*,video/*">
   <button id="bSet" type="button" aria-label="設定">設定</button>
 </header>
 <main class="stage" id="stage">
@@ -89,12 +113,21 @@ header{grid-column:1/3}.dock{border-top:0;border-left:1px solid var(--line);over
   <div class="ret" id="ret"><span id="retT"></span></div>
   <div class="tag" id="tag">サンプル（合成シーン）</div>
   <div class="zoom" id="zoomT"></div>
+  <div class="vp" id="vp" role="status"><div id="vpT">書き出し中</div><div class="bar"><i id="vpB"></i></div><div class="row"><span class="small" id="vpE"></span><button id="vpX" type="button" style="margin-left:auto">中止</button></div></div>
   <div class="msg" id="msg" role="status"></div>
 </main>
 <section class="dock">
+  <div class="tabs" role="tablist"><button id="tLens" role="tab" aria-selected="true" type="button">レンズ</button><button id="tGrade" role="tab" aria-selected="false" type="button">グレード</button><span class="small" id="gNow"></span></div>
+  <div id="pLens">
   <div class="now"><b id="lName"></b><span class="small" id="lSpec"></span><i id="lNote"></i></div>
   <div class="lenses" id="lenses" aria-label="レンズ"></div>
   <div class="ringwrap"><div class="ring" id="ring" aria-label="絞り"></div></div>
+  </div>
+  <div id="pGrade" hidden>
+    <div class="looks" id="looks" aria-label="ルック"></div>
+    <div class="sub" role="tablist" id="gSub"><button data-g="color" aria-pressed="true" type="button">カラー</button><button data-g="tone" aria-pressed="false" type="button">トーン</button><button data-g="tex" aria-pressed="false" type="button">テクスチャ</button></div>
+    <div class="gsl" id="gSl"></div>
+  </div>
   <div class="tools">
     <button id="bDepth" type="button" aria-pressed="false">深度</button>
     <button id="bOrig" type="button">押して比較</button>
@@ -133,7 +166,7 @@ header{grid-column:1/3}.dock{border-top:0;border-left:1px solid var(--line);over
 
 <div class="sheet" id="saveSheet" role="dialog" aria-modal="true" aria-labelledby="svT"><div>
   <h2 id="svT">書き出し</h2>
-  <img id="outImg" alt="書き出した写真">
+  <img id="outImg" alt="書き出した写真"><video id="outVid" controls playsinline loop muted></video>
   <p id="svInfo" class="small"></p>
   <div class="row" style="margin-top:10px"><button id="bShare" type="button">写真に保存</button><button id="bSvClose" type="button">閉じる</button></div>
   <p class="small">うまく保存できない場合は、画像を長押しして「"写真"に保存」を選べます。</p>
@@ -162,15 +195,33 @@ L({name:'Thambar 90mm f/2.2',ring:'THAMBAR 1:2.2/90',f:90,n:2.2,bl:20,rd:1,apod:
 L({name:'50mm f/0.95 Dream Lens',ring:'CANON 50mm 1:0.95',f:50,n:.95,bl:10,rd:.5,rim:.25,on:.1,sw:.4,ce:.6,sa:.5,gl:.5,vig:.6,ca:.6,lat:.3,fc:.3,con:-.14,sat:-.04,warm:.05,lift:.04,note:'「ドリームレンズ」。強いグローと渦巻くボケ。'})
 ];
 const STOPS=[1.4,2,2.8,4,5.6,8,11,16];
+/* grading looks: one core film-style curve + knobs for colour, tone and texture */
+const G0={film:0,exp:0,temp:0,tint:0,con:1,sat:1,den:0,fade:0,shH:200,shA:0,hiH:35,hiA:0,mono:0,grain:0,gsize:1,hal:0,halr:.012,vig:0};
+const LOOKS=[
+{id:'natural',name:'ナチュラル',sw:['#8a8f96','#d9d4c8'],g:{}},
+{id:'cine',name:'シネマ',sw:['#1f3a44','#e3b07a'],g:{film:1,con:1.08,sat:.95,den:.35,fade:.04,shH:195,shA:.14,hiH:35,hiA:.12,temp:.03,grain:.3,gsize:1.1,hal:.35}},
+{id:'teal',name:'ティール&オレンジ',sw:['#0f4c55','#f0954a'],g:{film:1,con:1.12,sat:1.05,den:.25,shH:190,shA:.38,hiH:28,hiA:.3,grain:.22,hal:.25}},
+{id:'print',name:'プリント',sw:['#243a35','#e8c391'],g:{film:1,con:1.2,sat:.9,den:.55,fade:.02,shH:170,shA:.12,hiH:40,hiA:.14,temp:.05,grain:.42,gsize:1.3,hal:.45}},
+{id:'bleach',name:'銀残し',sw:['#2b2f30','#c9c7bd'],g:{film:1,con:1.32,sat:.45,den:.2,grain:.4,gsize:1.2,hal:.15,vig:.2}},
+{id:'night',name:'ナイト',sw:['#12203d','#d6b98a'],g:{film:1,exp:-.2,temp:-.25,tint:.05,con:1.1,sat:.85,shH:222,shA:.3,hiH:42,hiA:.12,grain:.5,gsize:1.3,hal:.55,vig:.25}},
+{id:'faded',name:'ノスタルジア',sw:['#3d4a44','#e9cf9f'],g:{film:1,con:.9,fade:.4,sat:.8,temp:.12,shH:160,shA:.16,hiH:45,hiA:.1,grain:.5,gsize:1.5,hal:.3,vig:.3}},
+{id:'mono',name:'モノクロ',sw:['#111','#ddd'],g:{film:1,mono:1,con:1.2,grain:.6,gsize:1.2,vig:.25}}
+];
+const GSL={color:[['temp','色温度',-1,1,.01],['tint','ティント',-1,1,.01],['sat','彩度',0,2,.01],['den','色の濃度',0,1,.01],['shH','シャドウ色',0,360,1,'hue'],['shA','シャドウ量',0,1,.01],['hiH','ハイライト色',0,360,1,'hue'],['hiA','ハイライト量',0,1,.01],['mono','モノクロ',0,1,.01]],
+tone:[['exp','露出',-2,2,.05],['con','コントラスト',.6,1.6,.01],['fade','フェード',0,1,.01],['film','フィルムカーブ',0,1,.01],['vig','周辺減光',0,1,.01]],
+tex:[['grain','グレイン',0,1,.01],['gsize','粒の大きさ',.5,3,.05],['hal','ハレーション',0,1,.01],['halr','にじみ半径',.003,.04,.001]]};
 
 /* ---------- state ---------- */
-const S={lens:0,N:LENSES[0].n,f35:26,f35src:'',str:1,hb:1,res:768,focus:1.2,fx:.5,fy:.5,mode:0,
+const S={vmax:10,frame:0,exporting:false,video:null,lens:0,N:LENSES[0].n,f35:26,f35src:'',str:1,hb:1,res:768,focus:1.2,fx:.5,fy:.5,mode:0,
 img:null,imgW:0,imgH:0,depth:null,demo:true,file:null,session:null,model:null,busy:false};
 const MOBILE=/iPhone|iPad|iPod|Android/.test(navigator.userAgent)||(navigator.maxTouchPoints>1&&/Mac/.test(navigator.userAgent));
 const stage=v=>{try{localStorage.setItem('meigyoku_stage',v)}catch(e){}};let prevStage=null;try{prevStage=localStorage.getItem('meigyoku_stage')}catch(e){}
 if(MOBILE)S.res=512;
 try{const p=JSON.parse(localStorage.getItem('meigyoku')||'{}');if(p.res&&(p.resUser||!MOBILE))S.res=p.res;S.resUser=!!p.resUser;if(p.str)S.str=p.str;if(p.hb!=null)S.hb=p.hb;if(p.lens!=null&&LENSES[p.lens])S.lens=p.lens;S.N=LENSES[S.lens].n}catch(e){}
 if(prevStage&&prevStage!=='done'&&S.res>512)S.res=512;
+S.look='cine';S.grade=Object.assign({},G0,LOOKS[1].g);
+try{const g=JSON.parse(localStorage.getItem('meigyoku_grade')||'null');if(g&&g.v){S.look=g.look;Object.assign(S.grade,g.v)}}catch(e){}
+const persistG=()=>{try{localStorage.setItem('meigyoku_grade',JSON.stringify({look:S.look,v:S.grade}))}catch(e){}};
 const persist=()=>{try{localStorage.setItem('meigyoku',JSON.stringify({res:S.res,resUser:S.resUser,str:S.str,hb:S.hb,lens:S.lens}))}catch(e){}};
 
 /* ---------- WebGL ---------- */
@@ -214,6 +265,12 @@ bool fr=cq<cp-1.;float re=fr?rq:(cq>cp+1.?min(rq,rp):rq);re=max(re,.5);if(rr>re+
 vec3 w=kern(-d/re,posN(qu),re,cq<0.?-1.:1.)*A*pow(tt,.6)/(re*re);if(fr){aF+=Q.rgb*w;wF+=w;}else{aB+=Q.rgb*w;wB+=w;}}
 vec3 bg=aB/max(wB,vec3(1e-6)),fg=aF/max(wF,vec3(1e-6)),al=clamp(wF,0.,1.);o=vec4(mix(bg,fg,al),(al.r+al.g+al.b)/3.);}`;
 const FS_COMP=HEAD+`uniform sampler2D uS,uDisp,uB,uP;uniform float uDsc,uMode,uSa,uGl,uWo,uVig,uLat,uExp,uCon,uSat,uWarm,uLift,uL1,uL2,uL3,uDmax;
+uniform float gFilm,gExp,gTemp,gTint,gCon,gSat,gDen,gFade,gShH,gShA,gHiH,gHiA,gMono,gGrain,gGSize,gHal,gHalL,gVig,uFrame;
+const vec3 LW=vec3(.2126,.7152,.0722);
+vec3 hue(float h){return clamp(abs(mod(h/60.+vec3(0,4,2),6.)-3.)-1.,0.,1.);}
+float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y);}
+vec3 aces(vec3 x){x*=1.1;return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
 vec3 scene(vec2 uv){vec3 s=boost(texture(uS,uv).rgb);float cp=cocPx(texture(uDisp,uv).r,uv);vec4 b=texture(uB,uv);
 float m=max(smoothstep(.4,1.2+.6*uDsc,abs(cp)),b.a);vec3 c=mix(s,b.rgb,m);
 vec3 sf=textureLod(uP,uv,uL1).rgb;c=mix(c,sf,uSa*uWo*.55*(1.-m));
@@ -224,8 +281,19 @@ void main(){if(uMode>1.5){o=vec4(texture(uS,vUv).rgb,1);return;}
 if(uMode>.5){float D=texture(uDisp,vUv).r;float t=sqrt(clamp(D/uDmax,0.,1.));vec3 c=turbo(1.-t).bgr;
 float cp=cocPx(D,vUv);vec3 s=texture(uS,vUv).rgb;c=mix(c,vec3(dot(s,vec3(.3,.59,.11))),.25);c=mix(c,vec3(1),.6*(1.-smoothstep(.7,1.6,abs(cp))));o=vec4(c,1);return;}
 vec3 c;if(uLat>0.){vec2 d=vUv-.5;c.g=scene(vUv).g;c.r=scene(.5+d*(1.+uLat*.004)).r;c.b=scene(.5+d*(1.-uLat*.004)).b;}else c=scene(vUv);
-float rn=length(posN(vUv));c*=1.-uVig*pow(rn,2.4);c*=exp2(uExp);c=tm(c);c=pow(max(c,0.),vec3(1./2.2));
-c=.5+(c-.5)*(1.+uCon);c=c*(1.-uLift)+uLift;float y=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(y),c,1.+uSat);c*=vec3(1.+uWarm,1.,1.-uWarm);
+float rn=length(posN(vUv));c*=1.-uVig*pow(rn,2.4);c*=exp2(uExp+gExp);
+vec3 wb=vec3(1.+.22*gTemp,1.-.12*gTint,1.-.22*gTemp);c*=wb/dot(wb,LW);
+vec3 hsm=textureLod(uP,vUv,gHalL).rgb;float hl=max(dot(hsm,LW)-.85,0.);c+=vec3(1.,.3,.1)*hl*gHal*.7;
+float y=max(dot(c,LW),0.);c=max(mix(vec3(y),c,gSat),0.);float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b));
+c*=1.-gDen*clamp((mx-mn)/(mx+.02),0.,1.)*.28;
+float ly=clamp(log2(max(y,1e-4)/.18)/7.+.5,0.,1.);vec3 sh=hue(gShH),hi=hue(gHiH);
+c*=1.+(sh-dot(sh,LW))*gShA*.9*(1.-smoothstep(.15,.55,ly));c*=1.+(hi-dot(hi,LW))*gHiA*.7*smoothstep(.45,.85,ly);
+c=.18*pow(max(c,0.)/.18,vec3(gCon));
+c=mix(tm(c),aces(c),gFilm);c=c*(1.-gFade*.12)+gFade*.045;c=mix(c,vec3(dot(c,LW)),gMono);
+c*=1.-gVig*.75*pow(rn,2.);c=pow(max(c,0.),vec3(1./2.2));
+c=.5+(c-.5)*(1.+uCon);c=c*(1.-uLift)+uLift;float y2=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(y2),c,1.+uSat);c*=vec3(1.+uWarm,1.,1.-uWarm);
+if(gGrain>0.){vec2 gp=vUv*vec2(uAsp,1.)*900./gGSize+vec2(uFrame*37.1,uFrame*17.3);float n=vn(gp)*.6+vn(gp*2.13+7.)*.4-.5;float yy=clamp(dot(c,LW),0.,1.);
+c+=n*gGrain*.22*(.3+2.4*yy*(1.-yy));}
 o=vec4(clamp(c,0.,1.),1);}`;
 function prog(fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,fs]]){const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);
 if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh)}gl.linkProgram(p);
@@ -287,9 +355,11 @@ p=P.comp;gl.useProgram(p);cocU(p,o,W,H);T(p,'uS',0,texSrc);T(p,'uDisp',1,st.up);
 const lg=Math.max(W,H)/o.ds,lod=fr=>Math.max(0,Math.log2(Math.max(1,fr*lg)));
 U(p,'uDsc',o.ds);U(p,'uMode',S.mode);U(p,'uSa',ln.sa);U(p,'uGl',ln.gl);U(p,'uWo',o.wo);U(p,'uVig',ln.vig*(.3+.7*o.wo));U(p,'uLat',ln.lat*Math.max(W,H)/1200);
 U(p,'uExp',ln.exp);U(p,'uCon',ln.con);U(p,'uSat',ln.sat);U(p,'uWarm',ln.warm);U(p,'uLift',ln.lift);U(p,'uL1',lod(.0025));U(p,'uL2',lod(.02));U(p,'uL3',lod(.06));U(p,'uDmax',dispMax);
+const G=S.grade;U(p,'gFilm',G.film);U(p,'gExp',G.exp);U(p,'gTemp',G.temp);U(p,'gTint',G.tint);U(p,'gCon',G.con);U(p,'gSat',G.sat);U(p,'gDen',G.den);U(p,'gFade',G.fade);
+U(p,'gShH',G.shH);U(p,'gShA',G.shA);U(p,'gHiH',G.hiH);U(p,'gHiA',G.hiA);U(p,'gMono',G.mono);U(p,'gGrain',G.grain);U(p,'gGSize',G.gsize);U(p,'gHal',G.hal);U(p,'gHalL',lod(G.halr));U(p,'gVig',G.vig);U(p,'uFrame',S.frame||0);
 draw(p,fb,W,H)}
 
-let raf=0;function req(){if(!raf)raf=requestAnimationFrame(()=>{raf=0;fit();render('view',cv.width,cv.height,null,false)})}
+let raf=0;function req(){if(S.exporting)return;if(!raf)raf=requestAnimationFrame(()=>{raf=0;fit();render('view',cv.width,cv.height,null,false)})}
 function fit(){if(!S.imgW)return;const st=$('stage').getBoundingClientRect();const dpr=Math.min(devicePixelRatio||1,2);
 const sc=Math.min(st.width/S.imgW,st.height/S.imgH);let cw=S.imgW*sc,ch=S.imgH*sc;const zf=Math.min(typeof Z!=='undefined'?Z.z:1,4);const cap=Z.z>1.01?(MOBILE?2400:3200):1600;const lim=cap/Math.max(cw*dpr*zf,ch*dpr*zf);const k=dpr*zf*Math.min(1,lim);
 const W=Math.max(2,Math.round(cw*k)),H=Math.max(2,Math.round(ch*k));if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
@@ -342,23 +412,89 @@ if(tag===0x920A){const q=t+g32(e+8);fl=g32(q)/g32(q+4)}}};ifd(g32(t+4));if(ex)if
 if((m&0xFF00)!==0xFF00)break;o+=2+len}}catch(e){}return 0}
 
 /* ---------- photo ---------- */
-async function loadPhoto(file){S.file=file;say('写真を読み込み中…');
+async function loadPhoto(file){S.file=file;say('写真を読み込み中…');if(S.video){try{URL.revokeObjectURL(S.video.url)}catch(e){}S.video=null}$('bSave').textContent='保存';$('tag').textContent='サンプル（合成シーン）';
 const buf=await file.arrayBuffer();const f=exifF35(buf);S.f35=f||26;S.f35src=f?'EXIFより':'EXIFなし（スマホ標準の26mmを仮定）';
 stage('photo');const url=URL.createObjectURL(file);const bmp=await new Promise((ok,ng)=>{const i=new Image();i.decoding='async';i.onload=()=>ok(i);i.onerror=()=>ng(new Error('画像を開けません'));i.src=url});
 const w0=bmp.naturalWidth,h0=bmp.naturalHeight,lim=Math.min(MOBILE?2400:3200,MAXT),k=Math.min(1,lim/Math.max(w0,h0));const w=Math.round(w0*k),h=Math.round(h0*k);
 const c=document.createElement('canvas');c.width=w;c.height=h;c.getContext('2d').drawImage(bmp,0,0,w,h);
 URL.revokeObjectURL(url);bmp.src='';resetZ();S.demo=false;S.demoCanvas=null;$('tag').hidden=true;S.photo=c;setImage(c,w,h);setDepth(new Float32Array(64*64),64,64,guideOf(c,64,64));S.focus=1000;req();await depthNow()}
 
-async function depthNow(){if(!S.photo)return;if(!(await ensureSession())){say('深度推定にはDepth Pro 2モデルが必要です。設定から .onnx を読み込んでください。');openSheet();return}
-const c=S.photo,w=c.width,h=c.height,Lg=S.res;let mw,mh;if(w>=h){mw=Lg;mh=Math.max(32,Math.round(Lg*h/w/32)*32)}else{mh=Lg;mw=Math.max(32,Math.round(Lg*w/h/32)*32)}
+async function inferDepth(c){const w=c.width,h=c.height,Lg=S.res;let mw,mh;if(w>=h){mw=Lg;mh=Math.max(32,Math.round(Lg*h/w/32)*32)}else{mh=Lg;mw=Math.max(32,Math.round(Lg*w/h/32)*32)}
 const g=guideOf(c,mw,mh);const px=g.getContext('2d').getImageData(0,0,mw,mh).data;const n=mw*mh,inp=new Float32Array(3*n);
 const M=[.485,.456,.406],SD=[.229,.224,.225];for(let i=0;i<n;i++)for(let ch=0;ch<3;ch++)inp[ch*n+i]=(px[i*4+ch]/255-M[ch])/SD[ch];
-stage('depth');S.busy=true;say(`Depth Pro 2 で深度を推定中…（${S.ep}・${mw}×${mh}）`);await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,30)));
-const t0=performance.now();let out;
-try{const r=await S.session.run({image:new S.ort.Tensor('float32',inp,[1,3,mh,mw])});out=r[S.session.outputNames[0]].data}
-catch(e){S.busy=false;say('推定に失敗: '+(e.message||e));return}
-const fpx=S.f35*Math.hypot(mw,mh)/43.27;const D=new Float32Array(n);for(let i=0;i<n;i++)D[i]=Math.max(0,out[i])*mw/fpx;
-stage('render');setDepth(D,mw,mh,g);S.busy=false;autoFocus();requestAnimationFrame(()=>requestAnimationFrame(()=>stage('done')));say(`深度推定 ${((performance.now()-t0)/1000).toFixed(1)}秒。写真をタップしてピントを合わせます。`);setTimeout(()=>say(''),4000);req()}
+const r=await S.session.run({image:new S.ort.Tensor('float32',inp,[1,3,mh,mw])});const out=r[S.session.outputNames[0]].data;
+const fpx=S.f35*Math.hypot(mw,mh)/43.27;const D=new Float32Array(n);for(let i=0;i<n;i++)D[i]=Math.max(0,out[i])*mw/fpx;return{D,mw,mh,g}}
+async function depthNow(){if(!S.photo)return;if(!(await ensureSession())){say('深度推定にはDepth Pro 2モデルが必要です。設定から .onnx を読み込んでください。');openSheet();return}
+stage('depth');S.busy=true;say(`Depth Pro 2 で深度を推定中…（${S.ep}）`);await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,30)));
+const t0=performance.now();let r;try{r=await inferDepth(S.photo)}catch(e){S.busy=false;say('推定に失敗: '+(e.message||e));return}
+stage('render');S.depthFirst=r;setDepth(r.D,r.mw,r.mh,r.g);S.busy=false;autoFocus();requestAnimationFrame(()=>requestAnimationFrame(()=>stage('done')));
+say(`深度推定 ${((performance.now()-t0)/1000).toFixed(1)}秒。`+(S.video?'タップでピントを決めて「動画を書き出す」を押してください。':'写真をタップしてピントを合わせます。'));setTimeout(()=>say(''),5000);req()}
+
+/* ---------- video ---------- */
+const sleep=t=>new Promise(r=>setTimeout(r,t));
+function seek(v,t){return new Promise(r=>{let done=false;const f=()=>{if(done)return;done=true;v.removeEventListener('seeked',f);
+if(v.requestVideoFrameCallback){let k=false;v.requestVideoFrameCallback(()=>{k=true;r()});setTimeout(()=>{if(!k)r()},120)}else r()};
+v.addEventListener('seeked',f);setTimeout(f,4000);v.currentTime=Math.min(t,Math.max(0,v.duration-.001))})}
+async function loadVideo(file){say('動画を読み込み中…');stage('photo');resetZ();
+if(S.video){try{URL.revokeObjectURL(S.video.url)}catch(e){}}
+const url=URL.createObjectURL(file);const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.src=url;
+await new Promise((ok,ng)=>{v.onloadeddata=ok;v.onerror=()=>ng(new Error('この動画は開けません'))});try{await v.play();v.pause()}catch(e){}
+const dur=Math.min(v.duration||0,S.vmax);if(!(dur>0))throw new Error('長さを読み取れません');
+const vw=v.videoWidth,vh=v.videoHeight,cap=1280,k=Math.min(1,cap/Math.max(vw,vh));const W=Math.round(vw*k/2)*2,H=Math.round(vh*k/2)*2;
+await seek(v,0);const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(v,0,0,W,H);
+S.video={v,url,file,dur,W,H,full:v.duration};S.f35=26;S.f35src='動画（26mmを仮定）';S.demo=false;S.demoCanvas=null;S.photo=c;
+$('tag').hidden=false;$('tag').textContent=`動画 ${dur.toFixed(1)}秒`+(v.duration>S.vmax+.05?`（先頭${S.vmax}秒を使用）`:'');$('bSave').textContent='動画を書き出す';
+setImage(c,W,H);setDepth(new Float32Array(64*64),64,64,guideOf(c,64,64));S.focus=1000;req();await depthNow()}
+
+async function loadScript(src){await new Promise((ok,ng)=>{const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=ng;document.head.appendChild(t)})}
+async function pickCodec(W,H,fps){const br=Math.round(Math.min(12e6,Math.max(4e6,W*H*fps*.3)));
+for(const codec of['avc1.640028','avc1.4d0028','avc1.42e028','avc1.42e01f']){const cfg={codec,width:W,height:H,bitrate:br,framerate:fps,avc:{format:'avc'}};
+try{const r=await VideoEncoder.isConfigSupported(cfg);if(r.supported)return cfg}catch(e){}}return null}
+async function getAudio(file,dur){try{if(!('AudioEncoder' in window))return null;const ab=await file.arrayBuffer();const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();
+const buf=await ac.decodeAudioData(ab);try{ac.close()}catch(e){}const ch=Math.min(2,buf.numberOfChannels),sr=buf.sampleRate;
+const cfg={codec:'mp4a.40.2',sampleRate:sr,numberOfChannels:ch,bitrate:160000};const r=await AudioEncoder.isConfigSupported(cfg);if(!r.supported)return null;
+return{buf,cfg,ch,sr,len:Math.min(buf.length,Math.floor(dur*sr))}}catch(e){console.warn('audio',e);return null}}
+
+let cancelV=false;$('vpX').onclick=()=>{cancelV=true};
+function vprog(t,f,eta){$('vp').classList.add('on');$('vpT').textContent=t;$('vpB').style.width=(f*100).toFixed(1)+'%';$('vpE').textContent=eta||''}
+const fmtT=s=>s>=60?`${Math.floor(s/60)}分${Math.round(s%60)}秒`:`${Math.round(s)}秒`;
+async function exportVideo(){const V=S.video;if(!V||!S.session||S.exporting)return;
+if(!('VideoEncoder' in window)){say('このブラウザは動画の書き出し（WebCodecs）に対応していません。Safari 17以降で開いてください。');return}
+const fps=30,W=V.W,H=V.H,N=Math.max(1,Math.floor(V.dur*fps)),K=5;const cfg=await pickCodec(W,H,fps);if(!cfg){say('この端末ではH.264で書き出せません');return}
+S.exporting=true;cancelV=false;const t0=performance.now();const fc=document.createElement('canvas');fc.width=W;fc.height=H;const fx=fc.getContext('2d');
+try{
+// pass 1: depth keyframes
+const ki=[];for(let i=0;i<N;i+=K)ki.push(i);if(ki[ki.length-1]!==N-1)ki.push(N-1);const keys=[];let sm=0;
+for(let j=0;j<ki.length;j++){if(cancelV)throw 'cancel';await seek(V.v,ki[j]/fps);fx.drawImage(V.v,0,0,W,H);const r=await inferDepth(fc);
+const smp=[];for(let q=0;q<r.D.length;q+=29)if(r.D[q]>0)smp.push(r.D[q]);smp.sort((a,b)=>a-b);const med=smp[smp.length>>1]||1;sm=j?sm*.65+med*.35:med;const sc=sm/med;for(let q=0;q<r.D.length;q++)r.D[q]*=sc;
+keys.push({i:ki[j],D:r.D,mw:r.mw,mh:r.mh});const el=(performance.now()-t0)/1000,per=el/(j+1);
+vprog(`深度を推定中 ${j+1} / ${ki.length}`,(j+1)/ki.length*.6,`残り約${fmtT(per*(ki.length-j-1)+N*.12)}`)}
+// encoder + muxer
+if(!window.Mp4Muxer)await loadScript(new URL('mp4-muxer.js',location.href).href);
+const au=await getAudio(V.file,V.dur);
+const target=new Mp4Muxer.ArrayBufferTarget();const mux=new Mp4Muxer.Muxer({target,video:{codec:'avc',width:W,height:H,frameRate:fps},
+audio:au?{codec:'aac',sampleRate:au.sr,numberOfChannels:au.ch}:undefined,fastStart:'in-memory',firstTimestampBehavior:'offset'});
+let encErr=null;const enc=new VideoEncoder({output:(c,m)=>mux.addVideoChunk(c,m),error:e=>{encErr=e}});enc.configure(cfg);
+// pass 2: render frames
+const {mw,mh}=keys[0];const Dl=new Float32Array(mw*mh);const gc=document.createElement('canvas');gc.width=mw;gc.height=mh;const gx=gc.getContext('2d');
+cv.width=W;cv.height=H;const t1=performance.now();let kb=0;
+for(let i=0;i<N;i++){if(cancelV)throw 'cancel';if(encErr)throw encErr;await seek(V.v,i/fps);fx.drawImage(V.v,0,0,W,H);
+while(kb<keys.length-2&&keys[kb+1].i<=i)kb++;const a=keys[kb],b=keys[Math.min(kb+1,keys.length-1)];const w=b.i>a.i?Math.min(1,Math.max(0,(i-a.i)/(b.i-a.i))):0;
+for(let q=0;q<Dl.length;q++)Dl[q]=a.D[q]+(b.D[q]-a.D[q])*w;gx.drawImage(fc,0,0,mw,mh);
+setImage(fc,W,H);setDepth(Dl,mw,mh,gc);S.frame=i;render('vid',W,H,null,false);
+const vf=new VideoFrame(cv,{timestamp:Math.round(i*1e6/fps),duration:Math.round(1e6/fps)});enc.encode(vf,{keyFrame:i%60===0});vf.close();
+while(enc.encodeQueueSize>2)await sleep(4);
+if(i%3===0){const el=(performance.now()-t1)/1000,per=el/(i+1);vprog(`フレームを描画中 ${i+1} / ${N}`,.6+.38*(i+1)/N,`残り約${fmtT(per*(N-i-1))}`);await sleep(0)}}
+await enc.flush();enc.close();
+if(au){vprog('音声を書き出し中',.99,'');let aErr=null;const ae=new AudioEncoder({output:(c,m)=>mux.addAudioChunk(c,m),error:e=>{aErr=e}});ae.configure(au.cfg);
+const step=4096;for(let o=0;o<au.len;o+=step){const n=Math.min(step,au.len-o);const data=new Float32Array(n*au.ch);for(let c=0;c<au.ch;c++)data.set(au.buf.getChannelData(c).subarray(o,o+n),c*n);
+ae.encode(new AudioData({format:'f32-planar',sampleRate:au.sr,numberOfFrames:n,numberOfChannels:au.ch,timestamp:Math.round(o*1e6/au.sr),data}))}
+await ae.flush();ae.close();if(aErr)console.warn(aErr)}
+mux.finalize();const blob=new Blob([target.buffer],{type:'video/mp4'});
+showOut(blob,`meigyoku_${LENSES[S.lens].f}mm_${fmt(S.N).replace('/','')}.mp4`,`${W}×${H}・${(N/fps).toFixed(1)}秒・${fmtT((performance.now()-t0)/1000)}で書き出し`+(au?'':'・音声なし'));
+}catch(e){if(e!=='cancel'){console.error(e);say('動画の書き出しに失敗: '+(e&&e.message||e))}else say('書き出しを中止しました')}
+finally{S.exporting=false;S.frame=0;$('vp').classList.remove('on');const st=sets.vid;if(st){drop(st.up);drop(st.pre);drop(st.blur);delete sets.vid}
+setImage(S.photo,S.photo.width,S.photo.height);const f0=S.depthFirst;if(f0)setDepth(f0.D,f0.mw,f0.mh,f0.g);req()}}
 
 function sampleD(fx,fy){const d=S.depth;if(!d)return 0;const cx=Math.round(fx*(d.w-1)),cy=Math.round(fy*(d.h-1)),a=[];
 for(let j=-2;j<=2;j++)for(let i=-2;i<=2;i++){const x=Math.min(d.w-1,Math.max(0,cx+i)),y=Math.min(d.h-1,Math.max(0,cy+j));a.push(d.D[y*d.w+x])}a.sort((p,q)=>p-q);return a[12]}
@@ -460,7 +596,8 @@ addEventListener('keydown',e=>{if(e.target.tagName==='INPUT')return;if(e.key==='
 $('bDepth').onclick=()=>{S.mode=S.mode===1?0:1;$('bDepth').setAttribute('aria-pressed',S.mode===1);req()};
 const orig=v=>{S.mode=v?2:($('bDepth').getAttribute('aria-pressed')==='true'?1:0);req()};
 $('bOrig').addEventListener('pointerdown',()=>orig(1));for(const ev of['pointerup','pointerleave','pointercancel'])$('bOrig').addEventListener(ev,()=>orig(0));
-$('fileImg').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)loadPhoto(f).catch(err=>say('読み込めません: '+err.message))};
+$('fileImg').onchange=e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const isV=/^video\//.test(f.type)||/\.(mov|mp4|m4v|webm)$/i.test(f.name);
+(isV?loadVideo(f):loadPhoto(f)).catch(err=>say('読み込めません: '+(err.message||err)))};
 
 const sheet=$('sheet');function openSheet(){$('iF35').value=Math.round(S.f35);$('f35src').textContent=S.f35src;modelStat();sheet.classList.add('open')}
 function closeSheet(){sheet.classList.remove('open')}
@@ -473,22 +610,42 @@ function texGuideSrc(){return guideOf(S.photo||S.demoCanvas,S.depth.w,S.depth.h)
 const sl=(id,key,lab)=>{const el=$(id);el.value=S[key];$(lab).textContent='×'+(+S[key]).toFixed(2);el.oninput=()=>{S[key]=+el.value;$(lab).textContent='×'+S[key].toFixed(2);persist();req()}};
 sl('iStr','str','vStr');sl('iHb','hb','vHb');
 
+/* ---------- grade UI ---------- */
+const tab=g=>{$('tLens').setAttribute('aria-selected',!g);$('tGrade').setAttribute('aria-selected',g);$('pLens').hidden=g;$('pGrade').hidden=!g};
+$('tLens').onclick=()=>tab(false);$('tGrade').onclick=()=>tab(true);
+$('looks').innerHTML=LOOKS.map(l=>`<button class="look" type="button" data-l="${l.id}"><i style="background:linear-gradient(135deg,${l.sw[0]} 0 50%,${l.sw[1]} 50%)"></i><span>${l.name}</span></button>`).join('');
+let gTab='color';
+function gNow(){const l=LOOKS.find(x=>x.id===S.look);$('gNow').textContent=(l?l.name:'カスタム');for(const b of $('looks').children)b.setAttribute('aria-pressed',b.dataset.l===S.look)}
+const gfmt=(k,v)=>k==='shH'||k==='hiH'?Math.round(v)+'°':k==='halr'?(v*100).toFixed(1):k==='exp'?(v>0?'+':'')+v.toFixed(2):(+v).toFixed(2);
+function buildSl(){$('gSl').innerHTML=GSL[gTab].map(([k,lab,mn,mx,st,cls])=>`<div class="sl"><label for="g_${k}">${lab}</label><input id="g_${k}" data-k="${k}" type="range" min="${mn}" max="${mx}" step="${st}" value="${S.grade[k]}"${cls?' class="hue"':''}><output id="o_${k}">${gfmt(k,S.grade[k])}</output></div>`).join('');
+for(const b of $('gSub').children)b.setAttribute('aria-pressed',b.dataset.g===gTab)}
+$('gSl').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;S.grade[k]=+e.target.value;$('o_'+k).textContent=gfmt(k,S.grade[k]);
+if(S.look!=='custom'){S.look='custom';gNow()}persistG();req()});
+$('gSl').addEventListener('dblclick',e=>{const l=e.target.closest('.sl');if(!l)return;const k=l.querySelector('input').dataset.k;const base=Object.assign({},G0,(LOOKS.find(x=>x.id===S.lastLook)||LOOKS[0]).g);S.grade[k]=base[k];buildSl();persistG();req()});
+$('gSub').onclick=e=>{const b=e.target.closest('button');if(b){gTab=b.dataset.g;buildSl()}};
+$('looks').onclick=e=>{const b=e.target.closest('.look');if(!b)return;const l=LOOKS.find(x=>x.id===b.dataset.l);S.look=S.lastLook=l.id;S.grade=Object.assign({},G0,l.g);gNow();buildSl();persistG();req()};
+S.lastLook=S.look==='custom'?'cine':S.look;gNow();buildSl();
+
 /* ---------- save ---------- */
 let dl=null;const getDl=()=>{try{if(window.claude&&claude.use)claude.use('downloads').then(d=>{if(d)dl=d}).catch(()=>{})}catch(e){}};getDl();setTimeout(getDl,3000);let outBlob=null,outName='';
-$('bSave').onclick=async()=>{if(!texDisp)return;say('高解像度で書き出し中…');await new Promise(r=>setTimeout(r,30));
+$('bSave').onclick=async()=>{if(!texDisp)return;if(S.video){if(!S.depthFirst){say('先に深度推定が終わるのを待ってください');return}exportVideo();return}say('高解像度で書き出し中…');await new Promise(r=>setTimeout(r,30));
 const W=S.imgW,H=S.imgH,m=S.mode;S.mode=0;const fbT=tex(W,H,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE);fbT.fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fbT.fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,fbT,0);
 render('export',W,H,fbT.fb,true);const px=new Uint8Array(W*H*4);gl.bindFramebuffer(gl.FRAMEBUFFER,fbT.fb);
 gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,px);drop(fbT);const st=sets.export;if(st){drop(st.up);drop(st.pre);drop(st.blur);delete sets.export}S.mode=m;
 const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),im=x.createImageData(W,H);
 for(let y=0;y<H;y++)im.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);x.putImageData(im,0,0);req();
 const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.93));const name=`meigyoku_${LENSES[S.lens].f}mm_${fmt(S.N).replace('/','')}.jpg`;
-outBlob=blob;outName=name;const oi=$('outImg');if(oi.src)URL.revokeObjectURL(oi.src);oi.src=URL.createObjectURL(blob);
-$('svInfo').textContent=`${W}×${H}px・${LENSES[S.lens].name}・${fmt(S.N)}`;say('');$('saveSheet').classList.add('open')};
-$('bSvClose').onclick=()=>$('saveSheet').classList.remove('open');$('saveSheet').onclick=e=>{if(e.target===$('saveSheet'))$('saveSheet').classList.remove('open')};
-$('bShare').onclick=async()=>{if(!outBlob)return;const file=new File([outBlob],outName,{type:'image/jpeg'});
+showOut(blob,name,`${W}×${H}px・${LENSES[S.lens].name}・${fmt(S.N)}`)};
+function showOut(blob,name,info){outBlob=blob;outName=name;const isV=blob.type.startsWith('video');const oi=$('outImg'),ov=$('outVid');
+for(const el of[oi,ov])if(el.src&&el.src.startsWith('blob:'))URL.revokeObjectURL(el.src);
+oi.style.display=isV?'none':'block';ov.style.display=isV?'block':'none';if(isV){oi.removeAttribute('src');ov.src=URL.createObjectURL(blob);ov.play().catch(()=>{})}else{ov.removeAttribute('src');oi.src=URL.createObjectURL(blob)}
+$('svT').textContent=isV?'動画の書き出し':'書き出し';$('bShare').textContent=isV?'動画を保存':'写真に保存';
+$('svInfo').textContent=info+'・'+(S.look==='custom'?'カスタム':(LOOKS.find(l=>l.id===S.look)||{}).name||'');say('');$('saveSheet').classList.add('open')}
+$('bSvClose').onclick=()=>{$('saveSheet').classList.remove('open');$('outVid').pause()};$('saveSheet').onclick=e=>{if(e.target===$('saveSheet'))$('saveSheet').classList.remove('open')};
+$('bShare').onclick=async()=>{if(!outBlob)return;const file=new File([outBlob],outName,{type:outBlob.type||'image/jpeg'});
 if(dl){try{const r=await dl.save({filename:outName,data:outBlob});$('svInfo').textContent='保存しました';return}catch(e){if(e&&e.code==='declined')return;if(!(e&&['unavailable','host_unavailable','not_granted','capability_disabled','capability_removed'].includes(e.code))){$('svInfo').textContent='保存できませんでした（'+(e&&e.code||e)+'）。画像を長押しして保存してください。';return}}}
 try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.share({files:[file]});return}}catch(e){if(e&&e.name==='AbortError')return}
-try{const a=document.createElement('a');a.href=$('outImg').src;a.download=outName;document.body.appendChild(a);a.click();a.remove()}catch(e){$('svInfo').textContent='画像を長押しして保存してください'}};
+try{const a=document.createElement('a');a.href=URL.createObjectURL(outBlob);a.download=outName;document.body.appendChild(a);a.click();a.remove()}catch(e){$('svInfo').textContent='画像を長押しして保存してください'}};
 
 /* ---------- boot ---------- */
 pickLens(S.lens,true);demo();
