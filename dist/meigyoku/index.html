@@ -95,6 +95,22 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .vp .bar{height:4px;background:var(--line);border-radius:2px;margin:8px 0}
 .vp .bar i{display:block;height:100%;width:0;background:var(--ink);border-radius:2px}
 #outVid{display:none;width:100%;max-height:56dvh;background:#000;border-radius:8px}
+.chain{display:flex;flex-wrap:wrap;align-items:center;gap:4px 2px;padding:0 16px 8px;font-size:12px;color:var(--dim)}
+.chain span{padding:3px 8px;border:1px solid var(--line);border-radius:10px;white-space:nowrap}
+.chain span.st{color:var(--ink)}
+.chain span.fxc{border-color:var(--red);color:var(--ink)}
+.chain span.fxc.send{border-style:dashed}
+.chain i{font-style:normal;opacity:.5;padding:0 1px}
+.fxs{max-height:34dvh}
+.fx{border:1px solid var(--line);border-radius:12px;padding:8px 10px;margin-bottom:8px}
+.fxh{display:flex;gap:6px;align-items:center}
+.fxh b{font-weight:600;font-size:13px;min-width:2.4em}
+.fxh select{flex:1;font:inherit;font-size:16px;background:#000;color:var(--ink);border:1px solid var(--line);border-radius:10px;min-height:40px;padding:0 8px}
+.fxh button{min-height:40px;width:40px;padding:0;justify-content:center;border-radius:10px}
+.seg3{display:flex;gap:4px;margin-top:6px}
+.seg3 button{flex:1;min-height:36px;border-radius:10px;font-size:13px;padding:0 4px;justify-content:center}
+.seg3 button:disabled{opacity:.35}
+.fx p{margin:4px 0 0}
 @media (min-width:900px){body{grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto minmax(0,1fr)}
 header{grid-column:1/3}.dock{border-top:0;border-left:1px solid var(--line);overflow:auto}}
 @media (max-width:440px){.brand small{display:none}}
@@ -117,11 +133,15 @@ header{grid-column:1/3}.dock{border-top:0;border-left:1px solid var(--line);over
   <div class="msg" id="msg" role="status"></div>
 </main>
 <section class="dock">
-  <div class="tabs" role="tablist"><button id="tLens" role="tab" aria-selected="true" type="button">レンズ</button><button id="tGrade" role="tab" aria-selected="false" type="button">グレード</button><span class="small" id="gNow"></span></div>
+  <div class="tabs" role="tablist"><button id="tLens" role="tab" aria-selected="true" type="button">レンズ</button><button id="tFx" role="tab" aria-selected="false" type="button">フィルター</button><button id="tGrade" role="tab" aria-selected="false" type="button">グレード</button><span class="small" id="gNow"></span></div>
   <div id="pLens">
   <div class="now"><b id="lName"></b><span class="small" id="lSpec"></span><i id="lNote"></i></div>
   <div class="lenses" id="lenses" aria-label="レンズ"></div>
   <div class="ringwrap"><div class="ring" id="ring" aria-label="絞り"></div></div>
+  </div>
+  <div id="pFx" hidden>
+    <div class="chain" id="chain" aria-label="信号の流れ"></div>
+    <div class="gsl fxs" id="fxSl"></div>
   </div>
   <div id="pGrade" hidden>
     <div class="looks" id="looks" aria-label="ルック"></div>
@@ -207,6 +227,18 @@ const LOOKS=[
 {id:'faded',name:'ノスタルジア',sw:['#3d4a44','#e9cf9f'],g:{film:1,con:.9,fade:.4,sat:.8,temp:.12,shH:160,shA:.16,hiH:45,hiA:.1,grain:.5,gsize:1.5,hal:.3,vig:.3}},
 {id:'mono',name:'モノクロ',sw:['#111','#ddd'],g:{film:1,mono:1,con:1.2,grain:.6,gsize:1.2,vig:.25}}
 ];
+const FILTERS=[{n:'なし'},
+{n:'ホワイトミスト',d:'全体に白いベールと光のにじみ。コントラストが下がり、空気感が出る。',send:1,a:.5},
+{n:'ブラックミスト',d:'黒は締まったまま、明るい部分だけがにじむ。映画の定番。',send:1,a:.6},
+{n:'ゴールドミスト',d:'ハイライトのにじみが金色に。肌や夕景が暖かくなる。',send:1,a:.5},
+{n:'ディフュージョン',d:'像全体をやわらかく。古い映画のソフトフォーカス。',send:1,a:.4},
+{n:'ブルーストリーク',d:'光源から横に伸びる青い光条。アナモルフィック風。',send:1,a:.6},
+{n:'クロス',d:'光源から4本の光条が伸びるスターフィルター。',send:1,a:.6},
+{n:'ハーフND',d:'画面の上側（空）だけを暗くする。',send:0,a:.7},
+{n:'PL（偏光）',d:'青空を濃く、反射を抑え、色を深くする。',send:0,a:.7},
+{n:'ナイト（光害カット）',d:'ナトリウム灯のオレンジを抑えて夜景をクリアにする。',send:0,a:.8},
+{n:'タバコ（グラデ）',d:'空側を茶色に染める。70年代映画風。',send:0,a:.6}];
+const POS=['レンズ前','レンズ後','グレード後'],POSD=['効果も一緒にボケる','ボケ玉ごとにじむ（実物に近い）','色を作った後にデジタルでかける'];
 const GSL={color:[['temp','色温度',-1,1,.01],['tint','ティント',-1,1,.01],['sat','彩度',0,2,.01],['den','色の濃度',0,1,.01],['shH','シャドウ色',0,360,1,'hue'],['shA','シャドウ量',0,1,.01],['hiH','ハイライト色',0,360,1,'hue'],['hiA','ハイライト量',0,1,.01],['mono','モノクロ',0,1,.01]],
 tone:[['exp','露出',-2,2,.05],['con','コントラスト',.6,1.6,.01],['fade','フェード',0,1,.01],['film','フィルムカーブ',0,1,.01],['vig','周辺減光',0,1,.01]],
 tex:[['grain','グレイン',0,1,.01],['gsize','粒の大きさ',.5,3,.05],['hal','ハレーション',0,1,.01],['halr','にじみ半径',.003,.04,.001]]};
@@ -219,6 +251,8 @@ const stage=v=>{try{localStorage.setItem('meigyoku_stage',v)}catch(e){}};let pre
 if(MOBILE)S.res=512;
 try{const p=JSON.parse(localStorage.getItem('meigyoku')||'{}');if(p.res&&(p.resUser||!MOBILE))S.res=p.res;S.resUser=!!p.resUser;if(p.str)S.str=p.str;if(p.hb!=null)S.hb=p.hb;if(p.lens!=null&&LENSES[p.lens])S.lens=p.lens;S.N=LENSES[S.lens].n}catch(e){}
 if(prevStage&&prevStage!=='done'&&S.res>512)S.res=512;
+S.flt=[0,1,2].map(()=>({t:0,a:.5,p:1,m:0}));try{const f=JSON.parse(localStorage.getItem('meigyoku_fx')||'null');if(Array.isArray(f)&&f.length===3)S.flt=f}catch(e){}
+const persistF=()=>{try{localStorage.setItem('meigyoku_fx',JSON.stringify(S.flt))}catch(e){}};
 S.look='cine';S.grade=Object.assign({},G0,LOOKS[1].g);
 try{const g=JSON.parse(localStorage.getItem('meigyoku_grade')||'null');if(g&&g.v){S.look=g.look;Object.assign(S.grade,g.v)}}catch(e){}
 const persistG=()=>{try{localStorage.setItem('meigyoku_grade',JSON.stringify({look:S.look,v:S.grade}))}catch(e){}};
@@ -246,8 +280,6 @@ void main(){vec3 c=texture(uS,vUv).rgb;vec2 p=vUv*uDs-.5;vec2 b=floor(p);float a
 for(int j=-1;j<=2;j++)for(int i=-1;i<=2;i++){vec2 t=b+vec2(i,j);vec2 tu=(t+.5)/uDs;float d=texture(uD,tu).r;vec3 g=texture(uG,tu).rgb;
 vec2 dd=t-p;vec3 dc=g-c;float ws=exp(-dot(dd,dd)/1.4);float ww=ws*(exp(-dot(dc,dc)/.01)+1e-4);a+=d*ww;w+=ww;}
 o=vec4(a/w,0,0,1);}`;
-const FS_PRE=HEAD+`uniform sampler2D uS,uDisp;uniform float uLod,uDsc;
-void main(){vec3 s=textureLod(uS,vUv,uLod).rgb;float D=texture(uDisp,vUv).r;o=vec4(boost(s),cocPx(D,vUv)/uDsc);}`;
 const FS_GATHER=HEAD+`uniform sampler2D uP;uniform vec2 uTx;uniform float uR;uniform int uN;
 uniform float uBl,uBa,uBr,uSw,uCe,uRim,uApod,uOn,uCa,uPn;
 vec3 kern(vec2 u,vec2 pos,float re,float sg){float rn=length(pos);vec2 dir=rn>1e-4?pos/rn:vec2(1,0);vec2 tg=vec2(-dir.y,dir.x);
@@ -264,26 +296,51 @@ vec2 d=rr*vec2(cos(th),sin(th));vec2 qu=vUv+d*uTx;vec4 Q=textureLod(uP,qu,0.);fl
 bool fr=cq<cp-1.;float re=fr?rq:(cq>cp+1.?min(rq,rp):rq);re=max(re,.5);if(rr>re+.75)continue;
 vec3 w=kern(-d/re,posN(qu),re,cq<0.?-1.:1.)*A*pow(tt,.6)/(re*re);if(fr){aF+=Q.rgb*w;wF+=w;}else{aB+=Q.rgb*w;wB+=w;}}
 vec3 bg=aB/max(wB,vec3(1e-6)),fg=aF/max(wF,vec3(1e-6)),al=clamp(wF,0.,1.);o=vec4(mix(bg,fg,al),(al.r+al.g+al.b)/3.);}`;
-const FS_COMP=HEAD+`uniform sampler2D uS,uDisp,uB,uP;uniform float uDsc,uMode,uSa,uGl,uWo,uVig,uLat,uExp,uCon,uSat,uWarm,uLift,uL1,uL2,uL3,uDmax;
+/* lens filters (名膜): one generic rack, evaluated at three points of the chain */
+const FILT=`uniform float fT[3],fA[3],fP[3],fM[3],fL[3],fThr;float gThr=1.;
+vec3 HI(vec3 x){return max(x-gThr,0.)*(gThr<.9?3.:1.);}
+vec3 PKc(vec3 a,vec3 b){return max(HI(a)-HI(b)*1.1,0.);}
+vec3 applyF(float t,float a,float m,vec3 c,vec3 b1,vec3 b2,vec3 b3,vec3 sk,vec3 st,vec2 uv){
+float y=dot(c,LW);vec3 gw=b2*.55+b3*.45;gw=gw/(1.+gw*.3);float gy=dot(gw,LW);vec3 ins=c,wet=vec3(0);
+if(t<1.5){wet=gw*.5*(.3+smoothstep(.15,1.6,gy));ins=c*.8+wet+.018;}
+else if(t<2.5){wet=max(gw-gThr*.5,0.)*(gThr<.9?1.4:.75);ins=mix(c,b1,.18*smoothstep(.4,1.,y))+wet;}
+else if(t<3.5){wet=max(gw-gThr*.4,0.)*vec3(1.,.7,.32)*(gThr<.9?1.3:.8);ins=c*vec3(1.05,1.,.88)+wet;}
+else if(t<4.5){vec3 sf=b1*.55+b2*.45;wet=sf*.4;ins=mix(c,sf,.5);}
+else if(t<5.5){wet=sk*vec3(.3,.55,1.)*(gThr<.9?3.:1.3);ins=c+wet;}
+else if(t<6.5){wet=st*(gThr<.9?2.5:1.);ins=c+wet;}
+else if(t<7.5){float f=smoothstep(.38,.82,uv.y);ins=c*mix(1.,.3,f);}
+else if(t<8.5){float bl=clamp((c.b-max(c.r,c.g))/(y+.04),0.,1.);ins=c*mix(vec3(1),vec3(.55,.68,.95),bl*.85);float y3=dot(ins,LW);ins=max(mix(vec3(y3),ins,1.28),0.);ins/=1.+.35*max(y-1.,0.);}
+else if(t<9.5){float or=clamp((min(c.r,c.g)-c.b)/(y+.04),0.,1.)*clamp((c.r-c.g*.5)/(y+.04),0.,1.);ins=c*mix(vec3(1),vec3(.88,.62,1.05),or);}
+else{float f=smoothstep(.35,.85,uv.y);ins=c*mix(vec3(1),vec3(.96,.68,.42),f*.9);}
+return m>.5&&t<6.5?c+a*wet:mix(c,ins,a);}`;
+const RUNF=(name,src)=>`vec3 ${name}(float stage,vec3 c,vec2 uv){gThr=stage>1.5?.72:fThr;for(int i=0;i<3;i++){float t=fT[i];if(t<.5||abs(fP[i]-stage)>.1)continue;
+vec3 b1=${src('uv','fL[0]')},b2=${src('uv','fL[1]')},b3=${src('uv','fL[2]')},sk=vec3(0),st=vec3(0);
+if(abs(t-5.)<.1){for(int k=1;k<=14;k++){float d=float(k)/14.;vec2 q=vec2(d*.2,0.);sk+=(PKc(${src('uv+q','fL[0]')},${src('uv+q','fL[0]+2.5')})+PKc(${src('uv-q','fL[0]')},${src('uv-q','fL[0]+2.5')}))*(1.-d)*(1.-d);}sk*=.3;}
+if(abs(t-6.)<.1){for(int k=1;k<=16;k++){float d=float(k)/16.;vec2 e1=vec2(1./uAsp,1.)*.7071*d*.11,e2=vec2(1./uAsp,-1.)*.7071*d*.11;
+st+=(PKc(${src('uv+e1','fL[0]')},${src('uv+e1','fL[0]+2.5')})+PKc(${src('uv-e1','fL[0]')},${src('uv-e1','fL[0]+2.5')})+PKc(${src('uv+e2','fL[0]')},${src('uv+e2','fL[0]+2.5')})+PKc(${src('uv-e2','fL[0]')},${src('uv-e2','fL[0]+2.5')}))*pow(1.-d,2.);}st*=.22;}
+c=applyF(t,fA[i],fM[i],c,b1,b2,b3,sk,st,uv);}return c;}`;
+const COMMON=`const vec3 LW=vec3(.2126,.7152,.0722);`;
+const FS_PRE=HEAD+`const vec3 LW=vec3(.2126,.7152,.0722);uniform sampler2D uS,uDisp;uniform float uLod,uDsc;
+`+FILT+RUNF('preF',(u,l)=>`boost(textureLod(uS,${u},${l}).rgb)`)+`
+void main(){vec3 s=textureLod(uS,vUv,uLod).rgb;float D=texture(uDisp,vUv).r;o=vec4(preF(0.,boost(s),vUv),cocPx(D,vUv)/uDsc);}`;
+const FS_LENS=HEAD+COMMON+`uniform sampler2D uS,uDisp,uB,uP;uniform float uDsc,uSa,uGl,uWo,uVig,uLat,uL1,uL2,uL3;
+`+FILT+RUNF('preF',(u,l)=>`boost(textureLod(uS,${u},${l}).rgb)`)+`
+vec3 scene(vec2 uv){vec3 s=preF(0.,boost(texture(uS,uv).rgb),uv);float cp=cocPx(texture(uDisp,uv).r,uv);vec4 b=texture(uB,uv);
+float m=max(smoothstep(.4,1.2+.6*uDsc,abs(cp)),b.a);vec3 c=mix(s,b.rgb,m);
+vec3 sf=textureLod(uP,uv,uL1).rgb;c=mix(c,sf,uSa*uWo*.55*(1.-m));
+vec3 g=min(textureLod(uP,uv,uL2).rgb*.5+textureLod(uP,uv,uL3).rgb*.5,vec3(1.6));c+=max(g-.3,0.)*uGl*uWo*1.1;c=mix(c,g,uGl*uWo*.1);return c;}
+void main(){vec3 c;if(uLat>0.){vec2 d=vUv-.5;c.g=scene(vUv).g;c.r=scene(.5+d*(1.+uLat*.004)).r;c.b=scene(.5+d*(1.-uLat*.004)).b;}else c=scene(vUv);
+float rn=length(posN(vUv));c*=1.-uVig*pow(rn,2.4);o=vec4(c,1.);}`;
+const FS_FINAL=HEAD+COMMON+`uniform sampler2D uS,uDisp,uLin;uniform float uMode,uExp,uCon,uSat,uWarm,uLift,uDmax,uMast;
 uniform float gFilm,gExp,gTemp,gTint,gCon,gSat,gDen,gFade,gShH,gShA,gHiH,gHiA,gMono,gGrain,gGSize,gHal,gHalL,gVig,uFrame;
-const vec3 LW=vec3(.2126,.7152,.0722);
 vec3 hue(float h){return clamp(abs(mod(h/60.+vec3(0,4,2),6.)-3.)-1.,0.,1.);}
 float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y);}
 vec3 aces(vec3 x){x*=1.1;return clamp((x*(2.51*x+.03))/(x*(2.43*x+.59)+.14),0.,1.);}
-vec3 scene(vec2 uv){vec3 s=boost(texture(uS,uv).rgb);float cp=cocPx(texture(uDisp,uv).r,uv);vec4 b=texture(uB,uv);
-float m=max(smoothstep(.4,1.2+.6*uDsc,abs(cp)),b.a);vec3 c=mix(s,b.rgb,m);
-vec3 sf=textureLod(uP,uv,uL1).rgb;c=mix(c,sf,uSa*uWo*.55*(1.-m));
-vec3 g=min(textureLod(uP,uv,uL2).rgb*.5+textureLod(uP,uv,uL3).rgb*.5,vec3(1.6));c+=max(g-.3,0.)*uGl*uWo*1.1;c=mix(c,g,uGl*uWo*.1);return c;}
 vec3 tm(vec3 x){return mix(x,.8+.2*(1.-exp(-(x-.8)/.2)),step(.8,x));}
 vec3 turbo(float t){return clamp(vec3(.13+t*(4.6-t*4.1),.09+t*(2.6-t*2.3)+.6*t*(1.-t),.75-t*.6+.6*t*(1.-t)*(1.-t)),0.,1.);}
-void main(){if(uMode>1.5){o=vec4(texture(uS,vUv).rgb,1);return;}
-if(uMode>.5){float D=texture(uDisp,vUv).r;float t=sqrt(clamp(D/uDmax,0.,1.));vec3 c=turbo(1.-t).bgr;
-float cp=cocPx(D,vUv);vec3 s=texture(uS,vUv).rgb;c=mix(c,vec3(dot(s,vec3(.3,.59,.11))),.25);c=mix(c,vec3(1),.6*(1.-smoothstep(.7,1.6,abs(cp))));o=vec4(c,1);return;}
-vec3 c;if(uLat>0.){vec2 d=vUv-.5;c.g=scene(vUv).g;c.r=scene(.5+d*(1.+uLat*.004)).r;c.b=scene(.5+d*(1.-uLat*.004)).b;}else c=scene(vUv);
-float rn=length(posN(vUv));c*=1.-uVig*pow(rn,2.4);c*=exp2(uExp+gExp);
+vec3 gradeP(vec3 c,vec2 uv){float rn=length(posN(uv));c*=exp2(uExp+gExp);
 vec3 wb=vec3(1.+.22*gTemp,1.-.12*gTint,1.-.22*gTemp);c*=wb/dot(wb,LW);
-vec3 hsm=textureLod(uP,vUv,gHalL).rgb;float hl=max(dot(hsm,LW)-.85,0.);c+=vec3(1.,.3,.1)*hl*gHal*.7;
 float y=max(dot(c,LW),0.);c=max(mix(vec3(y),c,gSat),0.);float mx=max(c.r,max(c.g,c.b)),mn=min(c.r,min(c.g,c.b));
 c*=1.-gDen*clamp((mx-mn)/(mx+.02),0.,1.)*.28;
 float ly=clamp(log2(max(y,1e-4)/.18)/7.+.5,0.,1.);vec3 sh=hue(gShH),hi=hue(gHiH);
@@ -291,16 +348,24 @@ c*=1.+(sh-dot(sh,LW))*gShA*.9*(1.-smoothstep(.15,.55,ly));c*=1.+(hi-dot(hi,LW))*
 c=.18*pow(max(c,0.)/.18,vec3(gCon));
 c=mix(tm(c),aces(c),gFilm);c=c*(1.-gFade*.12)+gFade*.045;c=mix(c,vec3(dot(c,LW)),gMono);
 c*=1.-gVig*.75*pow(rn,2.);c=pow(max(c,0.),vec3(1./2.2));
-c=.5+(c-.5)*(1.+uCon);c=c*(1.-uLift)+uLift;float y2=dot(c,vec3(.2126,.7152,.0722));c=mix(vec3(y2),c,1.+uSat);c*=vec3(1.+uWarm,1.,1.-uWarm);
+c=.5+(c-.5)*(1.+uCon);c=c*(1.-uLift)+uLift;float y2=dot(c,LW);c=mix(vec3(y2),c,1.+uSat);c*=vec3(1.+uWarm,1.,1.-uWarm);return clamp(c,0.,1.);}
+`+FILT+RUNF('postF',(u,l)=>`textureLod(uLin,${u},${l}).rgb`)+RUNF('mastF',(u,l)=>`gradeP(textureLod(uLin,${u},${l}).rgb,${u})`)+`
+void main(){if(uMode>1.5){o=vec4(texture(uS,vUv).rgb,1);return;}
+if(uMode>.5){float D=texture(uDisp,vUv).r;float t=sqrt(clamp(D/uDmax,0.,1.));vec3 c=turbo(1.-t).bgr;
+float cp=cocPx(D,vUv);vec3 s=texture(uS,vUv).rgb;c=mix(c,vec3(dot(s,vec3(.3,.59,.11))),.25);c=mix(c,vec3(1),.6*(1.-smoothstep(.7,1.6,abs(cp))));o=vec4(c,1);return;}
+vec3 c=texture(uLin,vUv).rgb;c=postF(1.,c,vUv);
+vec3 hsm=textureLod(uLin,vUv,gHalL).rgb;float hl=max(dot(hsm,LW)-.85,0.);c+=vec3(1.,.3,.1)*hl*gHal*.7;
+c=gradeP(c,vUv);
 if(gGrain>0.){vec2 gp=vUv*vec2(uAsp,1.)*900./gGSize+vec2(uFrame*37.1,uFrame*17.3);float n=vn(gp)*.6+vn(gp*2.13+7.)*.4-.5;float yy=clamp(dot(c,LW),0.,1.);
 c+=n*gGrain*.22*(.3+2.4*yy*(1.-yy));}
+if(uMast>.5)c=mastF(2.,c,vUv);
 o=vec4(clamp(c,0.,1.),1);}`;
 function prog(fs){const p=gl.createProgram();for(const[t,s]of[[gl.VERTEX_SHADER,VS],[gl.FRAGMENT_SHADER,fs]]){const sh=gl.createShader(t);gl.shaderSource(sh,s);gl.compileShader(sh);
 if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(sh));gl.attachShader(p,sh)}gl.linkProgram(p);
 if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(p));p.loc={};return p}
 let P;
-try{P={jbu:prog(FS_JBU),pre:prog(FS_PRE),gat:prog(FS_GATHER),comp:prog(FS_COMP)}}catch(e){say('シェーダーエラー: '+e.message);throw e}
-function U(p,n,v){let l=p.loc[n];if(l===undefined)l=p.loc[n]=gl.getUniformLocation(p,n);if(l===null)return;
+try{P={jbu:prog(FS_JBU),pre:prog(FS_PRE),gat:prog(FS_GATHER),lens:prog(FS_LENS),fin:prog(FS_FINAL)}}catch(e){say('シェーダーエラー: '+e.message);throw e}
+function U(p,n,v){let l=p.loc[n];if(l===undefined)l=p.loc[n]=gl.getUniformLocation(p,n);if(l===null)return;if(v instanceof Float32Array){gl.uniform1fv(l,v);return}
 if(Array.isArray(v))gl.uniform2f(l,v[0],v[1]);else if(n==='uN')gl.uniform1i(l,v);else gl.uniform1f(l,v)}
 function T(p,n,unit,tex){const l=gl.getUniformLocation(p,n);gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,tex);gl.uniform1i(l,unit)}
 function tex(w,h,ifmt,fmt,type,data,filt){const t=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,t);
@@ -342,22 +407,29 @@ ba:Math.min(1,Math.log2(N/ln.n)/1.5)*(1-ln.rd*.7),sw:ln.sw*wo,ce:ln.ce*(.15+.85*
 function cocU(p,o,W,H){U(p,'uK',o.K);U(p,'uSp',o.sp);U(p,'uDel',o.del);U(p,'uPpm',o.ppm);U(p,'uMaxC',o.maxC);U(p,'uFc',o.fc);U(p,'uAsp',W/H);U(p,'uHB',S.hb)}
 
 function render(key,W,H,fb,quality){if(!texSrc||!texDisp)return;const ln=LENSES[S.lens];
-let st=sets[key];if(!st||st.W!==W||st.H!==H){if(st){drop(st.up);drop(st.pre);drop(st.blur)}st=sets[key]={W,H,up:target(W,H,'r'),dirty:true}}
+let st=sets[key];if(!st||st.W!==W||st.H!==H){if(st){drop(st.up);drop(st.pre);drop(st.blur);drop(st.lin)}st=sets[key]={W,H,up:target(W,H,'r'),lin:target(W,H,'mip'),dirty:true}}
 if(st.dirty){const p=P.jbu;gl.useProgram(p);T(p,'uD',0,texDisp);T(p,'uG',1,texGuide);T(p,'uS',2,texSrc);U(p,'uDs',[texDisp.w,texDisp.h]);draw(p,st.up.fb,W,H);st.dirty=false}
 const o=optics(W,H,quality);const bw=Math.ceil(W/o.ds),bh=Math.ceil(H/o.ds);
 if(!st.pre||st.pre.w!==bw||st.pre.h!==bh){drop(st.pre);drop(st.blur);st.pre=target(bw,bh,'mip');st.blur=target(bw,bh)}
-let p=P.pre;gl.useProgram(p);cocU(p,o,W,H);T(p,'uS',0,texSrc);T(p,'uDisp',1,st.up);U(p,'uLod',Math.max(0,Math.log2(texSrc.w/bw)));U(p,'uDsc',o.ds);draw(p,st.pre.fb,bw,bh);
+const FX=fxU(),srcL=Math.max(texSrc.w,texSrc.h),fl=L=>new Float32Array([.004,.02,.07].map(f=>Math.max(0,Math.log2(Math.max(1,f*L)))));
+let p=P.pre;gl.useProgram(p);cocU(p,o,W,H);fxSet(p,FX,fl(srcL),1.);T(p,'uS',0,texSrc);T(p,'uDisp',1,st.up);U(p,'uLod',Math.max(0,Math.log2(texSrc.w/bw)));U(p,'uDsc',o.ds);draw(p,st.pre.fb,bw,bh);
 gl.bindTexture(gl.TEXTURE_2D,st.pre);gl.generateMipmap(gl.TEXTURE_2D);
 p=P.gat;gl.useProgram(p);cocU(p,o,W,H);T(p,'uP',0,st.pre);U(p,'uTx',[1/bw,1/bh]);U(p,'uR',o.R);U(p,'uN',o.nT);
 U(p,'uBl',ln.bl);U(p,'uBa',Math.max(0,o.ba));U(p,'uBr',.3);U(p,'uSw',o.sw);U(p,'uCe',o.ce);U(p,'uRim',o.rim);U(p,'uApod',o.apod);U(p,'uOn',o.on);U(p,'uCa',o.ca);U(p,'uPn',o.pn);
 draw(p,st.blur.fb,bw,bh);
-p=P.comp;gl.useProgram(p);cocU(p,o,W,H);T(p,'uS',0,texSrc);T(p,'uDisp',1,st.up);T(p,'uB',2,st.blur);T(p,'uP',3,st.pre);
-const lg=Math.max(W,H)/o.ds,lod=fr=>Math.max(0,Math.log2(Math.max(1,fr*lg)));
-U(p,'uDsc',o.ds);U(p,'uMode',S.mode);U(p,'uSa',ln.sa);U(p,'uGl',ln.gl);U(p,'uWo',o.wo);U(p,'uVig',ln.vig*(.3+.7*o.wo));U(p,'uLat',ln.lat*Math.max(W,H)/1200);
-U(p,'uExp',ln.exp);U(p,'uCon',ln.con);U(p,'uSat',ln.sat);U(p,'uWarm',ln.warm);U(p,'uLift',ln.lift);U(p,'uL1',lod(.0025));U(p,'uL2',lod(.02));U(p,'uL3',lod(.06));U(p,'uDmax',dispMax);
+p=P.lens;gl.useProgram(p);cocU(p,o,W,H);fxSet(p,FX,fl(srcL),1.);T(p,'uS',0,texSrc);T(p,'uDisp',1,st.up);T(p,'uB',2,st.blur);T(p,'uP',3,st.pre);
+const lg=Math.max(W,H)/o.ds,lod=fr=>Math.max(0,Math.log2(Math.max(1,fr*lg))),lodW=fr=>Math.max(0,Math.log2(Math.max(1,fr*Math.max(W,H))));
+U(p,'uDsc',o.ds);U(p,'uSa',ln.sa);U(p,'uGl',ln.gl);U(p,'uWo',o.wo);U(p,'uVig',ln.vig*(.3+.7*o.wo));U(p,'uLat',ln.lat*Math.max(W,H)/1200);
+U(p,'uL1',lod(.0025));U(p,'uL2',lod(.02));U(p,'uL3',lod(.06));
+draw(p,st.lin.fb,W,H);gl.bindTexture(gl.TEXTURE_2D,st.lin);gl.generateMipmap(gl.TEXTURE_2D);
+p=P.fin;gl.useProgram(p);cocU(p,o,W,H);fxSet(p,FX,fl(Math.max(W,H)),1.);T(p,'uS',0,texSrc);T(p,'uDisp',1,st.up);T(p,'uLin',2,st.lin);
+U(p,'uMode',S.mode);U(p,'uExp',ln.exp);U(p,'uCon',ln.con);U(p,'uSat',ln.sat);U(p,'uWarm',ln.warm);U(p,'uLift',ln.lift);U(p,'uDmax',dispMax);U(p,'uMast',FX.mast?1:0);
 const G=S.grade;U(p,'gFilm',G.film);U(p,'gExp',G.exp);U(p,'gTemp',G.temp);U(p,'gTint',G.tint);U(p,'gCon',G.con);U(p,'gSat',G.sat);U(p,'gDen',G.den);U(p,'gFade',G.fade);
-U(p,'gShH',G.shH);U(p,'gShA',G.shA);U(p,'gHiH',G.hiH);U(p,'gHiA',G.hiA);U(p,'gMono',G.mono);U(p,'gGrain',G.grain);U(p,'gGSize',G.gsize);U(p,'gHal',G.hal);U(p,'gHalL',lod(G.halr));U(p,'gVig',G.vig);U(p,'uFrame',S.frame||0);
+U(p,'gShH',G.shH);U(p,'gShA',G.shA);U(p,'gHiH',G.hiH);U(p,'gHiA',G.hiA);U(p,'gMono',G.mono);U(p,'gGrain',G.grain);U(p,'gGSize',G.gsize);U(p,'gHal',G.hal);U(p,'gHalL',lodW(G.halr));U(p,'gVig',G.vig);U(p,'uFrame',S.frame||0);
 draw(p,fb,W,H)}
+function fxU(){const T=new Float32Array(3),A=new Float32Array(3),Pp=new Float32Array(3),M=new Float32Array(3);let mast=false;
+S.flt.forEach((f,i)=>{T[i]=f.t;A[i]=f.a;Pp[i]=f.p;M[i]=f.m;if(f.t&&f.p===2)mast=true});return{T,A,P:Pp,M,mast}}
+function fxSet(p,F,L){U(p,'fT',F.T);U(p,'fA',F.A);U(p,'fP',F.P);U(p,'fM',F.M);U(p,'fL',L);U(p,'fThr',p===P.fin&&0?0:1.)}
 
 let raf=0;function req(){if(S.exporting)return;if(!raf)raf=requestAnimationFrame(()=>{raf=0;fit();render('view',cv.width,cv.height,null,false)})}
 function fit(){if(!S.imgW)return;const st=$('stage').getBoundingClientRect();const dpr=Math.min(devicePixelRatio||1,2);
@@ -493,7 +565,7 @@ await ae.flush();ae.close();if(aErr)console.warn(aErr)}
 mux.finalize();const blob=new Blob([target.buffer],{type:'video/mp4'});
 showOut(blob,`meigyoku_${LENSES[S.lens].f}mm_${fmt(S.N).replace('/','')}.mp4`,`${W}×${H}・${(N/fps).toFixed(1)}秒・${fmtT((performance.now()-t0)/1000)}で書き出し`+(au?'':'・音声なし'));
 }catch(e){if(e!=='cancel'){console.error(e);say('動画の書き出しに失敗: '+(e&&e.message||e))}else say('書き出しを中止しました')}
-finally{S.exporting=false;S.frame=0;$('vp').classList.remove('on');const st=sets.vid;if(st){drop(st.up);drop(st.pre);drop(st.blur);delete sets.vid}
+finally{S.exporting=false;S.frame=0;$('vp').classList.remove('on');const st=sets.vid;if(st){drop(st.up);drop(st.pre);drop(st.blur);drop(st.lin);delete sets.vid}
 setImage(S.photo,S.photo.width,S.photo.height);const f0=S.depthFirst;if(f0)setDepth(f0.D,f0.mw,f0.mh,f0.g);req()}}
 
 function sampleD(fx,fy){const d=S.depth;if(!d)return 0;const cx=Math.round(fx*(d.w-1)),cy=Math.round(fy*(d.h-1)),a=[];
@@ -611,8 +683,24 @@ const sl=(id,key,lab)=>{const el=$(id);el.value=S[key];$(lab).textContent='×'+(
 sl('iStr','str','vStr');sl('iHb','hb','vHb');
 
 /* ---------- grade UI ---------- */
-const tab=g=>{$('tLens').setAttribute('aria-selected',!g);$('tGrade').setAttribute('aria-selected',g);$('pLens').hidden=g;$('pGrade').hidden=!g};
-$('tLens').onclick=()=>tab(false);$('tGrade').onclick=()=>tab(true);
+const tab=g=>{for(const[t,pn,k]of[['tLens','pLens','lens'],['tFx','pFx','fx'],['tGrade','pGrade','grade']]){$(t).setAttribute('aria-selected',g===k);$(pn).hidden=g!==k}};
+$('tLens').onclick=()=>tab('lens');$('tGrade').onclick=()=>tab('grade');$('tFx').onclick=()=>tab('fx');
+/* ---------- filter rack ---------- */
+function chain(){const by=[[],[],[]];S.flt.forEach((f,i)=>{if(f.t)by[f.p].push(`<span class="fxc${f.m&&FILTERS[f.t].send?' send':''}">FX${i+1} ${FILTERS[f.t].n}${f.m&&FILTERS[f.t].send?'（センド）':''}</span>`)});
+const ar='<i>›</i>';$('chain').innerHTML=['<span class="st">シーン</span>',...by[0],'<span class="st">レンズ</span>',...by[1],'<span class="st">フィルム・グレード</span>',...by[2],'<span class="st">出力</span>'].join(ar)}
+function buildFx(){$('fxSl').innerHTML=S.flt.map((f,i)=>{const F=FILTERS[f.t];return`<div class="fx" data-i="${i}"><div class="fxh"><b>FX${i+1}</b>
+<select data-k="t" aria-label="FX${i+1}のフィルター">${FILTERS.map((x,j)=>`<option value="${j}"${j===f.t?' selected':''}>${x.n}</option>`).join('')}</select>
+<button type="button" data-mv="-1" aria-label="上へ"${i?'':' disabled'}>↑</button><button type="button" data-mv="1" aria-label="下へ"${i<2?'':' disabled'}>↓</button></div>`+(f.t?`
+<div class="seg3">${POS.map((x,j)=>`<button type="button" data-p="${j}" aria-pressed="${f.p===j}">${x}</button>`).join('')}</div>
+<div class="seg3"><button type="button" data-m="0" aria-pressed="${!f.m||!F.send}">インサート（直列）</button><button type="button" data-m="1" aria-pressed="${!!(f.m&&F.send)}"${F.send?'':' disabled'}>センド（並列）</button></div>
+<div class="sl"><label for="fa${i}">${f.m&&F.send?'センド量':'かかり具合'}</label><input id="fa${i}" type="range" min="0" max="1" step=".01" value="${f.a}" data-k="a"><output>${(+f.a).toFixed(2)}</output></div>
+<p class="small">${F.d}　${POS[f.p]}：${POSD[f.p]}</p>`:'')+'</div>'}).join('');chain()}
+$('fxSl').addEventListener('change',e=>{const c=e.target.closest('.fx');if(!c||e.target.dataset.k!=='t')return;const f=S.flt[+c.dataset.i];f.t=+e.target.value;f.a=(FILTERS[f.t]||{}).a||.5;if(!FILTERS[f.t].send)f.m=0;buildFx();persistF();req()});
+$('fxSl').addEventListener('input',e=>{const c=e.target.closest('.fx');if(!c||e.target.dataset.k!=='a')return;const f=S.flt[+c.dataset.i];f.a=+e.target.value;e.target.nextElementSibling.textContent=f.a.toFixed(2);persistF();req()});
+$('fxSl').addEventListener('click',e=>{const b=e.target.closest('button');const c=e.target.closest('.fx');if(!b||!c)return;const i=+c.dataset.i,f=S.flt[i];
+if(b.dataset.p!=null)f.p=+b.dataset.p;else if(b.dataset.m!=null)f.m=+b.dataset.m;else if(b.dataset.mv){const j=i+(+b.dataset.mv);if(j<0||j>2)return;[S.flt[i],S.flt[j]]=[S.flt[j],S.flt[i]]}else return;
+buildFx();persistF();req()});
+buildFx();
 $('looks').innerHTML=LOOKS.map(l=>`<button class="look" type="button" data-l="${l.id}"><i style="background:linear-gradient(135deg,${l.sw[0]} 0 50%,${l.sw[1]} 50%)"></i><span>${l.name}</span></button>`).join('');
 let gTab='color';
 function gNow(){const l=LOOKS.find(x=>x.id===S.look);$('gNow').textContent=(l?l.name:'カスタム');for(const b of $('looks').children)b.setAttribute('aria-pressed',b.dataset.l===S.look)}
@@ -631,7 +719,7 @@ let dl=null;const getDl=()=>{try{if(window.claude&&claude.use)claude.use('downlo
 $('bSave').onclick=async()=>{if(!texDisp)return;if(S.video){if(!S.depthFirst){say('先に深度推定が終わるのを待ってください');return}exportVideo();return}say('高解像度で書き出し中…');await new Promise(r=>setTimeout(r,30));
 const W=S.imgW,H=S.imgH,m=S.mode;S.mode=0;const fbT=tex(W,H,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE);fbT.fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,fbT.fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,fbT,0);
 render('export',W,H,fbT.fb,true);const px=new Uint8Array(W*H*4);gl.bindFramebuffer(gl.FRAMEBUFFER,fbT.fb);
-gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,px);drop(fbT);const st=sets.export;if(st){drop(st.up);drop(st.pre);drop(st.blur);delete sets.export}S.mode=m;
+gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,px);drop(fbT);const st=sets.export;if(st){drop(st.up);drop(st.pre);drop(st.blur);drop(st.lin);delete sets.export}S.mode=m;
 const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),im=x.createImageData(W,H);
 for(let y=0;y<H;y++)im.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);x.putImageData(im,0,0);req();
 const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.93));const name=`meigyoku_${LENSES[S.lens].f}mm_${fmt(S.N).replace('/','')}.jpg`;
