@@ -40,7 +40,7 @@ header{display:flex;align-items:center;gap:10px;padding:8px 14px}
 .ret{position:absolute;width:64px;height:64px;margin:-32px 0 0 -32px;border:1.5px solid var(--ink);border-radius:50%;pointer-events:none;opacity:0;transition:opacity .3s}
 .ret.on{opacity:.9}
 .ret span{position:absolute;top:70px;left:50%;transform:translateX(-50%);font-size:13px;white-space:nowrap;background:rgba(0,0,0,.55);padding:1px 8px;border-radius:10px}
-.msg{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);background:rgba(12,12,13,.86);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:14px;max-width:min(92%,420px);text-align:center}
+.msg{pointer-events:none;position:absolute;left:50%;bottom:60px;transform:translateX(-50%);background:rgba(12,12,13,.86);border:1px solid var(--line);border-radius:14px;padding:10px 14px;font-size:14px;max-width:min(92%,420px);text-align:center}
 .msg:empty{display:none}
 .tag{position:absolute;top:10px;left:12px;font-size:13px;color:var(--dim);background:rgba(0,0,0,.5);padding:2px 10px;border-radius:10px}
 .dock{background:var(--panel);border-top:1px solid var(--line);padding:10px 0 calc(10px + env(safe-area-inset-bottom))}
@@ -134,7 +134,7 @@ header .ico{width:44px;padding:0;justify-content:center;font-size:20px}
 .fab button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
 .hud{position:absolute;left:50%;top:12px;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:6px 12px;border-radius:12px;font-size:13px;max-width:86%;text-align:center;opacity:0;transition:opacity .25s;pointer-events:none}
 .hud.on{opacity:1}
-.vchip{position:absolute;right:12px;bottom:12px;background:rgba(0,0,0,.6);border-radius:12px;padding:4px 10px;font-size:12px;font-variant-numeric:tabular-nums}
+.vchip{position:absolute;right:12px;top:40px;max-width:70%;background:rgba(0,0,0,.6);border-radius:12px;padding:4px 10px;font-size:12px;font-variant-numeric:tabular-nums}
 .vchip:empty{display:none}
 .vpp{display:flex;align-items:baseline;gap:10px}.vpp b{font-size:28px;font-weight:500;font-variant-numeric:tabular-nums}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:0 16px;scrollbar-width:none;flex:none}
@@ -177,7 +177,7 @@ header .ico{width:44px;padding:0;justify-content:center;font-size:20px}
   <div class="zoom" id="zoomT"></div>
   <div class="hud" id="hud" aria-live="polite"></div>
   <div class="vchip" id="vchip"></div>
-  <div class="fab"><button id="bDepth" type="button" aria-pressed="false">深度</button><button id="bOrig" type="button">比較</button></div>
+  <div class="fab"><button id="bPlay" type="button" hidden>▶ 再生</button><button id="bDepth" type="button" aria-pressed="false">深度</button><button id="bOrig" type="button">比較</button></div>
   <div class="vp" id="vp" role="status"><div class="vpp"><b id="vpP">0%</b><span id="vpT">書き出し中</span></div><div class="bar"><i id="vpB"></i></div><div class="row"><span class="small" id="vpE"></span><button id="vpX" type="button" style="margin-left:auto">中止</button></div></div>
   <div class="msg" id="msg" role="status"></div>
 </main>
@@ -561,7 +561,7 @@ if(tag===0x920A){const q=t+g32(e+8);fl=g32(q)/g32(q+4)}}};ifd(g32(t+4));if(ex)if
 if((m&0xFF00)!==0xFF00)break;o+=2+len}}catch(e){}return 0}
 
 /* ---------- photo ---------- */
-async function loadPhoto(file){S.file=file;$('vchip').textContent='';say('写真を読み込み中…');if(S.video){try{URL.revokeObjectURL(S.video.url)}catch(e){}S.video=null}$('bSave').textContent='保存';$('tag').textContent='サンプル（合成シーン）';
+async function loadPhoto(file){stopPreview();$('bPlay').hidden=true;S.file=file;$('vchip').textContent='';say('写真を読み込み中…');if(S.video){try{URL.revokeObjectURL(S.video.url)}catch(e){}S.video=null}$('bSave').textContent='保存';$('tag').textContent='サンプル（合成シーン）';
 const buf=await file.arrayBuffer();const f=exifF35(buf);S.f35=f||26;S.f35src=f?'EXIFより':'EXIFなし（スマホ標準の26mmを仮定）';
 stage('photo');const url=URL.createObjectURL(file);const bmp=await new Promise((ok,ng)=>{const i=new Image();i.decoding='async';i.onload=()=>ok(i);i.onerror=()=>ng(new Error('画像を開けません'));i.src=url});
 const w0=bmp.naturalWidth,h0=bmp.naturalHeight,lim=Math.min(MOBILE?2400:3200,MAXT),k=Math.min(1,lim/Math.max(w0,h0));const w=Math.round(w0*k),h=Math.round(h0*k);
@@ -585,7 +585,7 @@ function seek(v,t){return new Promise(r=>{let done=false;const f=()=>{if(done)re
 if(v.requestVideoFrameCallback){let k=false;v.requestVideoFrameCallback(()=>{k=true;r()});setTimeout(()=>{if(!k)r()},120)}else r()};
 const tt=Math.min(t,Math.max(0,v.duration-.001));if(Math.abs(v.currentTime-tt)<1e-4&&v.readyState>=2){setTimeout(f,0);return}
 v.addEventListener('seeked',f);setTimeout(f,4000);v.currentTime=tt})}
-async function loadVideo(file){say('動画を読み込み中…');stage('photo');resetZ();
+async function loadVideo(file){stopPreview();say('動画を読み込み中…');stage('photo');resetZ();
 if(S.video){try{URL.revokeObjectURL(S.video.url);S.video.v.remove()}catch(e){}S.video=null}
 /* iOS only loads a video's data once it is in the page and asked to play, so: attach it (invisible), load(), play() muted, then wait */
 const url=URL.createObjectURL(file);const v=document.createElement('video');v.muted=true;v.defaultMuted=true;v.playsInline=true;
@@ -602,7 +602,7 @@ const dur=Math.min(isFinite(v.duration)?v.duration:0,S.vmax);if(!(dur>0))throw n
 const vw=v.videoWidth,vh=v.videoHeight,cap=1280,k=Math.min(1,cap/Math.max(vw,vh));const W=Math.round(vw*k/2)*2,H=Math.round(vh*k/2)*2;
 await seek(v,0);const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(v,0,0,W,H);
 S.video={v,url,file,dur,W,H,full:v.duration};S.f35=26;S.f35src='動画（26mmを仮定）';S.demo=false;S.demoCanvas=null;S.photo=c;
-$('tag').hidden=false;$('tag').textContent=`動画 ${dur.toFixed(1)}秒`+(v.duration>S.vmax+.05?`（先頭${S.vmax}秒を使用）`:'');$('bSave').textContent='書き出す';
+$('tag').hidden=false;$('tag').textContent=`動画 ${dur.toFixed(1)}秒`+(v.duration>S.vmax+.05?`（先頭${S.vmax}秒を使用）`:'');$('bSave').textContent='書き出す';$('bPlay').hidden=false;
 setImage(c,W,H);setDepth(new Float32Array(64*64),64,64,guideOf(c,64,64));S.focus=1000;req();await depthNow();startVJob()}
 
 async function loadScript(src){await new Promise((ok,ng)=>{const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=ng;document.head.appendChild(t)})}
@@ -614,24 +614,52 @@ const buf=await ac.decodeAudioData(ab);try{ac.close()}catch(e){}const ch=Math.mi
 const cfg={codec:'mp4a.40.2',sampleRate:sr,numberOfChannels:ch,bitrate:160000};const r=await AudioEncoder.isConfigSupported(cfg);if(!r.supported)return null;
 return{buf,cfg,ch,sr,len:Math.min(buf.length,Math.floor(dur*sr))}}catch(e){console.warn('audio',e);return null}}
 
+/* audio: copy the original AAC packets into the new file untouched (no encoder needed, lossless) */
+async function audioPassthrough(file,dur){try{const M=await import(new URL('mp4box.all.mjs',location.href).href);const mp=M.createFile();let info=null,samples=[],trackId=null;
+mp.onReady=i=>{info=i;const t=(i.audioTracks||[]).find(t=>/^mp4a/.test(t.codec));if(!t)return;trackId=t.id;mp.setExtractionOptions(t.id,null,{nbSamples:1e7});mp.start()};
+mp.onSamples=(id,u,ss)=>{for(const x of ss)samples.push(x)};mp.onError=e=>console.warn('mp4box',e);
+const CH=8*1024*1024;for(let off=0;off<file.size;off+=CH){const b=await file.slice(off,off+CH).arrayBuffer();b.fileStart=off;mp.appendBuffer(b)}mp.flush();
+if(!trackId||!samples.length)return null;const tr=info.audioTracks.find(t=>t.id===trackId);const sr=tr.audio.sample_rate,ch=tr.audio.channel_count;
+const FI=[96000,88200,64000,48000,44100,32000,24000,22050,16000,12000,11025,8000,7350];let fi=FI.indexOf(sr);if(fi<0)fi=4;
+let desc=null;try{const tk=mp.getTrackById(trackId);const en=tk.mdia.minf.stbl.stsd.entries[0];const es=en.esds||(en.wave&&en.wave.esds);desc=es.esd.descs[0].descs[0].data}catch(e){}
+if(!desc)desc=new Uint8Array([(2<<3)|(fi>>1),((fi&1)<<7)|(ch<<3)]);
+const ts0=samples[0].cts;const out=samples.filter(x=>(x.cts-ts0)/x.timescale<dur).map(x=>({data:x.data,ts:Math.round((x.cts-ts0)*1e6/x.timescale),d:Math.round(x.duration*1e6/x.timescale)}));
+return{sr,ch,desc,out}}catch(e){console.warn('audio passthrough',e);return null}}
+/* preview: play the clip through the whole chain (depth from the keyframes computed so far) */
+let pv=null;
+async function startPreview(){const V=S.video;if(!V||!S.depthFirst||S.exporting||pv)return;const f0=S.depthFirst,mw=f0.mw,mh=f0.mh;
+const v2=document.createElement('video');v2.playsInline=true;v2.setAttribute('playsinline','');v2.preload='auto';v2.style.cssText='position:fixed;left:0;top:0;width:4px;height:4px;opacity:.01;pointer-events:none;z-index:-1';
+document.body.appendChild(v2);v2.src=V.url;const k=Math.min(1,960/Math.max(V.W,V.H)),PW=Math.round(V.W*k/2)*2,PH=Math.round(V.H*k/2)*2;
+const pc=document.createElement('canvas');pc.width=PW;pc.height=PH;const px=pc.getContext('2d');const gc=document.createElement('canvas');gc.width=mw;gc.height=mh;const gx=gc.getContext('2d');const Dl=new Float32Array(mw*mh);
+pv={v2,run:true};$('bPlay').textContent='❚❚ 停止';
+try{await v2.play()}catch(e){v2.muted=true;try{await v2.play()}catch(e2){stopPreview();say('再生できませんでした');return}}
+const frame=(now,meta)=>{if(!pv||!pv.run)return;const t=meta&&meta.mediaTime!=null?meta.mediaTime:v2.currentTime;if(t>=V.dur-.03){v2.currentTime=0}
+if(v2.readyState>=2){px.drawImage(v2,0,0,PW,PH);const fi=t*30,keys=(V.job&&V.job.keys)||[];let a=null,b=null;for(const q of keys){if(q.i<=fi)a=q;else{b=q;break}}
+if(!a)a={i:0,D:f0.D};if(!b)b=a;const w=b.i>a.i?(fi-a.i)/(b.i-a.i):0;for(let q=0;q<Dl.length;q++)Dl[q]=a.D[q]+(b.D[q]-a.D[q])*w;
+gx.drawImage(pc,0,0,mw,mh);setImage(pc,PW,PH);setDepth(Dl,mw,mh,gc);S.frame=Math.floor(fi);fit();render('view',cv.width,cv.height,null,false)}
+if(v2.requestVideoFrameCallback)v2.requestVideoFrameCallback(frame);else requestAnimationFrame(()=>frame())};
+if(v2.requestVideoFrameCallback)v2.requestVideoFrameCallback(frame);else requestAnimationFrame(()=>frame())}
+function stopPreview(){if(!pv)return;pv.run=false;try{pv.v2.pause();pv.v2.removeAttribute('src');pv.v2.load();pv.v2.remove()}catch(e){}pv=null;$('bPlay').textContent='▶ 再生';
+if(S.photo){setImage(S.photo,S.photo.width,S.photo.height);const f0=S.depthFirst;if(f0)setDepth(f0.D,f0.mw,f0.mh,f0.g)}S.frame=0;req()}
+$('bPlay').onclick=()=>{pv?stopPreview():startPreview()};
 let cancelV=false;$('vpX').onclick=()=>{cancelV=true};
 function vprog(t,f,eta){$('vp').classList.add('on');$('vpT').textContent=t;$('vpP').textContent=Math.floor(f*100)+'%';$('vpB').style.width=(f*100).toFixed(1)+'%';$('vpE').textContent=eta||''}
 const vpct=(f,t,e)=>vprog(t,f,e);
 /* background depth for video keyframes: starts as soon as the first frame is ready, so grading can happen meanwhile */
 async function startVJob(){const V=S.video;if(!V||!S.session)return;const fps=30,N=Math.max(1,Math.floor(V.dur*fps)),K=5;const ki=[];for(let i=0;i<N;i+=K)ki.push(i);if(ki[ki.length-1]!==N-1)ki.push(N-1);
 const job=V.job={keys:[],total:ki.length,done:0,res:S.res,t0:performance.now(),eta(){const el=(performance.now()-this.t0)/1000;return this.done?el/this.done*(this.total-this.done):this.total*4}};
-const fc=document.createElement('canvas');fc.width=V.W;fc.height=V.H;const fx=fc.getContext('2d');let sm=0;$('vchip').textContent='深度を先に計算中 0%（この間にグレーディングできます）';
+const fc=document.createElement('canvas');fc.width=V.W;fc.height=V.H;const fx=fc.getContext('2d');let sm=0;$('vchip').textContent='深度を先読み中 0%';hud('裏で全コマの深度を計算しています。その間にグレーディングや再生プレビューができます');
 for(let j=0;j<ki.length;j++){if(V.job!==job||S.video!==V)return;await seek(V.v,ki[j]/fps);fx.drawImage(V.v,0,0,V.W,V.H);let r;
 try{r=await inferDepth(fc)}catch(e){console.warn(e);$('vchip').textContent='深度計算に失敗';return}if(V.job!==job)return;
 const smp=[];for(let q=0;q<r.D.length;q+=29)if(r.D[q]>0)smp.push(r.D[q]);smp.sort((a,b)=>a-b);const med=smp[smp.length>>1]||1;sm=j?sm*.65+med*.35:med;const sc=sm/med;for(let q=0;q<r.D.length;q++)r.D[q]*=sc;
 job.keys.push({i:ki[j],D:r.D,mw:r.mw,mh:r.mh});job.done=j+1;
-if(!S.exporting)$('vchip').textContent=job.done<job.total?`深度を先に計算中 ${Math.floor(job.done/job.total*100)}%・残り約${fmtT(job.eta())}`:'深度の準備完了 100%'}
+if(!S.exporting)$('vchip').textContent=job.done<job.total?`深度を先読み中 ${Math.floor(job.done/job.total*100)}%・残り約${fmtT(job.eta())}`:'深度の準備完了 100%'}
 if(!S.exporting)setTimeout(()=>{if(V.job===job&&$('vchip').textContent.startsWith('深度の準備完了'))$('vchip').textContent=''},2500)}
 const fmtT=s=>s>=60?`${Math.floor(s/60)}分${Math.round(s%60)}秒`:`${Math.round(s)}秒`;
 async function exportVideo(){const V=S.video;if(!V||!S.session||S.exporting)return;
 if(!('VideoEncoder' in window)){say('このブラウザは動画の書き出し（WebCodecs）に対応していません。Safari 17以降で開いてください。');return}
 const fps=30,W=V.W,H=V.H,N=Math.max(1,Math.floor(V.dur*fps)),K=5;const cfg=await pickCodec(W,H,fps);if(!cfg){say('この端末ではH.264で書き出せません');return}
-S.exporting=true;cancelV=false;$('vchip').textContent='';const t0=performance.now();const fc=document.createElement('canvas');fc.width=W;fc.height=H;const fx=fc.getContext('2d');
+stopPreview();S.exporting=true;cancelV=false;$('vchip').textContent='';const t0=performance.now();const fc=document.createElement('canvas');fc.width=W;fc.height=H;const fx=fc.getContext('2d');
 try{
 // pass 1 runs in the background from the moment the video is opened (startVJob); wait for it here
 let job=V.job;if(!job||job.res!==S.res){startVJob();job=V.job}
@@ -640,9 +668,9 @@ const f=job.done/job.total;vpct(f*P1,'深度を推定中',`深度 ${Math.floor(f
 const keys=job.keys;
 // encoder + muxer
 if(!window.Mp4Muxer)await loadScript(new URL('mp4-muxer.js',location.href).href);
-const au=await getAudio(V.file,V.dur);
+const ap=await audioPassthrough(V.file,V.dur);const au=ap?null:await getAudio(V.file,V.dur);const aud=ap?{sr:ap.sr,ch:ap.ch}:au?{sr:au.sr,ch:au.ch}:null;
 const target=new Mp4Muxer.ArrayBufferTarget();const mux=new Mp4Muxer.Muxer({target,video:{codec:'avc',width:W,height:H,frameRate:fps},
-audio:au?{codec:'aac',sampleRate:au.sr,numberOfChannels:au.ch}:undefined,fastStart:'in-memory',firstTimestampBehavior:'offset'});
+audio:aud?{codec:'aac',sampleRate:aud.sr,numberOfChannels:aud.ch}:undefined,fastStart:'in-memory',firstTimestampBehavior:'offset'});
 let encErr=null;const enc=new VideoEncoder({output:(c,m)=>mux.addVideoChunk(c,m),error:e=>{encErr=e}});enc.configure(cfg);
 // pass 2: render frames
 const {mw,mh}=keys[0];const Dl=new Float32Array(mw*mh);const gc=document.createElement('canvas');gc.width=mw;gc.height=mh;const gx=gc.getContext('2d');
@@ -655,12 +683,13 @@ const vf=new VideoFrame(cv,{timestamp:Math.round(i*1e6/fps),duration:Math.round(
 while(enc.encodeQueueSize>2)await sleep(4);
 if(i%3===0){const el=(performance.now()-t1)/1000,per=el/(i+1);vpct(P1+(1-P1)*(i+1)/N,'フレームを描画中',`深度 100%・描画 ${i+1} / ${N}・残り約${fmtT(per*(N-i-1))}`);await sleep(0)}}
 await enc.flush();enc.close();
+if(ap){vpct(.99,'音声を重ねています','');ap.out.forEach((x,k)=>mux.addAudioChunkRaw(x.data,'key',x.ts,x.d,k?undefined:{decoderConfig:{codec:'mp4a.40.2',numberOfChannels:ap.ch,sampleRate:ap.sr,description:ap.desc}}))}
 if(au){vpct(.99,'音声を書き出し中','');let aErr=null;const ae=new AudioEncoder({output:(c,m)=>mux.addAudioChunk(c,m),error:e=>{aErr=e}});ae.configure(au.cfg);
 const step=4096;for(let o=0;o<au.len;o+=step){const n=Math.min(step,au.len-o);const data=new Float32Array(n*au.ch);for(let c=0;c<au.ch;c++)data.set(au.buf.getChannelData(c).subarray(o,o+n),c*n);
 ae.encode(new AudioData({format:'f32-planar',sampleRate:au.sr,numberOfFrames:n,numberOfChannels:au.ch,timestamp:Math.round(o*1e6/au.sr),data}))}
 await ae.flush();ae.close();if(aErr)console.warn(aErr)}
 mux.finalize();const blob=new Blob([target.buffer],{type:'video/mp4'});
-showOut(blob,`gyokuren_${LENSES[S.lens].f}mm_${fmt(S.N).replace('/','')}.mp4`,`${W}×${H}・${(N/fps).toFixed(1)}秒・${fmtT((performance.now()-t0)/1000)}で書き出し`+(au?'':'・音声なし'));
+showOut(blob,`gyokuren_${LENSES[S.lens].f}mm_${fmt(S.N).replace('/','')}.mp4`,`${W}×${H}・${(N/fps).toFixed(1)}秒・${fmtT((performance.now()-t0)/1000)}で書き出し`+(aud?'':'・音声なし（元の動画に読める音声がありません）'));
 }catch(e){if(e!=='cancel'){console.error(e);say('動画の書き出しに失敗: '+(e&&e.message||e))}else say('書き出しを中止しました')}
 finally{S.exporting=false;S.frame=0;$('vp').classList.remove('on');const st=sets.vid;if(st){drop(st.up);drop(st.pre);drop(st.blur);drop(st.lin);delete sets.vid}
 setImage(S.photo,S.photo.width,S.photo.height);const f0=S.depthFirst;if(f0)setDepth(f0.D,f0.mw,f0.mh,f0.g);req()}}
@@ -682,7 +711,7 @@ clearTimeout(zt);if(hi)zt=setTimeout(req,180)}
 function resetZ(){Z.z=1;Z.tx=0;Z.ty=0;applyZ(true)}
 const stEl=$('stage');
 const local=(x,y)=>{const sb=stEl.getBoundingClientRect(),b=base();return[(x-sb.left-b.l-Z.tx)/Z.z,(y-sb.top-b.t-Z.ty)/Z.z]};
-stEl.addEventListener("pointerdown",e=>{try{stEl.setPointerCapture(e.pointerId)}catch(_){}pts.set(e.pointerId,[e.clientX,e.clientY]);
+stEl.addEventListener("pointerdown",e=>{if(e.target.closest("button,.vp,.fab"))return;try{stEl.setPointerCapture(e.pointerId)}catch(_){}pts.set(e.pointerId,[e.clientX,e.clientY]);
 if(pts.size===1){tap={x:e.clientX,y:e.clientY,t:performance.now()};g0={pan:[e.clientX,e.clientY,Z.tx,Z.ty]}}
 if(pts.size===2){tap=null;const[a,b]=[...pts.values()];const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;g0={d:Math.hypot(a[0]-b[0],a[1]-b[1]),z:Z.z,q:local(mx,my)}}});
 stEl.addEventListener('pointermove',e=>{if(!pts.has(e.pointerId))return;pts.set(e.pointerId,[e.clientX,e.clientY]);
