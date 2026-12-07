@@ -145,7 +145,8 @@ header{grid-column:1/3}.dock{border-top:0;border-left:1px solid var(--line);over
   </div>
   <div id="pGrade" hidden>
     <div class="looks" id="looks" aria-label="ルック"></div>
-    <div class="sub" role="tablist" id="gSub"><button data-g="color" aria-pressed="true" type="button">カラー</button><button data-g="tone" aria-pressed="false" type="button">トーン</button><button data-g="tex" aria-pressed="false" type="button">テクスチャ</button></div>
+    <div class="sub" role="tablist" id="gSub"><button data-g="color" aria-pressed="true" type="button">カラー</button><button data-g="tone" aria-pressed="false" type="button">トーン</button><button data-g="tex" aria-pressed="false" type="button">テクスチャ</button><button data-g="ref" aria-pressed="false" type="button">リファレンス</button></div>
+    <input id="fileRef" type="file" accept="image/*">
     <div class="gsl" id="gSl"></div>
   </div>
   <div class="tools">
@@ -333,6 +334,11 @@ void main(){vec3 c;if(uLat>0.){vec2 d=vUv-.5;c.g=scene(vUv).g;c.r=scene(.5+d*(1.
 float rn=length(posN(vUv));c*=1.-uVig*pow(rn,2.4);o=vec4(c,1.);}`;
 const FS_FINAL=HEAD+COMMON+`uniform sampler2D uS,uDisp,uLin;uniform float uMode,uExp,uCon,uSat,uWarm,uLift,uDmax,uMast;
 uniform float gFilm,gExp,gTemp,gTint,gCon,gSat,gDen,gFade,gShH,gShA,gHiH,gHiA,gMono,gGrain,gGSize,gHal,gHalL,gVig,uFrame;
+uniform float rT[33],rAmt,rAt,rAc,rCs;uniform vec2 rSh,rMd,rHi;
+vec3 refM(vec3 c){float Y=clamp(dot(c,LW),0.,1.);float x=Y*32.;int i=int(min(floor(x),31.));float Yt=mix(rT[i],rT[i+1],x-float(i));
+float ws=1.-smoothstep(0.,.45,Y),wh=smoothstep(.55,1.,Y),wm=max(0.,1.-ws-wh);vec2 C=vec2(c.b-Y,c.r-Y);
+C=C*mix(1.,rCs,rAc)+(ws*rSh+wm*rMd+wh*rHi)*rAc;float Y2=mix(Y,Yt,rAt);float r=Y2+C.y,b=Y2+C.x,g=(Y2-.2126*r-.0722*b)/.7152;
+return mix(c,clamp(vec3(r,g,b),0.,1.),rAmt);}
 vec3 hue(float h){return clamp(abs(mod(h/60.+vec3(0,4,2),6.)-3.)-1.,0.,1.);}
 float hs(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hs(i),hs(i+vec2(1,0)),f.x),mix(hs(i+vec2(0,1)),hs(i+1.),f.x),f.y);}
@@ -355,7 +361,7 @@ if(uMode>.5){float D=texture(uDisp,vUv).r;float t=sqrt(clamp(D/uDmax,0.,1.));vec
 float cp=cocPx(D,vUv);vec3 s=texture(uS,vUv).rgb;c=mix(c,vec3(dot(s,vec3(.3,.59,.11))),.25);c=mix(c,vec3(1),.6*(1.-smoothstep(.7,1.6,abs(cp))));o=vec4(c,1);return;}
 vec3 c=texture(uLin,vUv).rgb;c=postF(1.,c,vUv);
 vec3 hsm=textureLod(uLin,vUv,gHalL).rgb;float hl=max(dot(hsm,LW)-.85,0.);c+=vec3(1.,.3,.1)*hl*gHal*.7;
-c=gradeP(c,vUv);
+c=gradeP(c,vUv);if(rAmt>0.)c=refM(c);
 if(gGrain>0.){vec2 gp=vUv*vec2(uAsp,1.)*900./gGSize+vec2(uFrame*37.1,uFrame*17.3);float n=vn(gp)*.6+vn(gp*2.13+7.)*.4-.5;float yy=clamp(dot(c,LW),0.,1.);
 c+=n*gGrain*.22*(.3+2.4*yy*(1.-yy));}
 if(uMast>.5)c=mastF(2.,c,vUv);
@@ -423,6 +429,8 @@ U(p,'uDsc',o.ds);U(p,'uSa',ln.sa);U(p,'uGl',ln.gl);U(p,'uWo',o.wo);U(p,'uVig',ln
 U(p,'uL1',lod(.0025));U(p,'uL2',lod(.02));U(p,'uL3',lod(.06));
 draw(p,st.lin.fb,W,H);gl.bindTexture(gl.TEXTURE_2D,st.lin);gl.generateMipmap(gl.TEXTURE_2D);
 p=P.fin;gl.useProgram(p);cocU(p,o,W,H);fxSet(p,FX,fl(Math.max(W,H)),1.);T(p,'uS',0,texSrc);T(p,'uDisp',1,st.up);T(p,'uLin',2,st.lin);
+const RF=S.ref&&S.refFit&&!S.refBypass?S.refFit:null;U(p,'rAmt',RF?S.refAmt.all:0);
+if(RF){U(p,'rT',RF.T);U(p,'rAt',S.refAmt.tone);U(p,'rAc',S.refAmt.color);U(p,'rCs',RF.cs);U(p,'rSh',RF.sh);U(p,'rMd',RF.md);U(p,'rHi',RF.hi)}
 U(p,'uMode',S.mode);U(p,'uExp',ln.exp);U(p,'uCon',ln.con);U(p,'uSat',ln.sat);U(p,'uWarm',ln.warm);U(p,'uLift',ln.lift);U(p,'uDmax',dispMax);U(p,'uMast',FX.mast?1:0);
 const G=S.grade;U(p,'gFilm',G.film);U(p,'gExp',G.exp);U(p,'gTemp',G.temp);U(p,'gTint',G.tint);U(p,'gCon',G.con);U(p,'gSat',G.sat);U(p,'gDen',G.den);U(p,'gFade',G.fade);
 U(p,'gShH',G.shH);U(p,'gShA',G.shA);U(p,'gHiH',G.hiH);U(p,'gHiA',G.hiA);U(p,'gMono',G.mono);U(p,'gGrain',G.grain);U(p,'gGSize',G.gsize);U(p,'gHal',G.hal);U(p,'gHalL',lodW(G.halr));U(p,'gVig',G.vig);U(p,'uFrame',S.frame||0);
@@ -431,7 +439,7 @@ function fxU(){const T=new Float32Array(3),A=new Float32Array(3),Pp=new Float32A
 S.flt.forEach((f,i)=>{T[i]=f.t;A[i]=f.a;Pp[i]=f.p;M[i]=f.m;if(f.t&&f.p===2)mast=true});return{T,A,P:Pp,M,mast}}
 function fxSet(p,F,L){U(p,'fT',F.T);U(p,'fA',F.A);U(p,'fP',F.P);U(p,'fM',F.M);U(p,'fL',L);U(p,'fThr',p===P.fin&&0?0:1.)}
 
-let raf=0;function req(){if(S.exporting)return;if(!raf)raf=requestAnimationFrame(()=>{raf=0;fit();render('view',cv.width,cv.height,null,false)})}
+let raf=0;function req(){if(S.exporting)return;if(!raf)raf=requestAnimationFrame(()=>{raf=0;fit();render('view',cv.width,cv.height,null,false)});if(typeof refDirty==='function'&&!req.noRef)refDirty()}
 function fit(){if(!S.imgW)return;const st=$('stage').getBoundingClientRect();const dpr=Math.min(devicePixelRatio||1,2);
 const sc=Math.min(st.width/S.imgW,st.height/S.imgH);let cw=S.imgW*sc,ch=S.imgH*sc;const zf=Math.min(typeof Z!=='undefined'?Z.z:1,4);const cap=Z.z>1.01?(MOBILE?2400:3200):1600;const lim=cap/Math.max(cw*dpr*zf,ch*dpr*zf);const k=dpr*zf*Math.min(1,lim);
 const W=Math.max(2,Math.round(cw*k)),H=Math.max(2,Math.round(ch*k));if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
@@ -687,7 +695,7 @@ const tab=g=>{for(const[t,pn,k]of[['tLens','pLens','lens'],['tFx','pFx','fx'],['
 $('tLens').onclick=()=>tab('lens');$('tGrade').onclick=()=>tab('grade');$('tFx').onclick=()=>tab('fx');
 /* ---------- filter rack ---------- */
 function chain(){const by=[[],[],[]];S.flt.forEach((f,i)=>{if(f.t)by[f.p].push(`<span class="fxc${f.m&&FILTERS[f.t].send?' send':''}">FX${i+1} ${FILTERS[f.t].n}${f.m&&FILTERS[f.t].send?'（センド）':''}</span>`)});
-const ar='<i>›</i>';$('chain').innerHTML=['<span class="st">シーン</span>',...by[0],'<span class="st">レンズ</span>',...by[1],'<span class="st">フィルム・グレード</span>',...by[2],'<span class="st">出力</span>'].join(ar)}
+const ar='<i>›</i>';$('chain').innerHTML=['<span class="st">シーン</span>',...by[0],'<span class="st">レンズ</span>',...by[1],`<span class="st">フィルム・グレード${S.ref?'・リファレンス':''}</span>`,...by[2],'<span class="st">出力</span>'].join(ar)}
 function buildFx(){$('fxSl').innerHTML=S.flt.map((f,i)=>{const F=FILTERS[f.t];return`<div class="fx" data-i="${i}"><div class="fxh"><b>FX${i+1}</b>
 <select data-k="t" aria-label="FX${i+1}のフィルター">${FILTERS.map((x,j)=>`<option value="${j}"${j===f.t?' selected':''}>${x.n}</option>`).join('')}</select>
 <button type="button" data-mv="-1" aria-label="上へ"${i?'':' disabled'}>↑</button><button type="button" data-mv="1" aria-label="下へ"${i<2?'':' disabled'}>↓</button></div>`+(f.t?`
@@ -705,7 +713,7 @@ $('looks').innerHTML=LOOKS.map(l=>`<button class="look" type="button" data-l="${
 let gTab='color';
 function gNow(){const l=LOOKS.find(x=>x.id===S.look);$('gNow').textContent=(l?l.name:'カスタム');for(const b of $('looks').children)b.setAttribute('aria-pressed',b.dataset.l===S.look)}
 const gfmt=(k,v)=>k==='shH'||k==='hiH'?Math.round(v)+'°':k==='halr'?(v*100).toFixed(1):k==='exp'?(v>0?'+':'')+v.toFixed(2):(+v).toFixed(2);
-function buildSl(){$('gSl').innerHTML=GSL[gTab].map(([k,lab,mn,mx,st,cls])=>`<div class="sl"><label for="g_${k}">${lab}</label><input id="g_${k}" data-k="${k}" type="range" min="${mn}" max="${mx}" step="${st}" value="${S.grade[k]}"${cls?' class="hue"':''}><output id="o_${k}">${gfmt(k,S.grade[k])}</output></div>`).join('');
+function buildSl(){if(gTab==='ref'){buildRef();return}$('gSl').innerHTML=GSL[gTab].map(([k,lab,mn,mx,st,cls])=>`<div class="sl"><label for="g_${k}">${lab}</label><input id="g_${k}" data-k="${k}" type="range" min="${mn}" max="${mx}" step="${st}" value="${S.grade[k]}"${cls?' class="hue"':''}><output id="o_${k}">${gfmt(k,S.grade[k])}</output></div>`).join('');
 for(const b of $('gSub').children)b.setAttribute('aria-pressed',b.dataset.g===gTab)}
 $('gSl').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;S.grade[k]=+e.target.value;$('o_'+k).textContent=gfmt(k,S.grade[k]);
 if(S.look!=='custom'){S.look='custom';gNow()}persistG();req()});
@@ -713,6 +721,41 @@ $('gSl').addEventListener('dblclick',e=>{const l=e.target.closest('.sl');if(!l)r
 $('gSub').onclick=e=>{const b=e.target.closest('button');if(b){gTab=b.dataset.g;buildSl()}};
 $('looks').onclick=e=>{const b=e.target.closest('.look');if(!b)return;const l=LOOKS.find(x=>x.id===b.dataset.l);S.look=S.lastLook=l.id;S.grade=Object.assign({},G0,l.g);gNow();buildSl();persistG();req()};
 S.lastLook=S.look==='custom'?'cine':S.look;gNow();buildSl();
+
+/* ---------- reference match (like a match-EQ at the end of the grade) ---------- */
+S.refAmt={all:.8,tone:.7,color:.8};S.ref=null;S.refFit=null;
+try{const r=JSON.parse(localStorage.getItem('meigyoku_ref')||'null');if(r&&r.st){S.ref=r;S.refAmt=Object.assign(S.refAmt,r.amt||{})}}catch(e){}
+const persistR=()=>{try{localStorage.setItem('meigyoku_ref',S.ref?JSON.stringify(Object.assign({},S.ref,{amt:S.refAmt})):'null')}catch(e){}};
+function statsOf(px,n){const Y=new Float32Array(n),cb=new Float32Array(n),cr=new Float32Array(n);const band=[[0,0,0],[0,0,0],[0,0,0]];let cs=0;
+for(let i=0;i<n;i++){const r=px[i*4]/255,g=px[i*4+1]/255,b=px[i*4+2]/255,y=.2126*r+.7152*g+.0722*b;Y[i]=y;cb[i]=b-y;cr[i]=r-y;cs+=cb[i]*cb[i]+cr[i]*cr[i];
+const ws=1-sst(0,.45,y),wh=sst(.55,1,y),wm=Math.max(0,1-ws-wh);for(const[k,w]of[[0,ws],[1,wm],[2,wh]]){band[k][0]+=cb[i]*w;band[k][1]+=cr[i]*w;band[k][2]+=w}}
+const sorted=Array.from(Y).sort((a,b)=>a-b);return{q:sorted.filter((_,i)=>i%Math.max(1,Math.floor(n/512))===0),band:band.map(b=>[b[0]/(b[2]+1e-6),b[1]/(b[2]+1e-6)]),cs:Math.sqrt(cs/n)}}
+function sst(a,b,x){const t=Math.min(1,Math.max(0,(x-a)/(b-a)));return t*t*(3-2*t)}
+function fitRef(src,ref){const T=new Float32Array(33),qs=src.q,qr=ref.q;
+for(let k=0;k<=32;k++){const v=k/32;let lo=0,hi=qs.length;while(lo<hi){const m=(lo+hi)>>1;if(qs[m]<=v)lo=m+1;else hi=m}const F=lo/qs.length;
+T[k]=qr[Math.min(qr.length-1,Math.floor(F*(qr.length-1)))]}
+for(let k=1;k<=32;k++){T[k]=Math.max(T[k],T[k-1]);const d=T[k]-T[k-1];if(d>3/32)T[k]=T[k-1]+3/32}
+const sm=Float32Array.from(T,(v,k)=>k&&k<32?(T[k-1]+2*v+T[k+1])/4:v);
+const d=i=>[ref.band[i][0]-src.band[i][0],ref.band[i][1]-src.band[i][1]];return{T:sm,sh:d(0),md:d(1),hi:d(2),cs:Math.min(2,Math.max(.4,ref.cs/(src.cs+1e-4)))}}
+let refFb=null,refT=0;
+function measureSrc(){if(!S.ref||!texSrc||!texDisp)return;const k=200/Math.max(S.imgW,S.imgH),w=Math.max(8,Math.round(S.imgW*k)),h=Math.max(8,Math.round(S.imgH*k));
+if(!refFb||refFb.w!==w||refFb.h!==h){drop(refFb);refFb=tex(w,h,gl.RGBA8,gl.RGBA,gl.UNSIGNED_BYTE);refFb.fb=gl.createFramebuffer();gl.bindFramebuffer(gl.FRAMEBUFFER,refFb.fb);gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,refFb,0)}
+const m=S.mode;S.mode=0;S.refBypass=true;render('refsrc',w,h,refFb.fb,false);S.refBypass=false;S.mode=m;const px=new Uint8Array(w*h*4);gl.bindFramebuffer(gl.FRAMEBUFFER,refFb.fb);gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,px);
+S.refFit=fitRef(statsOf(px,w*h),S.ref.st)}
+function refDirty(){if(!S.ref||S.exporting)return;clearTimeout(refT);refT=setTimeout(()=>{measureSrc();req.noRef=true;req();req.noRef=false},250)}
+async function loadRef(file){const url=URL.createObjectURL(file);const im=await new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ng;i.src=url});
+const k=200/Math.max(im.naturalWidth,im.naturalHeight),w=Math.max(8,Math.round(im.naturalWidth*k)),h=Math.max(8,Math.round(im.naturalHeight*k));
+const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(im,0,0,w,h);URL.revokeObjectURL(url);
+const st=statsOf(x.getImageData(0,0,w,h).data,w*h);const t=document.createElement('canvas');const tk=96/Math.max(w,h);t.width=Math.round(w*tk);t.height=Math.round(h*tk);t.getContext('2d').drawImage(c,0,0,t.width,t.height);
+S.ref={st,thumb:t.toDataURL('image/jpeg',.8),name:file.name};persistR();measureSrc();buildRef();req()}
+$('fileRef').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)loadRef(f).catch(()=>say('参考画像を開けません'))};
+const RSL=[['all','強さ（ドライ／ウェット）'],['tone','明暗を寄せる'],['color','色を寄せる']];
+function buildRef(){for(const b of $('gSub').children)b.setAttribute('aria-pressed',b.dataset.g==='ref');
+$('gSl').innerHTML=`<div class="row" style="margin:4px 0 8px">${S.ref?`<img src="${S.ref.thumb}" alt="参考画像" style="height:64px;border-radius:6px">`:''}<label class="btn" for="fileRef">${S.ref?'参考画像を変える':'参考画像を選ぶ'}</label>${S.ref?'<button type="button" id="bRefX">解除</button>':''}</div>`+
+(S.ref?RSL.map(([k,l])=>`<div class="sl"><label for="r_${k}">${l}</label><input id="r_${k}" data-r="${k}" type="range" min="0" max="1" step=".01" value="${S.refAmt[k]}"><output>${S.refAmt[k].toFixed(2)}</output></div>`).join(''):'')+
+`<p class="small">好きな映画のワンシーンなどを選ぶと、明暗の分布と、暗部・中間・明部の色味をそれに寄せます。グレードの最後にかかる「マッチEQ」です。</p>`;
+const x=$('bRefX');if(x)x.onclick=()=>{S.ref=null;S.refFit=null;persistR();buildRef();req()}}
+$('gSl').addEventListener('input',e=>{const k=e.target.dataset.r;if(!k)return;S.refAmt[k]=+e.target.value;e.target.nextElementSibling.textContent=S.refAmt[k].toFixed(2);persistR();req()});
 
 /* ---------- save ---------- */
 let dl=null;const getDl=()=>{try{if(window.claude&&claude.use)claude.use('downloads').then(d=>{if(d)dl=d}).catch(()=>{})}catch(e){}};getDl();setTimeout(getDl,3000);let outBlob=null,outName='';
