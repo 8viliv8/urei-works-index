@@ -6,11 +6,11 @@
 <meta name="theme-color" content="#0c0c0d">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
-<meta name="apple-mobile-web-app-title" content="Gyoku len">
+<meta name="apple-mobile-web-app-title" content="Gyokuren">
 <link rel="manifest" href="app.webmanifest">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" href="icon-180.png">
-<title>Gyoku len</title>
+<title>Gyokuren &amp; Romaku</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@400;500&display=swap" rel="stylesheet">
 <style>
@@ -113,7 +113,8 @@ input[type=file]{position:absolute;opacity:0;width:1px;height:1px}
 .fx p{margin:4px 0 0}
 @media (min-width:900px){body{grid-template-columns:minmax(0,1fr) 380px;grid-template-rows:auto minmax(0,1fr)}
 header{grid-column:1/3}.dock{border-top:0;border-left:1px solid var(--line);overflow:auto}}
-@media (max-width:440px){.brand small{display:none}}
+@media (max-width:440px){.brand small{display:none}.brand{flex-direction:column;align-items:flex-start;gap:0;line-height:1.1;font-size:15px}.brand .r{font-size:12px;font-weight:500;color:var(--dim)}}
+.brand .amp{color:var(--red);font-weight:400}
 /* camera-app layout: fixed dock height so the photo never rescales */
 .dock{height:calc(258px + env(safe-area-inset-bottom));padding:6px 0 env(safe-area-inset-bottom);overflow:hidden;display:flex;flex-direction:column}
 .panel[hidden]{display:none!important}
@@ -161,7 +162,7 @@ header .ico{width:44px;padding:0;justify-content:center;font-size:20px}
 </head>
 <body>
 <header>
-  <div class="brand">Gyoku len <small>名玉レンズ</small></div>
+  <div class="brand"><span>Gyokuren</span><span class="r"><span class="amp">&amp;</span> Romaku</span><small>玉蓮と露膜</small></div>
   <label class="btn" for="fileImg">写真・動画</label>
   <input id="fileImg" type="file" accept="image/*,video/*">
   <button id="bSave" type="button" class="pri">保存</button>
@@ -622,7 +623,7 @@ const step=4096;for(let o=0;o<au.len;o+=step){const n=Math.min(step,au.len-o);co
 ae.encode(new AudioData({format:'f32-planar',sampleRate:au.sr,numberOfFrames:n,numberOfChannels:au.ch,timestamp:Math.round(o*1e6/au.sr),data}))}
 await ae.flush();ae.close();if(aErr)console.warn(aErr)}
 mux.finalize();const blob=new Blob([target.buffer],{type:'video/mp4'});
-showOut(blob,`gyokulen_${LENSES[S.lens].f}mm_${fmt(S.N).replace('/','')}.mp4`,`${W}×${H}・${(N/fps).toFixed(1)}秒・${fmtT((performance.now()-t0)/1000)}で書き出し`+(au?'':'・音声なし'));
+showOut(blob,`gyokuren_${LENSES[S.lens].f}mm_${fmt(S.N).replace('/','')}.mp4`,`${W}×${H}・${(N/fps).toFixed(1)}秒・${fmtT((performance.now()-t0)/1000)}で書き出し`+(au?'':'・音声なし'));
 }catch(e){if(e!=='cancel'){console.error(e);say('動画の書き出しに失敗: '+(e&&e.message||e))}else say('書き出しを中止しました')}
 finally{S.exporting=false;S.frame=0;$('vp').classList.remove('on');const st=sets.vid;if(st){drop(st.up);drop(st.pre);drop(st.blur);drop(st.lin);delete sets.vid}
 setImage(S.photo,S.photo.width,S.photo.height);const f0=S.depthFirst;if(f0)setDepth(f0.D,f0.mw,f0.mh,f0.g);req()}}
@@ -845,7 +846,7 @@ render('export',W,H,fbT.fb,true);const px=new Uint8Array(W*H*4);gl.bindFramebuff
 gl.readPixels(0,0,W,H,gl.RGBA,gl.UNSIGNED_BYTE,px);drop(fbT);const st=sets.export;if(st){drop(st.up);drop(st.pre);drop(st.blur);drop(st.lin);delete sets.export}S.mode=m;
 const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),im=x.createImageData(W,H);
 for(let y=0;y<H;y++)im.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);x.putImageData(im,0,0);req();
-const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.93));const name=`gyokulen_${LENSES[S.lens].f}mm_${fmt(S.N).replace('/','')}.jpg`;
+const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.93));const name=`gyokuren_${LENSES[S.lens].f}mm_${fmt(S.N).replace('/','')}.jpg`;
 showOut(blob,name,`${W}×${H}px・${LENSES[S.lens].name}・${fmt(S.N)}`)};
 function showOut(blob,name,info){outBlob=blob;outName=name;const isV=blob.type.startsWith('video');const oi=$('outImg'),ov=$('outVid');
 for(const el of[oi,ov])if(el.src&&el.src.startsWith('blob:'))URL.revokeObjectURL(el.src);

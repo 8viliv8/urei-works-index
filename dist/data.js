@@ -80,7 +80,7 @@ window.UREI_INDEX = {
     {
       id: "meigyoku",
       no: 6,
-      title: "Gyoku len",
+      title: "Gyokuren & Romaku",
       description: "Depth Pro 2 の深度で名玉レンズのボケを再現し、名膜フィルター・グレーディング・動画書き出しまで完結するスマホ用アプリ。",
       status: "live",
       statusLabel: "LIVE",
