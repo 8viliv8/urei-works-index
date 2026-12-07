@@ -1,7 +1,7 @@
 window.UREI_INDEX = {
   // 版表示に使う更新情報。内容を更新したらここを手で書き換える（閲覧日ではない）。
   meta: {
-    updated: "2026-12-04"
+    updated: "2026-12-07"
   },
   // ジャンルタブ。works の genres にここの id を入れる（複数可）。空なら UNSORTED に入る。
   genres: [
@@ -80,8 +80,8 @@ window.UREI_INDEX = {
     {
       id: "meigyoku",
       no: 6,
-      title: "MEIGYOKU 名玉",
-      description: "Apple Depth Pro 2 で写真の深度を推定し、Noctilux・Helios 44-2 など名玉レンズのボケと描写を再現するスマホ用アプリ。",
+      title: "Gyoku len",
+      description: "Depth Pro 2 の深度で名玉レンズのボケを再現し、名膜フィルター・グレーディング・動画書き出しまで完結するスマホ用アプリ。",
       status: "live",
       statusLabel: "LIVE",
       origin: "GITHUB PAGES",
