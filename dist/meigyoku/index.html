@@ -154,6 +154,7 @@ header .ico{width:44px;padding:0;justify-content:center;font-size:20px}
 .dwrap{position:relative}.dwrap:after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--red);pointer-events:none}
 .looks{padding:4px 16px 0}.look{width:64px;min-height:72px}.look i{height:40px}
 #gBody{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:6px}
+.scenes .look{width:78px}.scenes .look span{font-size:12px}
 .refrow{display:flex;gap:8px;align-items:center;padding:0 16px}
 .refrow img{height:40px;border-radius:6px}
 @media (min-width:900px){.dock{height:auto}}
@@ -180,7 +181,11 @@ header .ico{width:44px;padding:0;justify-content:center;font-size:20px}
   <div class="msg" id="msg" role="status"></div>
 </main>
 <section class="dock">
-  <div class="tabs" role="tablist"><button id="tLens" role="tab" aria-selected="true" type="button">レンズ</button><button id="tFx" role="tab" aria-selected="false" type="button">フィルター</button><button id="tGrade" role="tab" aria-selected="false" type="button">グレード</button><span class="small" id="gNow"></span></div>
+  <div class="tabs" role="tablist"><button id="tScene" role="tab" aria-selected="false" type="button">シーン</button><button id="tLens" role="tab" aria-selected="true" type="button">レンズ</button><button id="tFx" role="tab" aria-selected="false" type="button">フィルター</button><button id="tGrade" role="tab" aria-selected="false" type="button">グレード</button><span class="small" id="gNow"></span></div>
+  <div class="panel" id="pScene" hidden>
+    <div class="looks scenes" id="scenes" aria-label="シーン"></div>
+    <div id="macro"></div>
+  </div>
   <div class="panel" id="pLens">
     <div class="now"><b id="lName"></b><span class="small" id="lSpec"></span><span class="hint">↕ ボケ量</span></div>
     <div class="lenses" id="lenses" aria-label="レンズ（横にスライドして選ぶ）"></div>
@@ -280,7 +285,18 @@ const FILTERS=[{n:'なし'},
 {n:'ハーフND',d:'画面の上側（空）だけを暗くする。',send:0,a:.7},
 {n:'PL（偏光）',d:'青空を濃く、反射を抑え、色を深くする。',send:0,a:.7},
 {n:'ナイト（光害カット）',d:'ナトリウム灯のオレンジを抑えて夜景をクリアにする。',send:0,a:.8},
-{n:'タバコ（グラデ）',d:'空側を茶色に染める。70年代映画風。',send:0,a:.6}];
+{n:'タバコ（グラデ）',d:'空側を茶色に染める。70年代映画風。',send:0,a:.6},
+{n:'光柱',d:'光源から縦に光の柱が伸びる（氷霧のライトピラー）。光源の色のまま、遠い明かりほど長く伸びる。',send:1,a:.75}];
+/* scenes: one tap changes lens, filters and grade together; MACRO scales the whole scene (like Transit / BEAM) */
+const F_=(t,a,p,m,z)=>({t,a,p:p??1,m:m??0,z:z??0}),NOF=F_(0,.5);
+const SCENES=[
+{id:'fog',name:'霧夜',d:'氷霧の夜。街灯から光の柱が立ち、霧と粗い粒子に包まれる。',sw:['#3b2d3f','#f0b36a'],lens:8,N:1.4,str:1,flt:[F_(11,.85,1,1,.35),F_(1,.45,1,0,.4),NOF],look:'cine',g:{film:1,exp:-.1,temp:.06,tint:.3,con:.9,sat:.85,den:.2,fade:.38,shH:285,shA:.22,hiH:35,hiA:.25,grain:.8,gsize:1.7,hal:.55,vig:.35}},
+{id:'dream',name:'夢',d:'奥だけが白くとけ、手前は輪郭を残す。',sw:['#d9c6c2','#f6e7c9'],lens:11,N:.95,str:1.2,flt:[F_(1,.55,1,0,.6),F_(3,.35,1,1),NOF],look:'faded',g:{}},
+{id:'cinenight',name:'映画の夜',d:'締まった黒に光だけがにじみ、横に青い光条。',sw:['#0f2a33','#f0954a'],lens:0,N:.95,str:1,flt:[F_(2,.65,1,1),F_(5,.55,1,1),NOF],look:'teal',g:{}},
+{id:'showa',name:'昭和の午後',d:'ぐるぐるボケと金色のにじみ、空は茶色く。',sw:['#4a3a22','#e9c08a'],lens:1,N:2,str:1,flt:[F_(3,.5,1,1),F_(10,.5),NOF],look:'print',g:{temp:.12}},
+{id:'bleach',name:'銀残しの街',d:'深い空と硬い階調。',sw:['#2b2f30','#c9c7bd'],lens:5,N:2.8,str:1,flt:[F_(8,.65),NOF,NOF],look:'bleach',g:{}},
+{id:'portrait',name:'やわらかな肖像',d:'輪郭のないボケと、被写体だけの淡いにじみ。',sw:['#5a4a46','#f1d3c2'],lens:6,N:2.8,str:1.1,flt:[F_(2,.45,1,0,-.5),NOF,NOF],look:'cine',g:{}},
+{id:'dusk',name:'夕景',d:'奥の空に金色、手前は澄んだまま。',sw:['#2b3550','#f2a65a'],lens:9,N:1.4,str:1,flt:[F_(3,.6,1,1,.6),F_(7,.5),NOF],look:'cine',g:{temp:.2,hiA:.25}}];
 const POS=['レンズ前','レンズ後','グレード後'],POSD=['効果も一緒にボケる','ボケ玉ごとにじむ（実物に近い）','色を作った後にデジタルでかける'];
 const GSL={color:[['temp','色温度',-1,1,.01],['tint','ティント',-1,1,.01],['sat','彩度',0,2,.01],['den','色の濃度',0,1,.01],['shH','シャドウ色',0,360,1,'hue'],['shA','シャドウ量',0,1,.01],['hiH','ハイライト色',0,360,1,'hue'],['hiA','ハイライト量',0,1,.01],['mono','モノクロ',0,1,.01]],
 tone:[['exp','露出',-2,2,.05],['con','コントラスト',.6,1.6,.01],['fade','フェード',0,1,.01],['film','フィルムカーブ',0,1,.01],['vig','周辺減光',0,1,.01]],
@@ -296,6 +312,8 @@ try{const p=JSON.parse(localStorage.getItem('meigyoku')||'{}');if(p.res&&(p.resU
 if(prevStage&&prevStage!=='done'&&S.res>512)S.res=512;
 S.flt=[0,1,2].map(()=>({t:0,a:.5,p:1,m:0}));try{const f=JSON.parse(localStorage.getItem('meigyoku_fx')||'null');if(Array.isArray(f)&&f.length===3)S.flt=f}catch(e){}
 const persistF=()=>{try{localStorage.setItem('meigyoku_fx',JSON.stringify(S.flt))}catch(e){}};
+S.macro=1;S.scene=null;try{const sc=JSON.parse(localStorage.getItem('meigyoku_scene')||'null');if(sc){S.macro=sc.macro??1;S.scene=sc.id||null}}catch(e){}
+const persistS=()=>{try{localStorage.setItem('meigyoku_scene',JSON.stringify({id:S.scene,macro:S.macro}))}catch(e){}};
 S.look='cine';S.grade=Object.assign({},G0,LOOKS[1].g);
 try{const g=JSON.parse(localStorage.getItem('meigyoku_grade')||'null');if(g&&g.v){S.look=g.look;Object.assign(S.grade,g.v)}}catch(e){}
 const persistG=()=>{try{localStorage.setItem('meigyoku_grade',JSON.stringify({look:S.look,v:S.grade}))}catch(e){}};
@@ -340,9 +358,10 @@ bool fr=cq<cp-1.;float re=fr?rq:(cq>cp+1.?min(rq,rp):rq);re=max(re,.5);if(rr>re+
 vec3 w=kern(-d/re,posN(qu),re,cq<0.?-1.:1.)*A*pow(tt,.6)/(re*re);if(fr){aF+=Q.rgb*w;wF+=w;}else{aB+=Q.rgb*w;wB+=w;}}
 vec3 bg=aB/max(wB,vec3(1e-6)),fg=aF/max(wF,vec3(1e-6)),al=clamp(wF,0.,1.);o=vec4(mix(bg,fg,al),(al.r+al.g+al.b)/3.);}`;
 /* lens filters (名膜): one generic rack, evaluated at three points of the chain */
-const FILT=`uniform float fT[3],fA[3],fP[3],fM[3],fL[3],fThr;float gThr=1.;
+const FILT=`uniform float fT[3],fA[3],fP[3],fM[3],fL[3],fZ[3],fThr;float gThr=1.;
 vec3 HI(vec3 x){return max(x-gThr,0.)*(gThr<.9?3.:1.);}
-vec3 PKc(vec3 a,vec3 b){return max(HI(a)-HI(b)*1.1,0.);}
+vec3 PKc(vec3 a,vec3 b){float la=dot(a,LW),lb=dot(b,LW);float pk=clamp(1.-1.7*lb/max(la,1e-3),0.,1.);return HI(a)*pk*(gThr<.9?1.:2.5);}
+float dwt(vec2 uv,float z){if(abs(z)<.01)return 1.;float cp=cocPx(texture(uDisp,uv).r,uv)/max(uMaxC*.15,1.);float far=clamp(cp,0.,1.),near=clamp(-cp,0.,1.);return z>0.?mix(1.,far,z):mix(1.,near,-z);}
 vec3 applyF(float t,float a,float m,vec3 c,vec3 b1,vec3 b2,vec3 b3,vec3 sk,vec3 st,vec2 uv){
 float y=dot(c,LW);vec3 gw=b2*.55+b3*.45;gw=gw/(1.+gw*.3);float gy=dot(gw,LW);vec3 ins=c,wet=vec3(0);
 if(t<1.5){wet=gw*.5*(.3+smoothstep(.15,1.6,gy));ins=c*.8+wet+.018;}
@@ -354,14 +373,20 @@ else if(t<6.5){wet=st*(gThr<.9?2.5:1.);ins=c+wet;}
 else if(t<7.5){float f=smoothstep(.38,.82,uv.y);ins=c*mix(1.,.3,f);}
 else if(t<8.5){float bl=clamp((c.b-max(c.r,c.g))/(y+.04),0.,1.);ins=c*mix(vec3(1),vec3(.55,.68,.95),bl*.85);float y3=dot(ins,LW);ins=max(mix(vec3(y3),ins,1.28),0.);ins/=1.+.35*max(y-1.,0.);}
 else if(t<9.5){float or=clamp((min(c.r,c.g)-c.b)/(y+.04),0.,1.)*clamp((c.r-c.g*.5)/(y+.04),0.,1.);ins=c*mix(vec3(1),vec3(.88,.62,1.05),or);}
-else{float f=smoothstep(.35,.85,uv.y);ins=c*mix(vec3(1),vec3(.96,.68,.42),f*.9);}
-return m>.5&&t<6.5?c+a*wet:mix(c,ins,a);}`;
+else if(t<10.5){float f=smoothstep(.35,.85,uv.y);ins=c*mix(vec3(1),vec3(.96,.68,.42),f*.9);}
+else{wet=sk*(gThr<.9?2.2:1.);ins=c+wet;}
+return m>.5&&(t<6.5||t>10.5)?c+a*wet:mix(c,ins,a);}`;
 const RUNF=(name,src)=>`vec3 ${name}(float stage,vec3 c,vec2 uv){gThr=stage>1.5?.72:fThr;for(int i=0;i<3;i++){float t=fT[i];if(t<.5||abs(fP[i]-stage)>.1)continue;
 vec3 b1=${src('uv','fL[0]')},b2=${src('uv','fL[1]')},b3=${src('uv','fL[2]')},sk=vec3(0),st=vec3(0);
-if(abs(t-5.)<.1){for(int k=1;k<=14;k++){float d=float(k)/14.;vec2 q=vec2(d*.2,0.);sk+=(PKc(${src('uv+q','fL[0]')},${src('uv+q','fL[0]+2.5')})+PKc(${src('uv-q','fL[0]')},${src('uv-q','fL[0]+2.5')}))*(1.-d)*(1.-d);}sk*=.3;}
-if(abs(t-6.)<.1){for(int k=1;k<=16;k++){float d=float(k)/16.;vec2 e1=vec2(1./uAsp,1.)*.7071*d*.11,e2=vec2(1./uAsp,-1.)*.7071*d*.11;
-st+=(PKc(${src('uv+e1','fL[0]')},${src('uv+e1','fL[0]+2.5')})+PKc(${src('uv-e1','fL[0]')},${src('uv-e1','fL[0]+2.5')})+PKc(${src('uv+e2','fL[0]')},${src('uv+e2','fL[0]+2.5')})+PKc(${src('uv-e2','fL[0]')},${src('uv-e2','fL[0]+2.5')}))*pow(1.-d,2.);}st*=.22;}
-c=applyF(t,fA[i],fM[i],c,b1,b2,b3,sk,st,uv);}return c;}`;
+float jt=fract(sin(dot(uv,vec2(12.9898,78.233)))*43758.5453);
+if(t>10.5){for(int k=1;k<=30;k++){float d=(float(k)-jt)/30.*.34;vec2 q=vec2(0.,d);
+float Da=texture(uDisp,uv-q).r,Db=texture(uDisp,uv+q).r;float la=.1+.24*(1.-clamp(Da*.8,0.,1.)),lb=la*.55+.0*Db;
+float wa=pow(max(0.,1.-d/la),1.7),wb=pow(max(0.,1.-d/lb),2.)*.6;
+sk+=PKc(${src('uv-q','fL[0]+.8')},${src('uv-q','fL[0]+2.3')})*wa+PKc(${src('uv+q','fL[0]+.8')},${src('uv+q','fL[0]+2.3')})*wb;}sk*=.2;}
+if(abs(t-5.)<.1){for(int k=1;k<=22;k++){float d=(float(k)-jt)/22.;vec2 q=vec2(d*.2,0.);sk+=(PKc(${src('uv+q','fL[0]+.8')},${src('uv+q','fL[0]+2.3')})+PKc(${src('uv-q','fL[0]+.8')},${src('uv-q','fL[0]+2.3')}))*(1.-d)*(1.-d);}sk*=.2;}
+if(abs(t-6.)<.1){for(int k=1;k<=18;k++){float d=(float(k)-jt)/18.;vec2 e1=vec2(1./uAsp,1.)*.7071*d*.11,e2=vec2(1./uAsp,-1.)*.7071*d*.11;
+st+=(PKc(${src('uv+e1','fL[0]+.5')},${src('uv+e1','fL[0]+2.')})+PKc(${src('uv-e1','fL[0]+.5')},${src('uv-e1','fL[0]+2.')})+PKc(${src('uv+e2','fL[0]+.5')},${src('uv+e2','fL[0]+2.')})+PKc(${src('uv-e2','fL[0]+.5')},${src('uv-e2','fL[0]+2.')}))*pow(1.-d,2.);}st*=.22;}
+c=applyF(t,fA[i]*dwt(uv,fZ[i]),fM[i],c,b1,b2,b3,sk,st,uv);}return c;}`;
 const COMMON=`const vec3 LW=vec3(.2126,.7152,.0722);`;
 const FS_PRE=HEAD+`const vec3 LW=vec3(.2126,.7152,.0722);uniform sampler2D uS,uDisp;uniform float uLod,uDsc;
 `+FILT+RUNF('preF',(u,l)=>`boost(textureLod(uS,${u},${l}).rgb)`)+`
@@ -474,12 +499,13 @@ p=P.fin;gl.useProgram(p);cocU(p,o,W,H);fxSet(p,FX,fl(Math.max(W,H)),1.);T(p,'uS'
 const RF=S.ref&&S.refFit&&!S.refBypass?S.refFit:null;U(p,'rAmt',RF?S.refAmt.all:0);
 if(RF){U(p,'rT',RF.T);U(p,'rAt',S.refAmt.tone);U(p,'rAc',S.refAmt.color);U(p,'rCs',RF.cs);U(p,'rSh',RF.sh);U(p,'rMd',RF.md);U(p,'rHi',RF.hi)}
 U(p,'uMode',S.mode);U(p,'uExp',ln.exp);U(p,'uCon',ln.con);U(p,'uSat',ln.sat);U(p,'uWarm',ln.warm);U(p,'uLift',ln.lift);U(p,'uDmax',dispMax);U(p,'uMast',FX.mast?1:0);
-const G=S.grade;U(p,'gFilm',G.film);U(p,'gExp',G.exp);U(p,'gTemp',G.temp);U(p,'gTint',G.tint);U(p,'gCon',G.con);U(p,'gSat',G.sat);U(p,'gDen',G.den);U(p,'gFade',G.fade);
+const G=gEff();U(p,'gFilm',G.film);U(p,'gExp',G.exp);U(p,'gTemp',G.temp);U(p,'gTint',G.tint);U(p,'gCon',G.con);U(p,'gSat',G.sat);U(p,'gDen',G.den);U(p,'gFade',G.fade);
 U(p,'gShH',G.shH);U(p,'gShA',G.shA);U(p,'gHiH',G.hiH);U(p,'gHiA',G.hiA);U(p,'gMono',G.mono);U(p,'gGrain',G.grain);U(p,'gGSize',G.gsize);U(p,'gHal',G.hal);U(p,'gHalL',lodW(G.halr));U(p,'gVig',G.vig);U(p,'uFrame',S.frame||0);
 draw(p,fb,W,H)}
+function gEff(){const m=S.macro,G={};for(const k in S.grade){const v=S.grade[k];G[k]=(k==='shH'||k==='hiH'||k==='gsize'||k==='halr')?v:G0[k]+(v-G0[k])*m}G.film=Math.min(1,G.film);G.mono=Math.min(1,G.mono);return G}
 function fxU(){const T=new Float32Array(3),A=new Float32Array(3),Pp=new Float32Array(3),M=new Float32Array(3);let mast=false;
-S.flt.forEach((f,i)=>{T[i]=f.t;A[i]=f.a;Pp[i]=f.p;M[i]=f.m;if(f.t&&f.p===2)mast=true});return{T,A,P:Pp,M,mast}}
-function fxSet(p,F,L){U(p,'fT',F.T);U(p,'fA',F.A);U(p,'fP',F.P);U(p,'fM',F.M);U(p,'fL',L);U(p,'fThr',p===P.fin&&0?0:1.)}
+const Zz=new Float32Array(3),mac=S.macro;S.flt.forEach((f,i)=>{T[i]=f.t;A[i]=Math.min(1.5,f.a*mac);Pp[i]=f.p;M[i]=f.m;Zz[i]=f.z||0;if(f.t&&f.p===2)mast=true});return{T,A,P:Pp,M,Z:Zz,mast}}
+function fxSet(p,F,L){U(p,'fT',F.T);U(p,'fA',F.A);U(p,'fP',F.P);U(p,'fM',F.M);U(p,'fZ',F.Z);U(p,'fL',L);U(p,'fThr',p===P.fin&&0?0:1.)}
 
 let raf=0;function req(){if(S.exporting)return;if(!raf)raf=requestAnimationFrame(()=>{raf=0;fit();render('view',cv.width,cv.height,null,false)});if(typeof refDirty==='function'&&!req.noRef)refDirty()}
 function fit(){if(!S.imgW)return;const st=$('stage').getBoundingClientRect();const dpr=Math.min(devicePixelRatio||1,2);
@@ -767,12 +793,13 @@ sc.addEventListener('dblclick',()=>{if(o.reset!=null){set(o.reset);o.input(o.res
 requestAnimationFrame(()=>set(o.value));show(o.value);return{set}}
 
 /* ---------- tabs ---------- */
-const tab=g=>{for(const[t,pn,k]of[['tLens','pLens','lens'],['tFx','pFx','fx'],['tGrade','pGrade','grade']]){$(t).setAttribute('aria-selected',g===k);$(pn).hidden=g!==k}
-if(g==='fx')buildFx();if(g==='grade')renderG()};
+const tab=g=>{for(const[t,pn,k]of[['tScene','pScene','scene'],['tLens','pLens','lens'],['tFx','pFx','fx'],['tGrade','pGrade','grade']]){$(t).setAttribute('aria-selected',g===k);$(pn).hidden=g!==k}
+if(g==='fx')buildFx();if(g==='grade')renderG();if(g==='scene')renderScene()};
+$('tScene').onclick=()=>tab('scene');
 $('tLens').onclick=()=>tab('lens');$('tGrade').onclick=()=>tab('grade');$('tFx').onclick=()=>tab('fx');
 
 /* ---------- filter rack ---------- */
-let fxSel=0;
+let fxSel=0,fxK='a';
 function chain(){const by=[[],[],[]];S.flt.forEach((f,i)=>{if(f.t)by[f.p].push(`<span class="fxc${f.m&&FILTERS[f.t].send?' send':''}">FX${i+1} ${FILTERS[f.t].n}${f.m&&FILTERS[f.t].send?'（センド）':''}</span>`)});
 const ar='<i>›</i>';$('chain').innerHTML=['<span class="st">シーン</span>',...by[0],'<span class="st">レンズ</span>',...by[1],`<span class="st">フィルム・グレード${S.ref?'・リファレンス':''}</span>`,...by[2],'<span class="st">出力</span>'].join(ar)}
 function buildFx(){const f=S.flt[fxSel],F=FILTERS[f.t];
@@ -780,20 +807,22 @@ $('fxSlots').innerHTML=S.flt.map((x,i)=>`<button type="button" data-s="${i}" ari
 `<span class="sep"></span><button type="button" data-mv="-1" aria-label="FX${fxSel+1}を前へ"${fxSel?'':' disabled'}>◀ 順番</button><button type="button" data-mv="1" aria-label="FX${fxSel+1}を後ろへ"${fxSel<2?'':' disabled'}>順番 ▶</button>`;
 $('fxTypes').innerHTML=FILTERS.map((x,j)=>`<button type="button" data-t="${j}" aria-pressed="${j===f.t}">${x.n}</button>`).join('');
 $('fxRoute').innerHTML=f.t?POS.map((x,j)=>`<button type="button" data-p="${j}" aria-pressed="${f.p===j}">${x}</button>`).join('')+'<span class="sep"></span>'+
-`<button type="button" data-m="0" aria-pressed="${!f.m||!F.send}">直列</button><button type="button" data-m="1" aria-pressed="${!!(f.m&&F.send)}"${F.send?'':' disabled'}>並列（センド）</button>`:'<span class="small" style="align-self:center">上の列からフィルターを選びます</span>';
-if(f.t)dial($('fxDial'),{label:f.m&&F.send?'センド量':'かかり具合',min:0,max:1,step:.01,value:f.a,reset:F.a,input:v=>{f.a=v;persistF();req()}});else $('fxDial').innerHTML='';
+`<button type="button" data-m="0" aria-pressed="${!f.m||!F.send}">直列</button><button type="button" data-m="1" aria-pressed="${!!(f.m&&F.send)}"${F.send?'':' disabled'}>並列（センド）</button><span class="sep"></span><button type="button" data-fk="a" aria-pressed="${fxK==='a'}">量</button><button type="button" data-fk="z" aria-pressed="${fxK==='z'}">奥行き</button>`:'<span class="small" style="align-self:center">上の列からフィルターを選びます</span>';
+if(f.t&&fxK==='z')dial($('fxDial'),{label:'奥行き（左：手前だけ ／ 中央：全体 ／ 右：奥だけ）',min:-1,max:1,step:.01,value:f.z||0,reset:0,fmt:v=>Math.abs(v)<.02?'全体':v<0?'手前 '+Math.round(-v*100)+'%':'奥 '+Math.round(v*100)+'%',input:v=>{f.z=v;S.scene=null;persistF();persistS();req()}});
+else if(f.t)dial($('fxDial'),{label:f.m&&F.send?'センド量':'かかり具合',min:0,max:1,step:.01,value:f.a,reset:F.a,input:v=>{f.a=v;S.scene=null;persistF();persistS();req()}});else $('fxDial').innerHTML='';
 chain()}
 $('pFx').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;const f=S.flt[fxSel];
 if(b.dataset.s!=null){fxSel=+b.dataset.s;buildFx();return}
+if(b.dataset.fk){fxK=b.dataset.fk;buildFx();return}
 if(b.dataset.t!=null){f.t=+b.dataset.t;f.a=(FILTERS[f.t]||{}).a||.5;if(!FILTERS[f.t].send)f.m=0;if(f.t)hud(FILTERS[f.t].n+'：'+FILTERS[f.t].d)}
 else if(b.dataset.p!=null){f.p=+b.dataset.p;hud(POS[f.p]+'：'+POSD[f.p])}
 else if(b.dataset.m!=null){f.m=+b.dataset.m;hud(f.m?'並列：元の像はそのままに、効果の光だけを足す':'直列：フィルターを通った光だけが残る')}
 else if(b.dataset.mv){const j=fxSel+(+b.dataset.mv);if(j<0||j>2)return;[S.flt[fxSel],S.flt[j]]=[S.flt[j],S.flt[fxSel]];fxSel=j}else return;
-buildFx();persistF();req()});
+S.scene=null;persistS();buildFx();persistF();req()});
 
 /* ---------- grade ---------- */
 const GP=[['look','ルック'],...GSL.color,...GSL.tone,...GSL.tex,['ref','リファレンス']];let gParam='look',refK='all';
-function gNow(){const l=LOOKS.find(x=>x.id===S.look);$('gNow').textContent=(l?l.name:'カスタム')}
+function gNow(){const sc=SCENES.find(x=>x.id===S.scene),l=LOOKS.find(x=>x.id===S.look);$('gNow').textContent=sc?`${sc.name} ${Math.round(S.macro*100)}%`:(l?l.name:'カスタム')}
 const gfmt=(k,v)=>k==='shH'||k==='hiH'?Math.round(v)+'°':k==='halr'?(v*100).toFixed(1):k==='exp'?(v>0?'+':'')+v.toFixed(2):(+v).toFixed(2);
 const baseLook=()=>Object.assign({},G0,(LOOKS.find(x=>x.id===S.lastLook)||LOOKS[0]).g);
 function renderG(){$('gParams').innerHTML=GP.map(([k,l])=>`<button type="button" data-gp="${k}" aria-pressed="${k===gParam}">${l}</button>`).join('');const B=$('gBody');
@@ -803,13 +832,21 @@ else if(gParam==='ref'){B.innerHTML=`<div class="refrow">${S.ref?`<img src="${S.
 if(S.ref)dial($('rDial'),{label:{all:'強さ（ドライ／ウェット）',tone:'明暗を寄せる',color:'色を寄せる'}[refK],min:0,max:1,step:.01,value:S.refAmt[refK],reset:.8,input:v=>{S.refAmt[refK]=v;persistR();req()}});
 const x=$('bRefX');if(x)x.onclick=()=>{S.ref=null;S.refFit=null;persistR();renderG();req()}}
 else{const d=GP.find(x=>x[0]===gParam);const[k,lab,mn,mx,st,cls]=d;B.innerHTML='<div id="gDial"></div>';
-dial($('gDial'),{label:lab,min:mn,max:mx,step:st,value:S.grade[k],hue:!!cls,fmt:v=>gfmt(k,v),reset:baseLook()[k],input:v=>{S.grade[k]=v;if(S.look!=='custom'){S.look='custom';gNow()}persistG();req()}})}
+dial($('gDial'),{label:lab,min:mn,max:mx,step:st,value:S.grade[k],hue:!!cls,fmt:v=>gfmt(k,v),reset:baseLook()[k],input:v=>{S.grade[k]=v;S.scene=null;persistS();if(S.look!=='custom'){S.look='custom';gNow()}persistG();req()}})}
 gNow()}
 $('pGrade').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
 if(b.dataset.gp){gParam=b.dataset.gp;renderG();return}
 if(b.dataset.rk){refK=b.dataset.rk;renderG();return}
 if(b.dataset.l){const l=LOOKS.find(x=>x.id===b.dataset.l);S.look=S.lastLook=l.id;S.grade=Object.assign({},G0,l.g);persistG();renderG();hud('ルック：'+l.name);req()}});
 S.lastLook=S.look==='custom'?'cine':S.look;gNow();
+/* ---------- scenes + macro ---------- */
+function applyScene(sc){S.scene=sc.id;S.macro=1;const L=LOOKS.find(x=>x.id===sc.look)||LOOKS[0];S.look='custom';S.lastLook=L.id;S.grade=Object.assign({},G0,L.g,sc.g);
+S.flt=sc.flt.map(f=>Object.assign({},f));S.str=sc.str;pickLens(sc.lens);S.N=sc.N;buildRing();
+const r=$('ring');const it=[...r.children].find(d=>Math.abs(+d.dataset.n-sc.N)<.01);if(it){requestAnimationFrame(()=>it.scrollIntoView({inline:'center',block:'nearest'}))}
+persist();persistF();persistG();persistS();gNow();renderScene();hud(sc.name+'：'+sc.d);req()}
+function renderScene(){$('scenes').innerHTML=SCENES.map(sc=>`<button class="look" type="button" data-sc="${sc.id}" aria-pressed="${sc.id===S.scene}"><i style="background:linear-gradient(135deg,${sc.sw[0]} 0 50%,${sc.sw[1]} 50%)"></i><span>${sc.name}</span></button>`).join('');
+dial($('macro'),{label:'マクロ（シーン全体の効き）',min:0,max:1.5,step:.01,value:S.macro,reset:1,fmt:v=>Math.round(v*100)+'%',input:v=>{S.macro=v;persistS();gNow();req()}})}
+$('scenes').addEventListener('click',e=>{const b=e.target.closest('[data-sc]');if(b)applyScene(SCENES.find(x=>x.id===b.dataset.sc))});
 
 /* ---------- reference match (like a match-EQ at the end of the grade) ---------- */
 S.refAmt={all:.8,tone:.7,color:.8};S.ref=null;S.refFit=null;
@@ -860,7 +897,7 @@ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.s
 try{const a=document.createElement('a');a.href=URL.createObjectURL(outBlob);a.download=outName;document.body.appendChild(a);a.click();a.remove()}catch(e){$('svInfo').textContent='画像を長押しして保存してください'}};
 
 /* ---------- boot ---------- */
-pickLens(S.lens,true);demo();
+pickLens(S.lens,true);demo();tab('scene');
 if(prevStage&&prevStage!=='done'){const lab={photo:'写真の読み込み',download:'モデルのダウンロード',init:'モデルの起動',depth:'深度推定',render:'描画'}[prevStage]||prevStage;
 say(`前回は「${lab}」の途中で停止しました（メモリ不足の可能性）。深度の解像度を512に下げました。`)}stage('done');
 setTimeout(()=>$('lenses').children[S.lens].scrollIntoView({inline:'center',block:'nearest'}),50);
