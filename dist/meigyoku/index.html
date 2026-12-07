@@ -154,7 +154,8 @@ header .ico{width:44px;padding:0;justify-content:center;font-size:20px}
 .dwrap{position:relative}.dwrap:after{content:"";position:absolute;left:50%;top:0;bottom:0;width:2px;margin-left:-1px;background:var(--red);pointer-events:none}
 .looks{padding:4px 16px 0}.look{width:64px;min-height:72px}.look i{height:40px}
 #gBody{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:6px}
-.scenes .look{width:78px}.scenes .look span{font-size:12px}
+.scenes .look{width:96px}.scenes .look span{white-space:normal}
+#gNow{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:34%;text-align:right}.scenes .look span{font-size:12px;font-family:'Jost',sans-serif;letter-spacing:.02em;line-height:1.15}
 .refrow{display:flex;gap:8px;align-items:center;padding:0 16px}
 .refrow img{height:40px;border-radius:6px}
 @media (min-width:900px){.dock{height:auto}}
@@ -290,13 +291,13 @@ const FILTERS=[{n:'なし'},
 /* scenes: one tap changes lens, filters and grade together; MACRO scales the whole scene (like Transit / BEAM) */
 const F_=(t,a,p,m,z)=>({t,a,p:p??1,m:m??0,z:z??0}),NOF=F_(0,.5);
 const SCENES=[
-{id:'fog',name:'霧夜',d:'氷霧の夜。街灯から光の柱が立ち、霧と粗い粒子に包まれる。',sw:['#3b2d3f','#f0b36a'],lens:8,N:1.4,str:1,flt:[F_(11,.85,1,1,.35),F_(1,.45,1,0,.4),NOF],look:'cine',g:{film:1,exp:-.1,temp:.06,tint:.3,con:.9,sat:.85,den:.2,fade:.38,shH:285,shA:.22,hiH:35,hiA:.25,grain:.8,gsize:1.7,hal:.55,vig:.35}},
-{id:'dream',name:'夢',d:'奥だけが白くとけ、手前は輪郭を残す。',sw:['#d9c6c2','#f6e7c9'],lens:11,N:.95,str:1.2,flt:[F_(1,.55,1,0,.6),F_(3,.35,1,1),NOF],look:'faded',g:{}},
-{id:'cinenight',name:'映画の夜',d:'締まった黒に光だけがにじみ、横に青い光条。',sw:['#0f2a33','#f0954a'],lens:0,N:.95,str:1,flt:[F_(2,.65,1,1),F_(5,.55,1,1),NOF],look:'teal',g:{}},
-{id:'showa',name:'昭和の午後',d:'ぐるぐるボケと金色のにじみ、空は茶色く。',sw:['#4a3a22','#e9c08a'],lens:1,N:2,str:1,flt:[F_(3,.5,1,1),F_(10,.5),NOF],look:'print',g:{temp:.12}},
-{id:'bleach',name:'銀残しの街',d:'深い空と硬い階調。',sw:['#2b2f30','#c9c7bd'],lens:5,N:2.8,str:1,flt:[F_(8,.65),NOF,NOF],look:'bleach',g:{}},
-{id:'portrait',name:'やわらかな肖像',d:'輪郭のないボケと、被写体だけの淡いにじみ。',sw:['#5a4a46','#f1d3c2'],lens:6,N:2.8,str:1.1,flt:[F_(2,.45,1,0,-.5),NOF,NOF],look:'cine',g:{}},
-{id:'dusk',name:'夕景',d:'奥の空に金色、手前は澄んだまま。',sw:['#2b3550','#f2a65a'],lens:9,N:1.4,str:1,flt:[F_(3,.6,1,1,.6),F_(7,.5),NOF],look:'cine',g:{temp:.2,hiA:.25}}];
+{id:'fog',name:'crystal fog',d:'氷霧の夜。街灯から光の柱が立ち、霧と粗い粒子に包まれる。',sw:['#3b2d3f','#f0b36a'],lens:8,N:1.4,str:1,flt:[F_(11,.85,1,1,.35),F_(1,.45,1,0,.4),NOF],look:'cine',g:{film:1,exp:-.1,temp:.06,tint:.3,con:.9,sat:.85,den:.2,fade:.38,shH:285,shA:.22,hiH:35,hiA:.25,grain:.8,gsize:1.7,hal:.55,vig:.35}},
+{id:'dream',name:'forever mist',d:'奥だけが白くとけ、手前は輪郭を残す。',sw:['#d9c6c2','#f6e7c9'],lens:11,N:.95,str:1.2,flt:[F_(1,.55,1,0,.6),F_(3,.35,1,1),NOF],look:'faded',g:{}},
+{id:'cinenight',name:'midnight reel',d:'締まった黒に光だけがにじみ、横に青い光条。',sw:['#0f2a33','#f0954a'],lens:0,N:.95,str:1,flt:[F_(2,.65,1,1),F_(5,.55,1,1),NOF],look:'teal',g:{}},
+{id:'showa',name:'faded summer',d:'ぐるぐるボケと金色のにじみ、空は茶色く。',sw:['#4a3a22','#e9c08a'],lens:1,N:2,str:1,flt:[F_(3,.5,1,1),F_(10,.5),NOF],look:'print',g:{temp:.12}},
+{id:'bleach',name:'silver city',d:'深い空と硬い階調。',sw:['#2b2f30','#c9c7bd'],lens:5,N:2.8,str:1,flt:[F_(8,.65),NOF,NOF],look:'bleach',g:{}},
+{id:'portrait',name:'last kiss',d:'輪郭のないボケと、被写体だけの淡いにじみ。',sw:['#5a4a46','#f1d3c2'],lens:6,N:2.8,str:1.1,flt:[F_(2,.45,1,0,-.5),NOF,NOF],look:'cine',g:{}},
+{id:'dusk',name:'afterglow',d:'奥の空に金色、手前は澄んだまま。',sw:['#2b3550','#f2a65a'],lens:9,N:1.4,str:1,flt:[F_(3,.6,1,1,.6),F_(7,.5),NOF],look:'cine',g:{temp:.2,hiA:.25}}];
 const POS=['レンズ前','レンズ後','グレード後'],POSD=['効果も一緒にボケる','ボケ玉ごとにじむ（実物に近い）','色を作った後にデジタルでかける'];
 const GSL={color:[['temp','色温度',-1,1,.01],['tint','ティント',-1,1,.01],['sat','彩度',0,2,.01],['den','色の濃度',0,1,.01],['shH','シャドウ色',0,360,1,'hue'],['shA','シャドウ量',0,1,.01],['hiH','ハイライト色',0,360,1,'hue'],['hiA','ハイライト量',0,1,.01],['mono','モノクロ',0,1,.01]],
 tone:[['exp','露出',-2,2,.05],['con','コントラスト',.6,1.6,.01],['fade','フェード',0,1,.01],['film','フィルムカーブ',0,1,.01],['vig','周辺減光',0,1,.01]],
@@ -582,12 +583,22 @@ say(`深度推定 ${((performance.now()-t0)/1000).toFixed(1)}秒。`+(S.video?'�
 const sleep=t=>new Promise(r=>setTimeout(r,t));
 function seek(v,t){return new Promise(r=>{let done=false;const f=()=>{if(done)return;done=true;v.removeEventListener('seeked',f);
 if(v.requestVideoFrameCallback){let k=false;v.requestVideoFrameCallback(()=>{k=true;r()});setTimeout(()=>{if(!k)r()},120)}else r()};
-v.addEventListener('seeked',f);setTimeout(f,4000);v.currentTime=Math.min(t,Math.max(0,v.duration-.001))})}
+const tt=Math.min(t,Math.max(0,v.duration-.001));if(Math.abs(v.currentTime-tt)<1e-4&&v.readyState>=2){setTimeout(f,0);return}
+v.addEventListener('seeked',f);setTimeout(f,4000);v.currentTime=tt})}
 async function loadVideo(file){say('動画を読み込み中…');stage('photo');resetZ();
-if(S.video){try{URL.revokeObjectURL(S.video.url)}catch(e){}}
-const url=URL.createObjectURL(file);const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.preload='auto';v.src=url;
-await new Promise((ok,ng)=>{v.onloadeddata=ok;v.onerror=()=>ng(new Error('この動画は開けません'))});try{await v.play();v.pause()}catch(e){}
-const dur=Math.min(v.duration||0,S.vmax);if(!(dur>0))throw new Error('長さを読み取れません');
+if(S.video){try{URL.revokeObjectURL(S.video.url);S.video.v.remove()}catch(e){}S.video=null}
+/* iOS only loads a video's data once it is in the page and asked to play, so: attach it (invisible), load(), play() muted, then wait */
+const url=URL.createObjectURL(file);const v=document.createElement('video');v.muted=true;v.defaultMuted=true;v.playsInline=true;
+v.setAttribute('playsinline','');v.setAttribute('webkit-playsinline','');v.setAttribute('muted','');v.preload='auto';
+v.style.cssText='position:fixed;left:0;top:0;width:4px;height:4px;opacity:.01;pointer-events:none;z-index:-1';document.body.appendChild(v);
+const ready=new Promise((ok,ng)=>{const go=()=>{if(v.readyState>=2)ok()};for(const ev of['loadeddata','canplay','playing'])v.addEventListener(ev,go);
+v.addEventListener('error',()=>ng(new Error('この動画の形式は開けません（code '+(v.error&&v.error.code)+'）')),{once:true});
+setTimeout(()=>ng(new Error('動画の読み込みがタイムアウトしました。もう一度選び直してください')),25000)});
+v.src=url;try{v.load()}catch(e){}try{const pp=v.play();if(pp&&pp.catch)pp.catch(()=>{})}catch(e){}
+try{await ready}catch(e){v.remove();URL.revokeObjectURL(url);throw e}try{v.pause()}catch(e){}
+if(!isFinite(v.duration)){v.currentTime=1e6;await new Promise(r=>{v.addEventListener('durationchange',r,{once:true});setTimeout(r,1500)})}
+if(!v.videoWidth||!v.videoHeight){v.remove();throw new Error('このブラウザでは動画の映像を読めません（HEVCなど非対応の形式の可能性）')}
+const dur=Math.min(isFinite(v.duration)?v.duration:0,S.vmax);if(!(dur>0))throw new Error('動画の長さを読み取れません');say('動画を読み込みました。1コマ目の深度を推定します…');
 const vw=v.videoWidth,vh=v.videoHeight,cap=1280,k=Math.min(1,cap/Math.max(vw,vh));const W=Math.round(vw*k/2)*2,H=Math.round(vh*k/2)*2;
 await seek(v,0);const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(v,0,0,W,H);
 S.video={v,url,file,dur,W,H,full:v.duration};S.f35=26;S.f35src='動画（26mmを仮定）';S.demo=false;S.demoCanvas=null;S.photo=c;
@@ -598,7 +609,7 @@ async function loadScript(src){await new Promise((ok,ng)=>{const t=document.crea
 async function pickCodec(W,H,fps){const br=Math.round(Math.min(12e6,Math.max(4e6,W*H*fps*.3)));
 for(const codec of['avc1.640028','avc1.4d0028','avc1.42e028','avc1.42e01f']){const cfg={codec,width:W,height:H,bitrate:br,framerate:fps,avc:{format:'avc'}};
 try{const r=await VideoEncoder.isConfigSupported(cfg);if(r.supported)return cfg}catch(e){}}return null}
-async function getAudio(file,dur){try{if(!('AudioEncoder' in window))return null;const ab=await file.arrayBuffer();const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();
+async function getAudio(file,dur){try{if(!('AudioEncoder' in window)||file.size>180e6)return null;const ab=await file.arrayBuffer();const AC=window.AudioContext||window.webkitAudioContext;const ac=new AC();
 const buf=await ac.decodeAudioData(ab);try{ac.close()}catch(e){}const ch=Math.min(2,buf.numberOfChannels),sr=buf.sampleRate;
 const cfg={codec:'mp4a.40.2',sampleRate:sr,numberOfChannels:ch,bitrate:160000};const r=await AudioEncoder.isConfigSupported(cfg);if(!r.supported)return null;
 return{buf,cfg,ch,sr,len:Math.min(buf.length,Math.floor(dur*sr))}}catch(e){console.warn('audio',e);return null}}
