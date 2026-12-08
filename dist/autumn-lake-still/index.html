@@ -658,7 +658,7 @@ shotBtn.addEventListener('click', takePhoto); recBtn.addEventListener('click', t
 // a clicked control gives focus back so Space and the arrow keys keep driving her
 document.querySelectorAll('.ctl button, .ctl input').forEach(el => el.addEventListener('pointerup', () => setTimeout(() => el.blur(), 0)));
 (async () => {
-  try { downloads = await window.claude?.use?.('downloads'); } catch (e) { downloads = null; }
+  downloads = { save: async ({ filename, data }) => { const u = URL.createObjectURL(data), a = document.createElement('a'); a.href = u; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 30000); } };
   if (!downloads) return;
   shotBtn.hidden = false; document.querySelectorAll('.capkey').forEach(el => { el.hidden = false; });
   if (typeof MediaRecorder !== 'undefined' && canvas.captureStream) recBtn.hidden = false;

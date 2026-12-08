@@ -1061,9 +1061,7 @@ function settingsJSON(){
     mix:{gainMatch:S.gm,dry_dB:DRY_DB,master_dB:+$("mst").value,bus:{...BUS},groups:Object.fromEntries(Object.entries(GROUPS).map(([k,g])=>[k,g.db])),
       mics:MICS.map(m=>({id:m.id,name:m.name,room:micRoom(m),x:r(m.x),y:r(m.y),z:r(m.z),mic:m.type,width:m.width,hpf:m.hpf,polarityInvert:m.pol,align:m.align,group:m.grp,fader_dB:m.db,mute:m.mute,solo:m.solo,distanceFromSource_m:r(d3(SRC,m))}))}};
 }
-let DL=null;
-(async()=>{ try{ DL=await window.claude?.use?.("downloads"); }catch(e){ DL=null; }
-  if(!DL){$("x_go").disabled=true;$("x_status").textContent="このビューでは保存できません（共有リンクや一部のアプリでは無効です）";} })();
+const BROWSER_DL={save:async({filename,data})=>{const u=URL.createObjectURL(data),a=document.createElement("a");a.href=u;a.download=filename;document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(u),30000);}}; let DL=BROWSER_DL;
 const xs=t=>$("x_status").textContent=t;
 $("x_go").onclick=async()=>{
   if(!DL)return; const btn=$("x_go"); btn.disabled=true;
