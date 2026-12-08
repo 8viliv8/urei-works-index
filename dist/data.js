@@ -1,7 +1,7 @@
 window.UREI_INDEX = {
   // 版表示に使う更新情報。内容を更新したらここを手で書き換える（閲覧日ではない）。
   meta: {
-    updated: "2026-12-07"
+    updated: "2026-12-09"
   },
   // ジャンルタブ。works の genres にここの id を入れる（複数可）。空なら UNSORTED に入る。
   genres: [
@@ -44,11 +44,11 @@ window.UREI_INDEX = {
       id: "urei-share",
       no: 3,
       title: "ŪRĒI SHARE",
-      description: "さまざまな人と、さまざまなものを共有するページ。公開URLを捜索中。",
-      status: "seeking",
-      statusLabel: "SOURCE HUNTING",
-      origin: "LOCATION UNKNOWN",
-      url: "",
+      description: "さまざまな人と、さまざまなものを共有するページ。友達とファイルをやり取りするための自作共有サイト。",
+      status: "live",
+      statusLabel: "LIVE",
+      origin: "CLOUDFLARE WORKERS",
+      url: "https://urei-share.urei.workers.dev/",
       genres: ["share"],
       ink: "#6d5369"
     },
@@ -89,6 +89,19 @@ window.UREI_INDEX = {
       genres: ["photo"],
       added: "2026-12-03",
       ink: "#254762"
+    },
+    {
+      id: "stone",
+      no: 7,
+      title: "STONE✝︎",
+      description: "LETTERPRESS から派生した石版。大理石・黒曜石・墓石・琥珀・ガーネット・虹色の石に、打った文字を彫り込む。",
+      status: "live",
+      statusLabel: "LIVE",
+      origin: "GITHUB PAGES",
+      url: "https://8viliv8.github.io/urei-works-index/stone/",
+      genres: ["type", "web"],
+      added: "2026-12-09",
+      ink: "#5d5f63"
     }
     // @@WORKS_END — 管理画面はこの行の直前に作品を追加する。この行は消さない。
   ],
