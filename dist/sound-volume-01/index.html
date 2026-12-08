@@ -1,0 +1,997 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Sound Volume 01</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@300;400;500&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+/* Layout: one-screen instrument. Volume viewport left, live-controls rail right, plane pad + read-line + transport strip under the volume. */
+:root{
+  --bg:#0a0b0d;
+  --panel:#111317;
+  --raise:#181b20;
+  --line:#262a31;
+  --fg:#dcd8cf;
+  --dim:#80838b;
+  --accent:#d9ae66;
+  --hot:#f6e7c6;
+  --cool:#7fa3b8;
+  --mono:"Azeret Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --sans:"Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{
+  background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:13px;line-height:1.5;
+  padding-left:max(16px, env(safe-area-inset-left,0px));
+  padding-right:max(16px, env(safe-area-inset-right,0px));
+  padding-block:12px;box-sizing:border-box;overflow:hidden;
+}
+*{box-sizing:border-box}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr) auto;gap:10px 14px;height:100%}
+header{grid-column:1 / -1;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+h1{margin:2px 0 0;font-family:var(--mono);font-weight:400;font-size:20px;letter-spacing:.02em;text-wrap:balance}
+h1 b{font-weight:500;color:var(--accent)}
+.sub{color:var(--dim);font-size:12px}
+.hdr-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+.stage{position:relative;min-height:0;border:1px solid var(--line);border-radius:4px;background:radial-gradient(120% 90% at 50% 45%, #13151a 0%, var(--bg) 70%);overflow:hidden;touch-action:none}
+.stage canvas{display:block;width:100%;height:100%;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.legend{position:absolute;left:12px;top:10px;font-family:var(--mono);font-size:10px;color:var(--dim);line-height:1.7;pointer-events:none}
+.legend span{color:var(--fg)}
+.legend .k{display:inline-block;width:14px;color:var(--accent)}
+.hint{position:absolute;right:12px;bottom:10px;font-family:var(--mono);font-size:10px;color:var(--dim);pointer-events:none;text-align:right}
+[hidden]{display:none!important}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,11,13,.72);font-family:var(--mono);font-size:12px;color:var(--fg)}
+.dropping .stage{outline:1px dashed var(--accent);outline-offset:-6px}
+
+.strip{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 210px;gap:10px;min-width:0}
+.card{border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:8px 10px;min-width:0;display:flex;flex-direction:column;gap:6px}
+.card-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card-h .eyebrow{white-space:nowrap}
+.axisnote{font-family:var(--mono);font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pad,#lineView{width:100%;height:132px;display:block;border-radius:2px;background:#07080a}
+#pad{cursor:crosshair;touch-action:none}
+.transport{justify-content:space-between}
+.readout{font-family:var(--mono);font-size:11px;font-variant-numeric:tabular-nums;line-height:1.75;color:var(--dim)}
+.readout b{color:var(--fg);font-weight:400}
+.tbtns{display:flex;gap:8px}
+
+.panel{grid-column:2;grid-row:2 / 4;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:4px 12px 12px}
+.panel section{border-bottom:1px solid var(--line);padding:10px 0;display:flex;flex-direction:column;gap:7px}
+.panel section:last-child{border-bottom:0}
+.panel h2{margin:0 0 2px;font-family:var(--mono);font-weight:400;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.row{display:grid;grid-template-columns:76px minmax(0,1fr) 54px;align-items:center;gap:8px}
+.row label{font-size:12px;color:var(--fg)}
+.row output{font-family:var(--mono);font-size:10.5px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+.row2{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:8px}
+.row2 label{font-size:12px}
+.note{font-size:11px;color:var(--dim);line-height:1.55}
+.info{font-family:var(--mono);font-size:10px;color:var(--dim);line-height:1.7;font-variant-numeric:tabular-nums;word-break:break-all}
+.info b{color:var(--fg);font-weight:400}
+
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:18px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--line)}
+input[type=range]::-moz-range-track{height:2px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:var(--fg);margin-top:-4.5px;border:0}
+input[type=range]::-moz-range-thumb{width:11px;height:11px;border-radius:50%;background:var(--fg);border:0}
+input[type=range]:focus-visible::-webkit-slider-thumb{background:var(--accent);box-shadow:0 0 0 3px rgba(217,174,102,.25)}
+input[type=range]:disabled{opacity:.35}
+select,input[type=number]{width:100%;background:var(--raise);color:var(--fg);border:1px solid var(--line);border-radius:3px;font-family:var(--mono);font-size:11px;padding:4px 6px}
+select:disabled{opacity:.4}
+input[type=checkbox]{accent-color:var(--accent);margin:0;width:14px;height:14px}
+
+.btn{font-family:var(--mono);font-size:11px;letter-spacing:.04em;background:var(--raise);color:var(--fg);border:1px solid var(--line);border-radius:3px;padding:6px 10px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:#3a3f48}
+.btn:focus-visible,.seg button:focus-visible,select:focus-visible,input:focus-visible{outline:1px solid var(--accent);outline-offset:1px}
+.btn.primary{background:var(--accent);color:#16130d;border-color:var(--accent)}
+.btn.on{background:#3a1d1a;border-color:#a8473c;color:#f3c5bd}
+.btn.wide{flex:1}
+.seg{display:flex;border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.seg button{flex:1;background:var(--raise);color:var(--dim);border:0;border-right:1px solid var(--line);font-family:var(--mono);font-size:11px;padding:5px 4px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:#2a2419;color:var(--hot)}
+.presets{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.presets .btn{font-family:var(--sans);font-size:11.5px;letter-spacing:0;text-align:left;padding:6px 8px;white-space:normal;line-height:1.35}
+.presets .btn small{display:block;color:var(--dim);font-size:10px}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--raise);border:1px solid var(--line);padding:8px 12px;border-radius:3px;font-size:12px;max-width:calc(100% - 32px)}
+
+@media (max-width: 860px){
+  body{overflow:auto;height:auto}
+  html{height:auto}
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;height:auto}
+  .stage{height:56vh;min-height:300px}
+  .strip{grid-template-columns:minmax(0,1fr)}
+  .panel{grid-column:1;grid-row:auto;overflow:visible}
+}
+@media (prefers-reduced-motion: reduce){ *{transition:none!important} }
+</style>
+
+<div class="app" id="app">
+  <header>
+    <div>
+      <div class="eyebrow">Space / Time study — audio</div>
+      <h1>Sound Volume <b>01</b></h1>
+      <div class="sub">曲を「周波数 × 小節内の位置 × 小節番号」の立方体に折りたたみ、任意の線を引き抜いて鳴らす。</div>
+    </div>
+    <div class="hdr-actions">
+      <button class="btn" id="btnDemo" type="button">デモ曲を読み込む</button>
+      <button class="btn primary" id="btnFile" type="button">音声ファイルを選ぶ</button>
+      <input type="file" id="fileIn" accept="audio/*,video/*" hidden>
+    </div>
+  </header>
+
+  <div class="stage" id="stage">
+    <canvas id="gl"></canvas>
+    <div class="legend" id="legend">
+      <div><span class="k">→</span>U　小節内の位置 <span id="lgU">—</span></div>
+      <div><span class="k">↑</span>F　周波数 <span id="lgF">—</span></div>
+      <div><span class="k">↗</span>V　小節番号 <span id="lgV">—</span></div>
+    </div>
+    <div class="hint">ドラッグで回転 · ホイールで拡大 · ダブルクリックで視点を戻す · Space で再生</div>
+    <div class="overlay" id="busy" hidden>解析中…</div>
+  </div>
+
+  <div class="strip">
+    <div class="card">
+      <div class="card-h"><span class="eyebrow">移動平面</span><span class="axisnote" id="padAxes">→ U 小節内の位置　↓ V 小節番号</span></div>
+      <canvas id="pad" aria-label="再生位置パッド。クリックかドラッグで位置を動かす"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-h"><span class="eyebrow">読み取り線</span><span class="axisnote" id="lineAxes">F 周波数 → 音として鳴る</span></div>
+      <canvas id="lineView" aria-hidden="true"></canvas>
+    </div>
+    <div class="card transport">
+      <div class="readout" id="readout">—</div>
+      <div class="tbtns">
+        <button class="btn primary wide" id="btnPlay" type="button">▶ 再生</button>
+        <button class="btn" id="btnRec" type="button" title="出力を録音して保存">● 録音</button>
+      </div>
+    </div>
+  </div>
+
+  <aside class="panel" id="panel">
+    <section>
+      <h2>音源</h2>
+      <div class="info" id="info">—</div>
+      <div class="note">ファイルはこのブラウザ内だけで解析されます。ページにドロップしても読み込めます（先頭5分まで）。</div>
+    </section>
+
+    <section>
+      <h2>折りたたみ</h2>
+      <div class="row2"><label for="bpm">BPM</label><input type="number" id="bpm" min="30" max="300" step="0.1" value="120"></div>
+      <div class="row2"><label for="beats">1 折りの拍数</label>
+        <select id="beats"><option value="1">1 拍</option><option value="2">2 拍</option><option value="4" selected>4 拍（1小節）</option><option value="8">8 拍（2小節）</option><option value="16">16 拍（4小節）</option></select>
+      </div>
+      <div class="note" id="foldNote">—</div>
+    </section>
+
+    <section>
+      <h2>読み取る軸</h2>
+      <div class="seg" role="group" aria-label="音として鳴らす軸" id="axisSeg">
+        <button type="button" data-v="F" aria-pressed="true">F 周波数</button>
+        <button type="button" data-v="U" aria-pressed="false">U 拍位置</button>
+        <button type="button" data-v="V" aria-pressed="false">V 小節</button>
+      </div>
+      <div class="note" id="axisNote">—</div>
+      <div class="row2"><label for="map">写像</label>
+        <select id="map"><option value="harm">倍音列（基音×1,2,3…）</option><option value="semi">半音階（基音から半音ずつ）</option><option value="band">帯域（低→高に連続）</option></select>
+      </div>
+      <div class="row"><label for="f0">基音</label><input type="range" id="f0" min="0" max="1000" step="1"><output id="o_f0"></output></div>
+    </section>
+
+    <section>
+      <h2>移動</h2>
+      <div class="row"><label for="speed">速度</label><input type="range" id="speed" min="-4" max="4" step="0.01"><output id="o_speed"></output></div>
+      <div class="row"><label for="angle">角度</label><input type="range" id="angle" min="0" max="360" step="1"><output id="o_angle"></output></div>
+      <div class="row"><label for="wander">揺らぎ</label><input type="range" id="wander" min="0" max="1" step="0.01"><output id="o_wander"></output></div>
+      <div class="row2"><label for="carry">繰り上がり</label><div style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="carry"><span class="note">端まで行ったら次の行へ（0° で通常再生になる）</span></div></div>
+    </section>
+
+    <section>
+      <h2>音色</h2>
+      <div class="row2"><label>位相</label>
+        <div class="seg" role="group" aria-label="位相" id="phaseSeg">
+          <button type="button" data-v="rand" aria-pressed="true">霧（ランダム）</button>
+          <button type="button" data-v="coh" aria-pressed="false">芯（連続）</button>
+        </div>
+      </div>
+      <div class="row2"><label for="W">窓の長さ</label>
+        <select id="W"><option value="2048">2048 · 粒が細かい</option><option value="4096">4096</option><option value="8192">8192 · 滑らか</option><option value="16384">16384 · 霞む</option></select>
+      </div>
+      <div class="row"><label for="thick">厚み</label><input type="range" id="thick" min="0" max="8" step="0.1"><output id="o_thick"></output></div>
+      <div class="row"><label for="inertia">慣性</label><input type="range" id="inertia" min="0" max="0.99" step="0.01"><output id="o_inertia"></output></div>
+      <div class="row"><label for="gamma">輪郭</label><input type="range" id="gamma" min="0.5" max="4" step="0.05"><output id="o_gamma"></output></div>
+      <div class="row"><label for="transpose">移調</label><input type="range" id="transpose" min="-24" max="24" step="1"><output id="o_transpose"></output></div>
+      <div class="row"><label for="vol">音量</label><input type="range" id="vol" min="0" max="1" step="0.01"><output id="o_vol"></output></div>
+    </section>
+
+    <section>
+      <h2>切り方のプリセット</h2>
+      <div class="presets" id="presets">
+        <button class="btn" type="button" data-p="play">そのまま再生<small>F軸 · 0° · 繰り上がり</small></button>
+        <button class="btn" type="button" data-p="freeze">時間を止める<small>速度 0 · 慣性</small></button>
+        <button class="btn" type="button" data-p="pierce">小節を貫く<small>同じ拍位置を全小節で</small></button>
+        <button class="btn" type="button" data-p="diag">斜めに切る<small>60° のスリットスキャン</small></button>
+        <button class="btn" type="button" data-p="beatpitch">拍を音程に<small>U軸 · 倍音列</small></button>
+        <button class="btn" type="button" data-p="barchord">小節を和音に<small>V軸 · 半音階</small></button>
+      </div>
+    </section>
+
+    <section>
+      <h2>表示</h2>
+      <div class="row"><label for="density">密度</label><input type="range" id="density" min="0.02" max="0.8" step="0.01"><output id="o_density"></output></div>
+      <div class="row"><label for="bright">明るさ</label><input type="range" id="bright" min="0.3" max="3" step="0.05"><output id="o_bright"></output></div>
+    </section>
+  </aside>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const TAU = Math.PI * 2;
+const NA = 2048, HOP = 1024, BA = NA / 2, NB = 128;   // analysis FFT, hop, bins, log bands
+const mod = (a, n) => ((a % n) + n) % n;
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+
+/* ---------------- state ---------------- */
+let ctx = null, sr = 48000;
+const A = { K: 0, fps: 0, mags: null, logC: null, maxLog: 1, dur: 0, name: '', bandHz: null };
+const F = { bpm: 120, beats: 4, foldSec: 2, U: 1, V: 1 };
+const S = {
+  axis: 'F', map: 'harm', f0: 55, speed: 1, angle: 0, carry: true, wander: 0,
+  W: 4096, phase: 'rand', thick: 0, inertia: 0, gamma: 1, transpose: 0, vol: 0.8,
+  pa: 0, pb: 0, density: 0.2, bright: 1.1
+};
+let playing = false;
+
+/* ---------------- FFT ---------------- */
+const fftCache = {};
+function getFFT(n) {
+  if (fftCache[n]) return fftCache[n];
+  const bits = Math.log2(n), rev = new Uint32Array(n);
+  for (let i = 0; i < n; i++) { let r = 0, x = i; for (let b = 0; b < bits; b++) { r = (r << 1) | (x & 1); x >>= 1; } rev[i] = r; }
+  const cs = new Float64Array(n / 2), sn = new Float64Array(n / 2);
+  for (let i = 0; i < n / 2; i++) { cs[i] = Math.cos(TAU * i / n); sn[i] = Math.sin(TAU * i / n); }
+  const f = (re, im, inv) => {
+    for (let i = 0; i < n; i++) { const j = rev[i]; if (j > i) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+    const sg = inv ? 1 : -1;
+    for (let size = 2; size <= n; size <<= 1) {
+      const half = size >> 1, step = n / size;
+      for (let i = 0; i < n; i += size) {
+        for (let j = 0, k = 0; j < half; j++, k += step) {
+          const wr = cs[k], wi = sg * sn[k], a = i + j, b = a + half;
+          const tr = re[b] * wr - im[b] * wi, ti = re[b] * wi + im[b] * wr;
+          re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+        }
+      }
+    }
+  };
+  return (fftCache[n] = f);
+}
+const hann = n => { const w = new Float32Array(n); for (let i = 0; i < n; i++) w[i] = 0.5 - 0.5 * Math.cos(TAU * i / n); return w; };
+
+/* ---------------- demo source ---------------- */
+function makeDemo(rate) {
+  const beat = 0.5, barLen = 2, bars = 16, len = Math.floor(bars * barLen * rate);
+  const out = new Float32Array(len);
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  const prog = [[57,60,64],[57,60,64],[53,57,60],[53,57,60],[48,52,55],[48,52,55],[55,59,62],[55,59,62],
+                [50,53,57],[50,53,57],[57,60,64],[57,60,64],[52,57,59],[52,57,59],[52,56,59],[52,56,59]];
+  const add = (t0, dur, fn) => { const s0 = Math.floor(t0 * rate), n = Math.floor(dur * rate); for (let i = 0; i < n && s0 + i < len; i++) out[s0 + i] += fn(i / rate, (s0 + i) / rate); };
+  let seed = 12345; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296) * 2 - 1;
+  for (let bar = 0; bar < bars; bar++) {
+    const ch = prog[bar], t0 = bar * barLen;
+    // pad
+    for (const n of ch) for (const d of [-0.08, 0.08]) {
+      const f = mtof(n) * Math.pow(2, d / 12);
+      add(t0, barLen, (t, ta) => Math.min(1, t / 0.3) * Math.min(1, (barLen - t) / 0.3) * 0.035 * Math.sin(TAU * f * ta));
+    }
+    // bass
+    const fb = mtof(ch[0] - 24);
+    for (const bt of [0, 2, 3.5]) add(t0 + bt * beat, 0.7, t => Math.exp(-t * 5) * 0.22 * (Math.sin(TAU * fb * t) + 0.5 * Math.sin(TAU * 2 * fb * t) + 0.3 * Math.sin(TAU * 3 * fb * t)));
+    // arpeggio
+    const pats = [[0,1,2,1,0,1,2,3],[0,2,1,3,2,1,0,2],[3,2,1,0,1,2,3,2],[0,0,2,1,3,1,2,0]];
+    const pat = pats[(bar >> 1) % 4];
+    for (let e = 0; e < 8; e++) {
+      const k = pat[e], f = mtof(k === 3 ? ch[0] + 24 : ch[k] + 12);
+      add(t0 + e * beat / 2, 0.45, t => Math.exp(-t * 9) * 0.1 * (Math.sin(TAU * f * t) + 0.12 * Math.sin(TAU * 3 * f * t)));
+    }
+    // kick
+    for (let b = 0; b < 4; b++) { let ph = 0; add(t0 + b * beat, 0.35, t => { ph += TAU * (48 + 130 * Math.exp(-t * 32)) / rate; return Math.exp(-t * 9) * 0.55 * Math.sin(ph); }); }
+    // snare from bar 4
+    if (bar >= 4) for (const b of [1, 3]) add(t0 + b * beat, 0.3, t => Math.exp(-t * 16) * (0.18 * rnd() + 0.15 * Math.sin(TAU * 185 * t)));
+    // hats
+    const hatStep = bar >= 8 ? 0.25 : 0.5;
+    for (let h = hatStep === 0.5 ? 0.5 : 0; h < 4; h += hatStep === 0.5 ? 1 : hatStep) {
+      let prev = 0; add(t0 + h * beat, 0.12, t => { const x = rnd(); const y = x - prev; prev = x; return Math.exp(-t * 45) * 0.07 * y; });
+    }
+  }
+  let pk = 0; for (let i = 0; i < len; i++) pk = Math.max(pk, Math.abs(out[i]));
+  for (let i = 0; i < len; i++) out[i] *= 0.9 / pk;
+  return out;
+}
+
+/* ---------------- analysis: audio -> cube ---------------- */
+async function analyze(mono, name) {
+  showBusy('解析中… 0%');
+  const len = Math.min(mono.length, Math.floor(sr * 300));
+  const K = Math.floor((len - NA) / HOP) + 1;
+  if (K < 16) { hideBusy(); toast('音声が短すぎます。1秒以上のファイルを選んでください。'); return false; }
+  const mags = new Float32Array(K * BA), re = new Float64Array(NA), im = new Float64Array(NA), w = hann(NA), fft = getFFT(NA);
+  let mx = 0;
+  for (let k = 0; k < K; k++) {
+    const o = k * HOP;
+    for (let i = 0; i < NA; i++) { re[i] = mono[o + i] * w[i]; im[i] = 0; }
+    fft(re, im, false);
+    const off = k * BA;
+    for (let b = 0; b < BA; b++) { const m = Math.hypot(re[b], im[b]); mags[off + b] = m; if (m > mx) mx = m; }
+    if ((k & 255) === 255) { showBusy('解析中… ' + Math.round(k / K * 100) + '%'); await new Promise(r => setTimeout(r, 0)); }
+  }
+  const inv = 1 / (mx || 1);
+  for (let i = 0; i < mags.length; i++) mags[i] *= inv;
+  // log bands
+  const fmin = 30, fmax = Math.min(16000, sr * 0.47);
+  const edge = new Float64Array(NB + 1), bandHz = new Float32Array(NB);
+  for (let b = 0; b <= NB; b++) edge[b] = fmin * Math.pow(fmax / fmin, (b - 0.5) / (NB - 1)) * NA / sr;
+  for (let b = 0; b < NB; b++) bandHz[b] = fmin * Math.pow(fmax / fmin, b / (NB - 1));
+  const logC = new Float32Array(K * NB); let ml = 0;
+  for (let k = 0; k < K; k++) {
+    const off = k * BA;
+    for (let b = 0; b < NB; b++) {
+      const lo = edge[b], hi = edge[b + 1]; let v;
+      if (hi - lo < 1.5) { const c = bandHz[b] * NA / sr, c0 = Math.floor(c), f = c - c0; v = mags[off + c0] * (1 - f) + mags[off + Math.min(c0 + 1, BA - 1)] * f; }
+      else { let s = 0, n = 0; for (let j = Math.ceil(lo); j <= Math.min(BA - 1, Math.floor(hi)); j++) { s += mags[off + j] * mags[off + j]; n++; } v = Math.sqrt(s / Math.max(1, n)); }
+      logC[k * NB + b] = v; if (v > ml) ml = v;
+    }
+  }
+  Object.assign(A, { K, fps: sr / HOP, mags, logC, maxLog: ml || 1, dur: len / sr, name, bandHz });
+  hideBusy();
+  return true;
+}
+
+/* ---------------- fold ---------------- */
+function applyFold(keepPos = true) {
+  if (!A.K) return;
+  F.foldSec = 60 / F.bpm * F.beats;
+  F.U = Math.max(4, Math.min(A.K, Math.round(F.foldSec * A.fps)));
+  F.V = Math.max(1, Math.floor(A.K / F.U));
+  if (!keepPos) { S.pa = 0; S.pb = 0; }
+  lineState.prev = null;
+  buildVolume(); buildPlaneImage(); updateInfo(); updateAxisText();
+}
+
+/* ---------------- read the line ---------------- */
+const lineState = { L: new Float32Array(BA), prev: null, len: 0 };
+function bandAt(frame, fb) {
+  const b0 = Math.floor(fb), f = fb - b0, b1 = b0 + 1 < NB ? b0 + 1 : NB - 1, o = frame * NB;
+  return A.logC[o + b0] * (1 - f) + A.logC[o + b1] * f;
+}
+// bilinear frame weights on the U×V torus
+function bil(uC, vC) {
+  const U = F.U, V = F.V, u0 = Math.floor(uC), v0 = Math.floor(vC), fu = uC - u0, fv = vC - v0;
+  const a = mod(u0, U), b = mod(u0 + 1, U), c = mod(v0, V), d = mod(v0 + 1, V);
+  return [[c * U + a, (1 - fu) * (1 - fv)], [c * U + b, fu * (1 - fv)], [d * U + a, (1 - fu) * fv], [d * U + b, fu * fv]];
+}
+let wanderA = 0, wanderB = 0;
+function readLine() {
+  const st = lineState, r = S.thick;
+  const pa = mod(S.pa + S.wander * wanderA * 0.12, 1), pb = mod(S.pb + S.wander * wanderB * 0.12, 1);
+  const offs = r > 0.05 ? [-r, 0, r] : [0];
+  const wt = 1 / (offs.length * offs.length);
+  let len;
+  if (S.axis === 'F') {
+    len = BA; const L = st.L; L.fill(0, 0, len);
+    for (const oa of offs) for (const ob of offs) {
+      for (const [k, w] of bil(pa * F.U + oa, pb * F.V + ob * 0.25)) {
+        if (w < 1e-4) continue; const off = k * BA, ww = w * wt;
+        for (let b = 0; b < BA; b++) L[b] += A.mags[off + b] * ww;
+      }
+    }
+  } else {
+    const alongU = S.axis === 'U';
+    len = alongU ? F.U : F.V; const L = st.L; L.fill(0, 0, len);
+    for (const oa of offs) for (const ob of offs) {
+      const fb = clamp(pa * (NB - 1) + oa * 2, 0, NB - 1);
+      const oc = pb * (alongU ? F.V : F.U) + ob * (alongU ? 0.25 : 1);
+      const c0 = Math.floor(oc), fc = oc - c0;
+      const n = alongU ? F.V : F.U;
+      const i0 = mod(c0, n), i1 = mod(c0 + 1, n);
+      for (let i = 0; i < len; i++) {
+        const f0 = alongU ? i0 * F.U + i : i * F.U + i0;
+        const f1 = alongU ? i1 * F.U + i : i * F.U + i1;
+        L[i] += (bandAt(f0, fb) * (1 - fc) + bandAt(f1, fb) * fc) * wt;
+      }
+    }
+  }
+  // contour (gamma)
+  const ref = S.axis === 'F' ? 1 : A.maxLog, L = st.L;
+  if (Math.abs(S.gamma - 1) > 0.01) for (let i = 0; i < len; i++) L[i] = ref * Math.pow(L[i] / ref, S.gamma);
+  // inertia
+  if (!st.prev || st.prev.length !== len) { st.prev = new Float32Array(len); st.prev.set(L.subarray(0, len)); }
+  else { const a = S.inertia, p = st.prev; for (let i = 0; i < len; i++) { p[i] = p[i] * a + L[i] * (1 - a); } }
+  st.len = len;
+  return st.prev;
+}
+
+/* ---------------- synthesis ---------------- */
+const E = { W: 0, Hs: 0, fft: null, win: null, acc: [null, null], re: null, im: null, spec: null, ph: [null, null],
+            oscPh: new Float64Array(400), oscA: new Float32Array(400), gain: 0, peak: 1e-6, gPrev: 0 };
+function initEngine() {
+  const W = S.W;
+  E.W = W; E.Hs = W / 4; E.fft = getFFT(W); E.win = hann(W);
+  E.acc = [new Float32Array(W), new Float32Array(W)];
+  E.re = new Float64Array(W); E.im = new Float64Array(W); E.spec = new Float32Array(W / 2 + 1);
+  E.ph = [new Float64Array(W / 2 + 1), new Float64Array(W / 2 + 1)];
+  for (const p of E.ph) for (let j = 0; j < p.length; j++) p[j] = Math.random() * TAU;
+}
+function advance(dt) {
+  const fs = F.foldSec;
+  let ra, rb, lenB;
+  if (S.axis === 'F') { ra = 1 / fs; rb = 1 / (fs * F.V); lenB = F.V; }
+  else if (S.axis === 'U') { ra = 0.125; rb = 1 / (fs * F.V); lenB = F.V; }
+  else { ra = 0.125; rb = 1 / fs; lenB = F.U; }
+  const th = S.angle * Math.PI / 180;
+  const na = S.pa + S.speed * Math.cos(th) * ra * dt;
+  let nb = S.pb + S.speed * Math.sin(th) * rb * dt;
+  if (S.carry) { if (na >= 1) nb += 1 / lenB; else if (na < 0) nb -= 1 / lenB; }
+  S.pa = mod(na, 1); S.pb = mod(nb, 1);
+  const k = Math.sqrt(dt);
+  wanderA += -wanderA * 0.6 * dt + (Math.random() * 2 - 1) * 0.9 * k;
+  wanderB += -wanderB * 0.6 * dt + (Math.random() * 2 - 1) * 0.9 * k;
+}
+function buildSpec(L, len) {
+  const W = E.W, Wh = W / 2, sp = E.spec, pitch = Math.pow(2, S.transpose / 12);
+  sp.fill(0);
+  if (S.axis === 'F') {
+    const sc = (NA / W) / pitch;
+    for (let j = 1; j < Wh; j++) {
+      const x = j * sc; if (x >= BA - 1) break;
+      const x0 = Math.floor(x), f = x - x0; sp[j] = L[x0] * (1 - f) + L[x0 + 1] * f;
+    }
+    return;
+  }
+  if (S.map === 'band') {
+    const lo = 40 * pitch, hi = Math.min(12000 * pitch, sr * 0.45), lr = Math.log(hi / lo);
+    for (let j = Math.ceil(lo * W / sr); j <= Math.floor(hi * W / sr) && j < Wh; j++) {
+      const f = j * sr / W, x = Math.log(f / lo) / lr * (len - 1), x0 = Math.floor(x), fr = x - x0;
+      const v = L[x0] * (1 - fr) + L[Math.min(x0 + 1, len - 1)] * fr;
+      sp[j] = v * Math.sqrt(lo / f);
+    }
+    return;
+  }
+  // partials smeared over a few bins (fog)
+  const nyq = sr * 0.45;
+  for (let i = 0; i < len; i++) {
+    const f = partialHz(i, pitch); if (f > nyq) break; if (f < 20) continue;
+    const c = f * W / sr, a = L[i];
+    for (let d = -3; d <= 3; d++) { const j = Math.round(c) + d; if (j <= 0 || j >= Wh) continue; const g = Math.exp(-0.5 * ((j - c) / 1.2) ** 2); sp[j] += a * g; }
+  }
+}
+function partialHz(i, pitch) { return S.map === 'semi' ? S.f0 * pitch * Math.pow(2, i / 12) : S.f0 * pitch * (i + 1); }
+function ifftHop(outL, outR) {
+  const W = E.W, Wh = W / 2, Hs = E.Hs, re = E.re, im = E.im, sp = E.spec, win = E.win, coh = S.phase === 'coh';
+  for (let ch = 0; ch < 2; ch++) {
+    re.fill(0); im.fill(0);
+    const ph = E.ph[ch];
+    for (let j = 1; j < Wh; j++) {
+      const m = sp[j]; if (m <= 0) continue;
+      const p = coh ? ph[j] : Math.random() * TAU;
+      re[j] = m * Math.cos(p); im[j] = m * Math.sin(p); re[W - j] = re[j]; im[W - j] = -im[j];
+    }
+    if (coh) for (let j = 1; j < Wh; j++) ph[j] += TAU * j * Hs / W;
+    E.fft(re, im, true);
+    const acc = E.acc[ch], out = ch ? outR : outL;
+    for (let n = 0; n < W; n++) acc[n] += re[n] * win[n];
+    for (let n = 0; n < Hs; n++) out[n] = acc[n];
+    acc.copyWithin(0, Hs); acc.fill(0, W - Hs);
+  }
+}
+function oscHop(L, len, outL, outR) {
+  const Hs = E.Hs, pitch = Math.pow(2, S.transpose / 12), nyq = sr * 0.45, N = Math.min(len, E.oscA.length);
+  outL.fill(0); outR.fill(0);
+  for (let i = 0; i < N; i++) {
+    const f = partialHz(i, pitch), a0 = E.oscA[i]; let a1 = f < nyq && f >= 20 ? L[i] : 0;
+    E.oscA[i] = a1;
+    if (a0 < 1e-7 && a1 < 1e-7) continue;
+    const inc = TAU * f / sr, pan = 0.5 + 0.35 * Math.sin(i * 2.399), gl = Math.cos(pan * Math.PI / 2), gr = Math.sin(pan * Math.PI / 2);
+    let ph = E.oscPh[i]; const da = (a1 - a0) / Hs;
+    for (let n = 0; n < Hs; n++) { const s = (a0 + da * n) * Math.sin(ph); ph += inc; outL[n] += s * gl; outR[n] += s * gr; }
+    E.oscPh[i] = ph % TAU;
+  }
+}
+function agc(outL, outR) {
+  const Hs = outL.length; let s = 0;
+  for (let n = 0; n < Hs; n++) s += outL[n] * outL[n] + outR[n] * outR[n];
+  const rms = Math.sqrt(s / (2 * Hs));
+  E.peak = Math.max(E.peak * 0.995, rms);
+  if (rms > E.peak * 0.04 && rms > 1e-9) { const g = 0.13 / rms; E.gain = E.gain ? E.gain + (g - E.gain) * 0.06 : g; }
+  const g0 = E.gPrev, g1 = E.gain * S.vol;
+  for (let n = 0; n < Hs; n++) { const g = g0 + (g1 - g0) * n / Hs; outL[n] = Math.tanh(outL[n] * g); outR[n] = Math.tanh(outR[n] * g); }
+  E.gPrev = g1;
+}
+let hopL = null, hopR = null;
+function produceHop() {
+  if (E.W !== S.W) initEngine();
+  const Hs = E.Hs;
+  if (!hopL || hopL.length !== Hs) { hopL = new Float32Array(Hs); hopR = new Float32Array(Hs); }
+  advance(Hs / sr);
+  const L = readLine(), len = lineState.len;
+  const osc = S.axis !== 'F' && S.map !== 'band' && S.phase === 'coh';
+  const key = S.axis + S.map + S.phase + S.W + (osc ? 'o' : 'i');
+  if (key !== E.key) { E.key = key; E.gain = 0; E.peak = 1e-6; }
+  if (osc) oscHop(L, len, hopL, hopR);
+  else { buildSpec(L, len); ifftHop(hopL, hopR); }
+  agc(hopL, hopR);
+  pushTrail();
+}
+
+/* ---------------- audio graph ---------------- */
+let sp = null, master = null, recDest = null;
+function ensureAudio() {
+  if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); sr = ctx.sampleRate; }
+  return ctx;
+}
+function startGraph() {
+  if (sp) return;
+  initEngine();
+  sp = ctx.createScriptProcessor(4096, 1, 2);
+  master = ctx.createGain(); master.gain.value = 1;
+  sp.onaudioprocess = e => {
+    const L = e.outputBuffer.getChannelData(0), R = e.outputBuffer.getChannelData(1);
+    if (!playing || !A.K) { L.fill(0); R.fill(0); return; }
+    let i = 0;
+    while (i < L.length) {
+      if (E.W !== S.W) initEngine();
+      produceHop();
+      const n = Math.min(hopL.length, L.length - i);
+      L.set(hopL.subarray(0, n), i); R.set(hopR.subarray(0, n), i); i += n;
+    }
+  };
+  sp.connect(master); master.connect(ctx.destination);
+}
+async function togglePlay(force) {
+  ensureAudio(); startGraph();
+  playing = typeof force === 'boolean' ? force : !playing;
+  if (playing && ctx.state !== 'running') { try { await ctx.resume(); } catch (e) {} }
+  $('#btnPlay').textContent = playing ? '■ 停止' : '▶ 再生';
+}
+
+/* ---------------- recording ---------------- */
+let rec = null, recChunks = [], downloads = null;
+if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(d => { downloads = d; }).catch(() => {});
+async function toggleRec() {
+  ensureAudio(); startGraph();
+  if (typeof MediaRecorder === 'undefined') { toast('このブラウザは録音に対応していません。'); return; }
+  if (rec) { rec.stop(); return; }
+  if (!recDest) { recDest = ctx.createMediaStreamDestination(); master.connect(recDest); }
+  const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+  const mt = types.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+  rec = new MediaRecorder(recDest.stream, mt ? { mimeType: mt } : undefined);
+  recChunks = [];
+  rec.ondataavailable = e => { if (e.data && e.data.size) recChunks.push(e.data); };
+  rec.onstop = async () => {
+    const type = rec.mimeType || mt || 'audio/webm';
+    const blob = new Blob(recChunks, { type });
+    rec = null; $('#btnRec').classList.remove('on'); $('#btnRec').textContent = '● 録音';
+    const ext = type.includes('mp4') ? 'mp4' : 'webm';
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+    const filename = 'sound-volume_' + stamp + '.' + ext;
+    if (downloads) {
+      try { await downloads.save({ filename, data: blob }); toast('保存しました：' + filename); }
+      catch (err) { if (err && err.code === 'declined') toast('保存を取りやめました。'); else toast('この表示では保存できません（' + (err && err.code || 'error') + '）。'); }
+    } else if (!window.claude) {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+    } else toast('この表示ではファイルを保存できません。');
+  };
+  rec.start(500);
+  if (!playing) togglePlay(true);
+  $('#btnRec').classList.add('on'); $('#btnRec').textContent = '■ 録音停止';
+}
+
+/* ---------------- 3D volume ---------------- */
+const canvas = $('#gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.setClearColor(0x0a0b0d, 1);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+const BX = 3.4, BY = 1.7, BZ = 2.6;
+const xOf = n => -BX / 2 + n * BX, yOf = n => -BY / 2 + n * BY, zOf = n => -BZ / 2 + n * BZ;
+const orbit = { th: -0.72, ph: 0.42, r: 8.2 };
+function placeCam() {
+  const { th, ph, r } = orbit;
+  camera.position.set(r * Math.cos(ph) * Math.sin(th), r * Math.sin(ph), r * Math.cos(ph) * Math.cos(th));
+  camera.lookAt(0, 0, 0);
+}
+placeCam();
+const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(BX, BY, BZ)), new THREE.LineBasicMaterial({ color: 0x3a3e46, transparent: true, opacity: 0.8 }));
+scene.add(edges);
+const volGroup = new THREE.Group(); scene.add(volGroup);
+
+function heat(t, out, o, alphaBoost) {
+  const q = Math.pow(t, 1.5);
+  out[o] = 255 * Math.min(1, q * 1.55);
+  out[o + 1] = 255 * Math.min(1, q * 1.2) * 0.8;
+  out[o + 2] = 255 * Math.min(1, q * q * 0.9 + q * 0.12);
+  out[o + 3] = 255 * Math.min(1, q * alphaBoost);
+}
+const dv = m => clamp((20 * Math.log10(m / A.maxLog + 1e-12) + 64) / 64, 0, 1);
+
+let slices = [];
+function sliceTexture(v, Ud, Fd, boost) {
+  const data = new Uint8Array(Ud * Fd * 4), U = F.U;
+  for (let x = 0; x < Ud; x++) {
+    const u0 = Math.floor(x * U / Ud), u1 = Math.max(u0 + 1, Math.floor((x + 1) * U / Ud));
+    for (let y = 0; y < Fd; y++) {
+      const fb = y * (NB - 1) / (Fd - 1); let m = 0;
+      for (let u = u0; u < u1; u++) { const z = bandAt(v * U + u, fb); if (z > m) m = z; }
+      heat(dv(m), data, (y * Ud + x) * 4, boost);
+    }
+  }
+  const tex = new THREE.DataTexture(data, Ud, Fd, THREE.RGBAFormat);
+  tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
+  return tex;
+}
+function bandPlaneTexture(fb, Ud, Vd) {
+  const data = new Uint8Array(Ud * Vd * 4), U = F.U, V = F.V;
+  for (let r = 0; r < Vd; r++) {
+    const v = Math.floor((1 - (r + 0.5) / Vd) * V);
+    for (let x = 0; x < Ud; x++) { const u = Math.floor(x * U / Ud); heat(dv(bandAt(v * U + u, fb)), data, (r * Ud + x) * 4, 2.2); }
+  }
+  const tex = new THREE.DataTexture(data, Ud, Vd, THREE.RGBAFormat);
+  tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
+  return tex;
+}
+function buildVolume() {
+  for (const m of slices) { m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); volGroup.remove(m); }
+  slices = [];
+  const Sd = Math.min(F.V, 110), Ud = Math.min(F.U, 160), Fd = 96;
+  const geo = new THREE.PlaneGeometry(BX, BY);
+  for (let s = 0; s < Sd; s++) {
+    const v = Math.floor(s * F.V / Sd);
+    const mat = new THREE.MeshBasicMaterial({ map: sliceTexture(v, Ud, Fd, 1), transparent: true, opacity: S.density, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, color: new THREE.Color(S.bright, S.bright, S.bright) });
+    const mesh = new THREE.Mesh(s === 0 ? geo : geo.clone(), mat);
+    mesh.position.z = zOf(F.V > 1 ? v / F.V : 0.5);
+    volGroup.add(mesh); slices.push(mesh);
+  }
+  hl.key = '';
+}
+function setVolumeLook() { for (const m of slices) { m.material.opacity = S.density; m.material.color.setScalar(S.bright); } }
+
+// highlight (current frame plane), read line, trail
+const hl = { mesh: null, frame: null, key: '' };
+{
+  const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.92, depthWrite: false, side: THREE.DoubleSide });
+  hl.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); scene.add(hl.mesh);
+  const fg = new THREE.EdgesGeometry(new THREE.PlaneGeometry(1, 1));
+  hl.frame = new THREE.LineSegments(fg, new THREE.LineBasicMaterial({ color: 0xd9ae66, transparent: true, opacity: 0.7 })); scene.add(hl.frame);
+}
+const readGeo = new THREE.BufferGeometry(); readGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+const readLine3 = new THREE.Line(readGeo, new THREE.LineBasicMaterial({ color: 0xfff1d0 })); scene.add(readLine3);
+const glowGeo = new THREE.BufferGeometry(); glowGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+const glow = new THREE.Points(glowGeo, new THREE.PointsMaterial({ color: 0xfff1d0, size: 0.07, transparent: true, opacity: 0.95, depthWrite: false })); scene.add(glow);
+const TR = 360; const trailPos = new Float32Array(TR * 3); let trailN = 0, trailHead = 0;
+const trailGeo = new THREE.BufferGeometry(); trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
+const trail = new THREE.Points(trailGeo, new THREE.PointsMaterial({ color: 0xd9ae66, size: 0.025, transparent: true, opacity: 0.6, depthWrite: false })); scene.add(trail);
+const padTrail = []; // normalized positions for the 2D pad
+let trailTick = 0;
+function pushTrail() {
+  if (++trailTick % 2) return;
+  padTrail.push([S.pa, S.pb]); if (padTrail.length > 400) padTrail.shift();
+}
+function readEnds() {
+  const a = S.pa, b = S.pb;
+  if (S.axis === 'F') { const x = xOf(a), z = zOf(b); return [[x, yOf(0), z], [x, yOf(1), z]]; }
+  if (S.axis === 'U') { const y = yOf(a), z = zOf(b); return [[xOf(0), y, z], [xOf(1), y, z]]; }
+  const y = yOf(a), x = xOf(b); return [[x, y, zOf(0)], [x, y, zOf(1)]];
+}
+function updateHighlight() {
+  if (!A.K) return;
+  let key;
+  if (S.axis === 'V') key = 'V:' + Math.round(S.pa * (NB - 1));
+  else key = 'S:' + Math.floor(S.pb * F.V);
+  if (key === hl.key) return;
+  hl.key = key;
+  if (hl.mesh.material.map) hl.mesh.material.map.dispose();
+  if (S.axis === 'V') {
+    const fb = Math.round(S.pa * (NB - 1));
+    hl.mesh.material.map = bandPlaneTexture(fb, Math.min(F.U, 160), Math.min(F.V, 160));
+    hl.mesh.scale.set(BX, BZ, 1); hl.mesh.rotation.set(-Math.PI / 2, 0, 0); hl.mesh.position.set(0, yOf(fb / (NB - 1)), 0);
+    hl.frame.scale.set(BX, BZ, 1); hl.frame.rotation.set(-Math.PI / 2, 0, 0); hl.frame.position.copy(hl.mesh.position);
+  } else {
+    const v = Math.floor(S.pb * F.V);
+    hl.mesh.material.map = sliceTexture(v, Math.min(F.U, 160), 96, 2.4);
+    hl.mesh.scale.set(BX, BY, 1); hl.mesh.rotation.set(0, 0, 0); hl.mesh.position.set(0, 0, zOf(v / F.V));
+    hl.frame.scale.set(BX, BY, 1); hl.frame.rotation.set(0, 0, 0); hl.frame.position.copy(hl.mesh.position);
+  }
+  hl.mesh.material.needsUpdate = true;
+}
+
+// orbit controls
+{
+  let drag = null;
+  canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, th: orbit.th, ph: orbit.ph }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => { if (!drag) return; orbit.th = drag.th - (e.clientX - drag.x) * 0.006; orbit.ph = clamp(drag.ph + (e.clientY - drag.y) * 0.005, -1.45, 1.45); placeCam(); });
+  canvas.addEventListener('pointerup', () => { drag = null; });
+  canvas.addEventListener('pointercancel', () => { drag = null; });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); orbit.r = clamp(orbit.r * Math.exp(e.deltaY * 0.001), 3.5, 20); placeCam(); }, { passive: false });
+  canvas.addEventListener('dblclick', () => { Object.assign(orbit, { th: -0.72, ph: 0.42, r: 8.2 }); placeCam(); });
+}
+function resize() {
+  const el = $('#stage'), w = el.clientWidth, h = el.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe($('#stage'));
+
+/* ---------------- 2D pad + read-line view ---------------- */
+const pad = $('#pad'), pctx = pad.getContext('2d'), lv = $('#lineView'), lctx = lv.getContext('2d');
+const planeImg = document.createElement('canvas');
+const planeCache = {};
+function buildPlaneImage() {
+  if (!A.K) return;
+  for (const k of Object.keys(planeCache)) delete planeCache[k];
+  makePlane(S.axis);
+}
+function makePlane(axis) {
+  if (planeCache[axis]) return planeCache[axis];
+  const U = F.U, V = F.V; let w, h, val;
+  if (axis === 'F') {
+    w = Math.min(U, 256); h = Math.min(V, 256);
+    val = (x, y) => { const u = Math.floor(x * U / w), v = Math.floor(y * V / h), o = (v * U + u) * NB; let s = 0; for (let b = 0; b < NB; b++) s += A.logC[o + b] * A.logC[o + b]; return dv(Math.sqrt(s / NB) * 1.2); };
+  } else if (axis === 'U') {
+    w = NB; h = Math.min(V, 256);
+    val = (x, y) => { const v = Math.floor(y * V / h); let s = 0; for (let u = 0; u < U; u++) s += A.logC[(v * U + u) * NB + x]; return dv(s / U * 1.5); };
+  } else {
+    w = NB; h = Math.min(U, 256);
+    val = (x, y) => { const u = Math.floor(y * U / h); let s = 0; for (let v = 0; v < V; v++) s += A.logC[(v * U + u) * NB + x]; return dv(s / V * 1.5); };
+  }
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const cx = c.getContext('2d'), img = cx.createImageData(w, h), px = new Uint8ClampedArray(4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { heat(val(x, y), px, 0, 1); const o = (y * w + x) * 4; img.data[o] = px[0]; img.data[o + 1] = px[1]; img.data[o + 2] = px[2]; img.data[o + 3] = 255; }
+  cx.putImageData(img, 0, 0);
+  return (planeCache[axis] = c);
+}
+function fitCanvas(c) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  return dpr;
+}
+function drawPad() {
+  const dpr = fitCanvas(pad), W = pad.width, H = pad.height;
+  pctx.fillStyle = '#07080a'; pctx.fillRect(0, 0, W, H);
+  if (!A.K) return;
+  const img = makePlane(S.axis);
+  pctx.imageSmoothingEnabled = S.axis !== 'F' || F.U > 64;
+  pctx.globalAlpha = 0.9; pctx.drawImage(img, 0, 0, W, H); pctx.globalAlpha = 1;
+  // grid of folds/beats
+  pctx.strokeStyle = 'rgba(255,255,255,0.06)'; pctx.lineWidth = 1;
+  if (S.axis === 'F') { for (let b = 1; b < F.beats; b++) { const x = Math.round(b / F.beats * W) + 0.5; pctx.beginPath(); pctx.moveTo(x, 0); pctx.lineTo(x, H); pctx.stroke(); } }
+  // trail
+  pctx.strokeStyle = 'rgba(217,174,102,0.55)'; pctx.lineWidth = 1.2 * dpr; pctx.beginPath();
+  for (let i = 0; i < padTrail.length; i++) {
+    const [a, b] = padTrail[i], x = a * W, y = b * H;
+    if (i === 0) { pctx.moveTo(x, y); continue; }
+    const [pa, pb] = padTrail[i - 1];
+    if (Math.abs(a - pa) > 0.5 || Math.abs(b - pb) > 0.5) pctx.moveTo(x, y); else pctx.lineTo(x, y);
+  }
+  pctx.stroke();
+  // head + direction
+  const x = S.pa * W, y = S.pb * H;
+  pctx.strokeStyle = 'rgba(246,231,198,0.35)'; pctx.lineWidth = 1;
+  pctx.beginPath(); pctx.moveTo(x, 0); pctx.lineTo(x, H); pctx.moveTo(0, y); pctx.lineTo(W, y); pctx.stroke();
+  const th = S.angle * Math.PI / 180, dl = 18 * dpr * Math.sign(S.speed || 0);
+  if (dl) { pctx.strokeStyle = '#f6e7c6'; pctx.lineWidth = 1.5 * dpr; pctx.beginPath(); pctx.moveTo(x, y); pctx.lineTo(x + Math.cos(th) * dl, y + Math.sin(th) * dl); pctx.stroke(); }
+  pctx.fillStyle = '#f6e7c6'; pctx.beginPath(); pctx.arc(x, y, 3.5 * dpr, 0, TAU); pctx.fill();
+}
+function drawLineView() {
+  const dpr = fitCanvas(lv), W = lv.width, H = lv.height;
+  lctx.fillStyle = '#07080a'; lctx.fillRect(0, 0, W, H);
+  const L = lineState.prev, len = lineState.len;
+  if (!L || !len) return;
+  const ref = S.axis === 'F' ? 1 : A.maxLog;
+  const yv = m => H - clamp((20 * Math.log10(m / ref + 1e-12) + 72) / 72, 0, 1) * (H - 6 * dpr) - 2;
+  lctx.beginPath(); lctx.moveTo(0, H);
+  if (S.axis === 'F') {
+    // log-frequency x
+    const lo = Math.log(30 * NA / sr), hi = Math.log(BA - 1);
+    for (let px = 0; px < W; px += 1) { const bin = Math.exp(lo + (hi - lo) * px / W), b0 = Math.floor(bin), f = bin - b0; lctx.lineTo(px, yv(L[b0] * (1 - f) + L[b0 + 1] * f)); }
+  } else {
+    for (let i = 0; i < len; i++) lctx.lineTo(i / Math.max(1, len - 1) * W, yv(L[i]));
+  }
+  lctx.lineTo(W, H); lctx.closePath();
+  lctx.fillStyle = 'rgba(217,174,102,0.22)'; lctx.fill();
+  lctx.strokeStyle = '#d9ae66'; lctx.lineWidth = 1.2 * dpr; lctx.stroke();
+  if (S.axis !== 'F' && S.map !== 'band' && len <= 64) {
+    lctx.fillStyle = 'rgba(246,231,198,0.8)';
+    for (let i = 0; i < len; i++) { const x = i / Math.max(1, len - 1) * W; lctx.fillRect(x - dpr, yv(L[i]) - dpr, 2 * dpr, 2 * dpr); }
+  }
+}
+// pad interaction
+{
+  let down = false;
+  const setFrom = e => { const r = pad.getBoundingClientRect(); S.pa = clamp((e.clientX - r.left) / r.width, 0, 0.9999); S.pb = clamp((e.clientY - r.top) / r.height, 0, 0.9999); padTrail.length = 0; if (!playing) idleRead(); };
+  pad.addEventListener('pointerdown', e => { down = true; pad.setPointerCapture(e.pointerId); setFrom(e); });
+  pad.addEventListener('pointermove', e => { if (down) setFrom(e); });
+  pad.addEventListener('pointerup', () => { down = false; });
+  pad.addEventListener('pointercancel', () => { down = false; });
+}
+function idleRead() { if (A.K) readLine(); }
+
+/* ---------------- text / readouts ---------------- */
+const fmtT = t => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
+const hzAt = fn => { const fmin = 30, fmax = Math.min(16000, sr * 0.47); return fmin * Math.pow(fmax / fmin, fn); };
+const fmtHz = f => f >= 1000 ? (f / 1000).toFixed(2) + ' kHz' : Math.round(f) + ' Hz';
+function updateInfo() {
+  $('#info').innerHTML = `<b>${escapeHTML(A.name)}</b><br>${fmtT(A.dur)} · ${A.K} フレーム · ${A.fps.toFixed(1)} fps<br>立方体 U ${F.U} × V ${F.V} × F ${BA}`;
+  $('#lgU').textContent = F.U + ' フレーム'; $('#lgV').textContent = F.V + ' 折り'; $('#lgF').textContent = '30 Hz – ' + fmtHz(hzAt(1));
+  const used = F.U * F.V / A.fps;
+  $('#foldNote').textContent = `1 折り ${F.foldSec.toFixed(2)} 秒 = ${F.U} フレーム。${F.V} 折りに重ねる（${fmtT(used)} 分を使用）。BPM が曲と合うと、縦の筋がまっすぐ揃う。`;
+}
+const escapeHTML = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function updateAxisText() {
+  const notes = {
+    F: '各瞬間のスペクトルをそのまま鳴らす。再生位置は U×V 平面を動く。',
+    U: '「ある帯域が1折りの中でどう動くか」を音の高さに読み替える。位置は F×V 平面を動く。',
+    V: '「ある帯域が小節ごとにどう変わるか」を音の高さに読み替える。位置は F×U 平面を動く。'
+  };
+  $('#axisNote').textContent = notes[S.axis];
+  $('#padAxes').textContent = S.axis === 'F' ? '→ U 小節内の位置　↓ V 小節番号' : S.axis === 'U' ? '→ F 周波数　↓ V 小節番号' : '→ F 周波数　↓ U 小節内の位置';
+  $('#lineAxes').textContent = S.axis === 'F' ? 'F 周波数 → そのまま音に' : (S.axis === 'U' ? 'U ' + F.U + ' 点' : 'V ' + F.V + ' 点') + ' → ' + ({ harm: '倍音列', semi: '半音階', band: '帯域' })[S.map];
+  const dis = S.axis === 'F';
+  $('#map').disabled = dis; $('#f0').disabled = dis || S.map === 'band';
+}
+function updateReadout() {
+  if (!A.K) { $('#readout').textContent = '—'; return; }
+  let html = '';
+  if (S.axis === 'F') {
+    const u = S.pa * F.U, v = Math.floor(S.pb * F.V);
+    html = `小節 <b>${v + 1}</b> / ${F.V}<br>拍 <b>${(S.pa * F.beats + 1).toFixed(2)}</b><br>原曲の位置 <b>${fmtT((v * F.U + u) / A.fps)}</b>`;
+  } else if (S.axis === 'U') {
+    html = `帯域 <b>${fmtHz(hzAt(S.pa))}</b><br>小節 <b>${Math.floor(S.pb * F.V) + 1}</b> / ${F.V}<br>線の長さ <b>${F.U}</b> 点`;
+  } else {
+    html = `帯域 <b>${fmtHz(hzAt(S.pa))}</b><br>拍 <b>${(S.pb * F.beats + 1).toFixed(2)}</b><br>線の長さ <b>${F.V}</b> 点`;
+  }
+  $('#readout').innerHTML = html;
+}
+
+/* ---------------- controls ---------------- */
+const f0FromSlider = x => 20 * Math.pow(22, x / 1000);
+const f0ToSlider = f => Math.log(f / 20) / Math.log(22) * 1000;
+const fmt = {
+  f0: v => f0FromSlider(v).toFixed(f0FromSlider(v) < 100 ? 1 : 0) + 'Hz',
+  speed: v => '×' + Number(v).toFixed(2), angle: v => v + '°', wander: v => Number(v).toFixed(2),
+  thick: v => Number(v).toFixed(1), inertia: v => Number(v).toFixed(2), gamma: v => Number(v).toFixed(2),
+  transpose: v => (v > 0 ? '+' : '') + v + ' st', vol: v => Math.round(v * 100) + '%',
+  density: v => Number(v).toFixed(2), bright: v => Number(v).toFixed(2)
+};
+const ranges = ['f0', 'speed', 'angle', 'wander', 'thick', 'inertia', 'gamma', 'transpose', 'vol', 'density', 'bright'];
+function syncUI() {
+  for (const k of ranges) { const el = $('#' + k); el.value = k === 'f0' ? f0ToSlider(S.f0) : S[k]; $('#o_' + k).textContent = fmt[k](el.value); }
+  $('#carry').checked = S.carry; $('#map').value = S.map; $('#W').value = String(S.W);
+  for (const b of document.querySelectorAll('#axisSeg button')) b.setAttribute('aria-pressed', String(b.dataset.v === S.axis));
+  for (const b of document.querySelectorAll('#phaseSeg button')) b.setAttribute('aria-pressed', String(b.dataset.v === S.phase));
+  updateAxisText();
+}
+for (const k of ranges) {
+  $('#' + k).addEventListener('input', e => {
+    let v = parseFloat(e.target.value);
+    if (k === 'speed' && Math.abs(v) < 0.04) v = 0;
+    S[k] = k === 'f0' ? f0FromSlider(v) : v;
+    $('#o_' + k).textContent = fmt[k](e.target.value);
+    if (k === 'density' || k === 'bright') setVolumeLook();
+    if (!playing) idleRead();
+  });
+}
+$('#carry').addEventListener('change', e => { S.carry = e.target.checked; });
+$('#map').addEventListener('change', e => { S.map = e.target.value; updateAxisText(); });
+$('#W').addEventListener('change', e => { S.W = parseInt(e.target.value, 10); });
+document.querySelectorAll('#axisSeg button').forEach(b => b.addEventListener('click', () => setAxis(b.dataset.v)));
+document.querySelectorAll('#phaseSeg button').forEach(b => b.addEventListener('click', () => { S.phase = b.dataset.v; syncUI(); }));
+function setAxis(ax) {
+  if (S.axis === ax) return;
+  S.axis = ax; lineState.prev = null; padTrail.length = 0; hl.key = '';
+  if (ax !== 'F') { S.pa = 0.45; S.carry = false; }
+  syncUI(); if (!playing) idleRead();
+}
+let foldTimer = 0;
+$('#bpm').addEventListener('input', e => { const v = parseFloat(e.target.value); if (!(v >= 30 && v <= 300)) return; clearTimeout(foldTimer); foldTimer = setTimeout(() => { F.bpm = v; applyFold(); }, 250); });
+$('#beats').addEventListener('change', e => { F.beats = parseInt(e.target.value, 10); applyFold(); });
+
+const PRESETS = {
+  play:      { axis: 'F', speed: 1, angle: 0, carry: true, wander: 0, thick: 0, inertia: 0, gamma: 1, phase: 'rand', W: 2048, transpose: 0 },
+  freeze:    { axis: 'F', speed: 0, angle: 0, carry: false, wander: 0.25, thick: 1.5, inertia: 0.6, gamma: 1.2, phase: 'rand', W: 8192 },
+  pierce:    { axis: 'F', speed: 0.6, angle: 90, carry: false, wander: 0.1, thick: 0.5, inertia: 0.85, gamma: 1.3, phase: 'rand', W: 8192 },
+  diag:      { axis: 'F', speed: 0.5, angle: 60, carry: false, wander: 0, thick: 0, inertia: 0.5, gamma: 1, phase: 'rand', W: 4096 },
+  beatpitch: { axis: 'U', map: 'harm', f0: 55, speed: 0.4, angle: 90, carry: false, wander: 0.2, thick: 0.6, inertia: 0.9, gamma: 1.6, phase: 'coh', W: 8192, pa: 0.42 },
+  barchord:  { axis: 'V', map: 'semi', f0: 110, speed: 0.15, angle: 90, carry: false, wander: 0.2, thick: 0.4, inertia: 0.92, gamma: 2, phase: 'coh', W: 8192, pa: 0.5 }
+};
+document.querySelectorAll('#presets button').forEach(b => b.addEventListener('click', () => {
+  const p = PRESETS[b.dataset.p]; const ax = p.axis;
+  if (ax !== S.axis) { S.axis = ax; lineState.prev = null; hl.key = ''; }
+  Object.assign(S, p); padTrail.length = 0;
+  if (b.dataset.p === 'play') { S.pa = 0; }
+  syncUI();
+  if (!playing) togglePlay(true);
+}));
+
+$('#btnPlay').addEventListener('click', () => togglePlay());
+$('#btnRec').addEventListener('click', toggleRec);
+window.addEventListener('keydown', e => {
+  if (e.code !== 'Space') return;
+  const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'BUTTON')) return;
+  e.preventDefault(); togglePlay();
+});
+
+/* ---------------- loading ---------------- */
+function showBusy(t) { const b = $('#busy'); b.textContent = t; b.hidden = false; }
+function hideBusy() { $('#busy').hidden = true; }
+let toastT = 0;
+function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 3800); }
+async function loadMono(mono, name) {
+  const wasPlaying = playing; playing = false;
+  const ok = await analyze(mono, name);
+  if (!ok) return;
+  S.pa = 0; S.pb = 0; padTrail.length = 0; lineState.prev = null;
+  applyFold(false); idleRead();
+  if (wasPlaying) togglePlay(true);
+}
+async function loadFile(file) {
+  if (!file) return;
+  ensureAudio();
+  showBusy('デコード中…');
+  try {
+    const buf = await file.arrayBuffer();
+    const ab = await new Promise((res, rej) => { const p = ctx.decodeAudioData(buf, res, rej); if (p && p.then) p.then(res, rej); });
+    const n = ab.length, mono = new Float32Array(n), chs = ab.numberOfChannels;
+    for (let c = 0; c < chs; c++) { const d = ab.getChannelData(c); for (let i = 0; i < n; i++) mono[i] += d[i] / chs; }
+    await loadMono(mono, file.name);
+  } catch (err) {
+    hideBusy(); toast('このファイルは読み込めませんでした。WAV / MP3 / AAC / M4A などの音声ファイルを選んでください。');
+  }
+}
+$('#btnFile').addEventListener('click', () => $('#fileIn').click());
+$('#fileIn').addEventListener('change', e => { loadFile(e.target.files[0]); e.target.value = ''; });
+$('#btnDemo').addEventListener('click', async () => { ensureAudio(); F.bpm = 120; F.beats = 4; $('#bpm').value = 120; $('#beats').value = '4'; await loadMono(makeDemo(sr), 'デモ：16小節のループ（120 BPM）'); });
+const app = $('#app');
+window.addEventListener('dragover', e => { e.preventDefault(); app.classList.add('dropping'); });
+window.addEventListener('dragleave', e => { if (e.target === document.documentElement || e.clientX <= 0) app.classList.remove('dropping'); });
+window.addEventListener('drop', e => { e.preventDefault(); app.classList.remove('dropping'); const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) loadFile(f); });
+
+/* ---------------- frame loop ---------------- */
+function frame() {
+  requestAnimationFrame(frame);
+  if (A.K) {
+    updateHighlight();
+    const [p0, p1] = readEnds(), pos = readGeo.attributes.position.array;
+    pos.set(p0, 0); pos.set(p1, 3); readGeo.attributes.position.needsUpdate = true;
+    glowGeo.attributes.position.array.set(p0, 0); glowGeo.attributes.position.array.set(p1, 3); glowGeo.attributes.position.needsUpdate = true;
+    if (playing) {
+      const mid = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2];
+      if (S.axis === 'F') mid[1] = yOf(0);
+      trailPos.set(mid, trailHead * 3); trailHead = (trailHead + 1) % TR; trailN = Math.min(TR, trailN + 1);
+      trailGeo.setDrawRange(0, trailN); trailGeo.attributes.position.needsUpdate = true;
+    }
+  }
+  renderer.render(scene, camera);
+  drawPad(); drawLineView(); updateReadout();
+}
+
+/* ---------------- boot ---------------- */
+syncUI();
+(async () => {
+  try { ensureAudio(); } catch (e) { sr = 48000; }
+  resize();
+  await loadMono(makeDemo(sr), 'デモ：16小節のループ（120 BPM）');
+  requestAnimationFrame(frame);
+})();
+})();
+</script>
+
+</body></html>

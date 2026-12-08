@@ -1,0 +1,1436 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Sound Volume 02</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Azeret+Mono:wght@300;400;500&family=Zen+Kaku+Gothic+New:wght@400;500;700&display=swap">
+<style>
+/* Layout: one-screen instrument. Volume viewport left, live-controls rail right, plane pad + read-line + transport strip under the volume. */
+:root{
+  --bg:#0a0b0d;
+  --panel:#111317;
+  --raise:#181b20;
+  --line:#262a31;
+  --fg:#dcd8cf;
+  --dim:#80838b;
+  --accent:#d9ae66;
+  --hot:#f6e7c6;
+  --cool:#7fa3b8;
+  --mono:"Azeret Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --sans:"Zen Kaku Gothic New", "Hiragino Sans", "Yu Gothic", system-ui, sans-serif;
+  color-scheme:dark;
+}
+html,body{height:100%}
+body{
+  background:var(--bg);color:var(--fg);font-family:var(--sans);font-size:13px;line-height:1.5;
+  padding-left:max(16px, env(safe-area-inset-left,0px));
+  padding-right:max(16px, env(safe-area-inset-right,0px));
+  padding-block:12px;box-sizing:border-box;overflow:hidden;
+}
+*{box-sizing:border-box}
+.app{display:grid;grid-template-columns:minmax(0,1fr) 300px;grid-template-rows:auto minmax(220px,1fr) auto auto;gap:10px 14px;height:100%}
+header{grid-column:1 / -1;display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap}
+.eyebrow{font-family:var(--mono);font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--dim)}
+h1{margin:2px 0 0;font-family:var(--mono);font-weight:400;font-size:20px;letter-spacing:.02em;text-wrap:balance}
+h1 b{font-weight:500;color:var(--accent)}
+.sub{color:var(--dim);font-size:12px}
+.hdr-actions{display:flex;gap:8px;flex-wrap:wrap}
+
+.stage{position:relative;min-height:0;border:1px solid var(--line);border-radius:4px;background:radial-gradient(120% 90% at 50% 45%, #13151a 0%, var(--bg) 70%);overflow:hidden;touch-action:none}
+.stage canvas{display:block;width:100%;height:100%;cursor:grab}
+.stage canvas:active{cursor:grabbing}
+.legend{position:absolute;left:12px;top:10px;font-family:var(--mono);font-size:10px;color:var(--dim);line-height:1.7;pointer-events:none}
+.legend span{color:var(--fg)}
+.legend .k{display:inline-block;width:14px;color:var(--accent)}
+.hint{position:absolute;right:12px;bottom:10px;font-family:var(--mono);font-size:10px;color:var(--dim);pointer-events:none;text-align:right}
+[hidden]{display:none!important}
+.overlay{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:rgba(10,11,13,.72);font-family:var(--mono);font-size:12px;color:var(--fg)}
+.dropping .stage{outline:1px dashed var(--accent);outline-offset:-6px}
+
+.strip{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr) 190px;gap:10px;min-width:0}
+.card{border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:8px 10px;min-width:0;display:flex;flex-direction:column;gap:6px}
+.card-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
+.card-h .eyebrow{white-space:nowrap}
+.axisnote{font-family:var(--mono);font-size:10px;color:var(--dim);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#pad,#lineView,#envView{width:100%;height:112px;display:block;border-radius:2px;background:#07080a}
+#pad{cursor:crosshair;touch-action:none}
+.transport{justify-content:space-between}
+.readout{font-family:var(--mono);font-size:11px;font-variant-numeric:tabular-nums;line-height:1.75;color:var(--dim)}
+.readout b{color:var(--fg);font-weight:400}
+.tbtns{display:flex;gap:8px}
+
+.panel{grid-column:2;grid-row:2 / 5;min-height:0;overflow:auto;border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:4px 12px 12px}
+.panel section{border-bottom:1px solid var(--line);padding:10px 0;display:flex;flex-direction:column;gap:7px}
+.panel section:last-child{border-bottom:0}
+.panel h2{margin:0 0 2px;font-family:var(--mono);font-weight:400;font-size:10px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent)}
+.row{display:grid;grid-template-columns:76px minmax(0,1fr) 54px;align-items:center;gap:8px}
+.row label{font-size:12px;color:var(--fg)}
+.row output{font-family:var(--mono);font-size:10.5px;color:var(--dim);text-align:right;font-variant-numeric:tabular-nums}
+.row2{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:8px}
+.row2 label{font-size:12px}
+.note{font-size:11px;color:var(--dim);line-height:1.55}
+.info{font-family:var(--mono);font-size:10px;color:var(--dim);line-height:1.7;font-variant-numeric:tabular-nums;word-break:break-all}
+.info b{color:var(--fg);font-weight:400}
+
+input[type=range]{-webkit-appearance:none;appearance:none;width:100%;height:18px;background:transparent;margin:0}
+input[type=range]::-webkit-slider-runnable-track{height:2px;background:var(--line)}
+input[type=range]::-moz-range-track{height:2px;background:var(--line)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;border-radius:50%;background:var(--fg);margin-top:-4.5px;border:0}
+input[type=range]::-moz-range-thumb{width:11px;height:11px;border-radius:50%;background:var(--fg);border:0}
+input[type=range]:focus-visible::-webkit-slider-thumb{background:var(--accent);box-shadow:0 0 0 3px rgba(217,174,102,.25)}
+input[type=range]:disabled{opacity:.35}
+select,input[type=number]{width:100%;background:var(--raise);color:var(--fg);border:1px solid var(--line);border-radius:3px;font-family:var(--mono);font-size:11px;padding:4px 6px}
+select:disabled{opacity:.4}
+input[type=checkbox]{accent-color:var(--accent);margin:0;width:14px;height:14px}
+
+.btn{font-family:var(--mono);font-size:11px;letter-spacing:.04em;background:var(--raise);color:var(--fg);border:1px solid var(--line);border-radius:3px;padding:6px 10px;cursor:pointer;white-space:nowrap}
+.btn:hover{border-color:#3a3f48}
+.btn:focus-visible,.seg button:focus-visible,select:focus-visible,input:focus-visible{outline:1px solid var(--accent);outline-offset:1px}
+.btn.primary{background:var(--accent);color:#16130d;border-color:var(--accent)}
+.btn.on{background:#3a1d1a;border-color:#a8473c;color:#f3c5bd}
+.btn.wide{flex:1}
+.seg{display:flex;border:1px solid var(--line);border-radius:3px;overflow:hidden}
+.seg button{flex:1;background:var(--raise);color:var(--dim);border:0;border-right:1px solid var(--line);font-family:var(--mono);font-size:11px;padding:5px 4px;cursor:pointer}
+.seg button:last-child{border-right:0}
+.seg button[aria-pressed=true]{background:#2a2419;color:var(--hot)}
+.presetrow{display:flex;gap:6px}
+.presetrow select{flex:1;min-width:0}
+.presetrow input{flex:1;min-width:0;background:var(--raise);color:var(--fg);border:1px solid var(--line);border-radius:3px;font-family:var(--sans);font-size:12px;padding:4px 6px}
+.presetdesc{font-size:11px;color:var(--dim);min-height:1.5em}
+#envView{cursor:ns-resize;touch-action:none}
+
+/* AMBIENT-style rack */
+.rack{border:1px solid var(--line);border-radius:4px;background:var(--panel);padding:8px 4px 6px;display:flex;flex-wrap:wrap;gap:6px 0;min-width:0}
+.rsec{padding:0 10px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:4px;min-width:0}
+.rsec:last-child{border-right:0}
+.rsec h3{margin:0;font-family:var(--mono);font-weight:400;font-size:9.5px;letter-spacing:.14em;text-transform:uppercase;color:var(--accent);white-space:nowrap}
+.rsec h3 span{color:var(--dim);letter-spacing:.04em;text-transform:none;font-family:var(--sans)}
+.knobs{display:flex;gap:4px}
+.knob{width:50px;display:flex;flex-direction:column;align-items:center;gap:1px;cursor:ns-resize;user-select:none;-webkit-user-select:none;touch-action:none;border-radius:3px;padding:2px 0}
+.knob:focus-visible{outline:1px solid var(--accent)}
+.knob svg{width:34px;height:34px;display:block}
+.knob .kl{font-size:10px;color:var(--fg);white-space:nowrap;line-height:1.2}
+.knob .kv{font-family:var(--mono);font-size:9px;color:var(--dim);white-space:nowrap;font-variant-numeric:tabular-nums;line-height:1.2}
+.knob:hover .kv,.knob.drag .kv{color:var(--hot)}
+.knob .trk{fill:none;stroke:var(--line);stroke-width:3;stroke-linecap:round}
+.knob .val{fill:none;stroke:var(--accent);stroke-width:3;stroke-linecap:round}
+.knob .ptr{stroke:var(--fg);stroke-width:1.5;stroke-linecap:round}
+.knob .cap{fill:var(--raise)}
+.toast{position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);background:var(--raise);border:1px solid var(--line);padding:8px 12px;border-radius:3px;font-size:12px;max-width:calc(100% - 32px)}
+
+@media (max-width: 860px){
+  body{overflow:auto;height:auto}
+  html{height:auto}
+  .app{grid-template-columns:minmax(0,1fr);grid-template-rows:auto;height:auto}
+  .stage{height:56vh;min-height:300px}
+  .strip{grid-template-columns:minmax(0,1fr)}
+  .rsec{border-right:0;border-bottom:1px solid var(--line);padding:6px 8px;width:100%}
+  .knobs{flex-wrap:wrap}
+  .panel{grid-column:1;grid-row:auto;overflow:visible}
+}
+@media (prefers-reduced-motion: reduce){ *{transition:none!important} }
+</style>
+
+<div class="app" id="app">
+  <header>
+    <div>
+      <div class="eyebrow">Space / Time study — audio × granular rack</div>
+      <h1>Sound Volume <b>02</b></h1>
+      <div class="sub">立方体から引き抜いた線をドローンにし、同じ位置から粒をこぼして、AMBIENT 型のラックで仕上げる。</div>
+    </div>
+    <div class="hdr-actions">
+      <button class="btn" id="btnRandom" type="button" title="ラックと移動のつまみをまとめて振る">⟳ ランダム</button>
+      <button class="btn" id="btnDemo" type="button">デモ曲を読み込む</button>
+      <button class="btn primary" id="btnFile" type="button">音声ファイルを選ぶ</button>
+      <input type="file" id="fileIn" accept="audio/*,video/*" hidden>
+    </div>
+  </header>
+
+  <div class="stage" id="stage">
+    <canvas id="gl"></canvas>
+    <div class="legend" id="legend">
+      <div><span class="k">→</span>U　小節内の位置 <span id="lgU">—</span></div>
+      <div><span class="k">↑</span>F　周波数 <span id="lgF">—</span></div>
+      <div><span class="k">↗</span>V　小節番号 <span id="lgV">—</span></div>
+    </div>
+    <div class="hint">ドラッグで回転 · ホイールで拡大 · ダブルクリックで視点を戻す · Space で再生</div>
+    <div class="overlay" id="busy" hidden>解析中…</div>
+  </div>
+
+  <div class="strip">
+    <div class="card">
+      <div class="card-h"><span class="eyebrow">移動平面</span><span class="axisnote" id="padAxes">→ U 小節内の位置　↓ V 小節番号</span></div>
+      <canvas id="pad" aria-label="再生位置パッド。クリックかドラッグで位置を動かす"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-h"><span class="eyebrow">読み取り線</span><span class="axisnote" id="lineAxes">F 周波数 → 音として鳴る</span></div>
+      <canvas id="lineView" aria-hidden="true"></canvas>
+    </div>
+    <div class="card">
+      <div class="card-h"><span class="eyebrow">振幅エンベロープ</span><span class="axisnote" id="envNote">点を上下にドラッグ</span></div>
+      <canvas id="envView" aria-label="振幅エンベロープ。点をドラッグして形を変える"></canvas>
+    </div>
+    <div class="card transport">
+      <div class="readout" id="readout">—</div>
+      <div class="tbtns">
+        <button class="btn primary wide" id="btnPlay" type="button">▶ 再生</button>
+        <button class="btn" id="btnRec" type="button" title="出力を録音して保存">● 録音</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="rack" id="rack" aria-label="エフェクトラック"></div>
+
+  <aside class="panel" id="panel">
+    <section>
+      <h2>パッチ</h2>
+      <div class="presetrow"><select id="presetSel" aria-label="パッチを選ぶ"></select><button class="btn" id="btnLoadPreset" type="button">呼び出す</button></div>
+      <div class="presetdesc" id="presetDesc"></div>
+      <div class="presetrow"><input id="presetName" type="text" placeholder="今の状態に名前をつける" maxlength="40" aria-label="保存するパッチ名"><button class="btn" id="btnSavePreset" type="button">保存</button><button class="btn" id="btnDelPreset" type="button" title="選んでいる自作パッチを削除">削除</button></div>
+    </section>
+    <section>
+      <h2>音源</h2>
+      <div class="info" id="info">—</div>
+      <div class="note">ファイルはこのブラウザ内だけで解析されます。ページにドロップしても読み込めます（先頭5分まで）。</div>
+    </section>
+
+    <section>
+      <h2>折りたたみ</h2>
+      <div class="row2"><label for="bpm">BPM</label><input type="number" id="bpm" min="30" max="300" step="0.1" value="120"></div>
+      <div class="row2"><label for="beats">1 折りの拍数</label>
+        <select id="beats"><option value="1">1 拍</option><option value="2">2 拍</option><option value="4" selected>4 拍（1小節）</option><option value="8">8 拍（2小節）</option><option value="16">16 拍（4小節）</option></select>
+      </div>
+      <div class="note" id="foldNote">—</div>
+    </section>
+
+    <section>
+      <h2>読み取る軸</h2>
+      <div class="seg" role="group" aria-label="音として鳴らす軸" id="axisSeg">
+        <button type="button" data-v="F" aria-pressed="true">F 周波数</button>
+        <button type="button" data-v="U" aria-pressed="false">U 拍位置</button>
+        <button type="button" data-v="V" aria-pressed="false">V 小節</button>
+      </div>
+      <div class="note" id="axisNote">—</div>
+      <div class="row2"><label for="map">写像</label>
+        <select id="map"><option value="harm">倍音列（基音×1,2,3…）</option><option value="semi">半音階（基音から半音ずつ）</option><option value="band">帯域（低→高に連続）</option></select>
+      </div>
+      <div class="row"><label for="f0">基音</label><input type="range" id="f0" min="0" max="1000" step="1"><output id="o_f0"></output></div>
+    </section>
+
+    <section>
+      <h2>移動</h2>
+      <div class="row"><label for="speed">速度</label><input type="range" id="speed" min="-4" max="4" step="0.01"><output id="o_speed"></output></div>
+      <div class="row"><label for="angle">角度</label><input type="range" id="angle" min="0" max="360" step="1"><output id="o_angle"></output></div>
+      <div class="row"><label for="wander">揺らぎ</label><input type="range" id="wander" min="0" max="1" step="0.01"><output id="o_wander"></output></div>
+      <div class="row2"><label for="carry">繰り上がり</label><div style="display:flex;gap:8px;align-items:center"><input type="checkbox" id="carry"><span class="note">端まで行ったら次の行へ（0° で通常再生になる）</span></div></div>
+    </section>
+
+    <section>
+      <h2>ドローンの音色</h2>
+      <div class="row2"><label>位相</label>
+        <div class="seg" role="group" aria-label="位相" id="phaseSeg">
+          <button type="button" data-v="rand" aria-pressed="true">霧（ランダム）</button>
+          <button type="button" data-v="coh" aria-pressed="false">芯（連続）</button>
+        </div>
+      </div>
+      <div class="row2"><label for="W">窓の長さ</label>
+        <select id="W"><option value="2048">2048 · 粒が細かい</option><option value="4096">4096</option><option value="8192">8192 · 滑らか</option><option value="16384">16384 · 霞む</option></select>
+      </div>
+      <div class="row"><label for="thick">厚み</label><input type="range" id="thick" min="0" max="8" step="0.1"><output id="o_thick"></output></div>
+      <div class="row"><label for="inertia">慣性</label><input type="range" id="inertia" min="0" max="0.99" step="0.01"><output id="o_inertia"></output></div>
+      <div class="row"><label for="gamma">輪郭</label><input type="range" id="gamma" min="0.5" max="4" step="0.05"><output id="o_gamma"></output></div>
+      <div class="row"><label for="transpose">移調</label><input type="range" id="transpose" min="-24" max="24" step="1"><output id="o_transpose"></output></div>
+    </section>
+
+
+    <section>
+      <h2>表示</h2>
+      <div class="row"><label for="density">密度</label><input type="range" id="density" min="0.02" max="0.8" step="0.01"><output id="o_density"></output></div>
+      <div class="row"><label for="bright">明るさ</label><input type="range" id="bright" min="0.3" max="3" step="0.05"><output id="o_bright"></output></div>
+    </section>
+  </aside>
+</div>
+<div class="toast" id="toast" hidden></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script>
+(() => {
+'use strict';
+const $ = s => document.querySelector(s);
+const TAU = Math.PI * 2;
+const NA = 2048, HOP = 1024, BA = NA / 2, NB = 128;   // analysis FFT, hop, bins, log bands
+const mod = (a, n) => ((a % n) + n) % n;
+const clamp = (x, a, b) => x < a ? a : x > b ? b : x;
+
+/* ---------------- state ---------------- */
+let ctx = null, sr = 48000;
+const A = { K: 0, fps: 0, mags: null, logC: null, maxLog: 1, dur: 0, name: '', bandHz: null };
+const F = { bpm: 120, beats: 4, foldSec: 2, U: 1, V: 1 };
+const S = {
+  axis: 'F', map: 'harm', f0: 55, speed: 1, angle: 0, carry: true, wander: 0,
+  W: 4096, phase: 'rand', thick: 0, inertia: 0, gamma: 1, transpose: 0, vol: 1,
+  pa: 0, pb: 0, density: 0.2, bright: 1.1
+};
+let playing = false;
+
+/* ---------------- FFT ---------------- */
+const fftCache = {};
+function getFFT(n) {
+  if (fftCache[n]) return fftCache[n];
+  const bits = Math.log2(n), rev = new Uint32Array(n);
+  for (let i = 0; i < n; i++) { let r = 0, x = i; for (let b = 0; b < bits; b++) { r = (r << 1) | (x & 1); x >>= 1; } rev[i] = r; }
+  const cs = new Float64Array(n / 2), sn = new Float64Array(n / 2);
+  for (let i = 0; i < n / 2; i++) { cs[i] = Math.cos(TAU * i / n); sn[i] = Math.sin(TAU * i / n); }
+  const f = (re, im, inv) => {
+    for (let i = 0; i < n; i++) { const j = rev[i]; if (j > i) { let t = re[i]; re[i] = re[j]; re[j] = t; t = im[i]; im[i] = im[j]; im[j] = t; } }
+    const sg = inv ? 1 : -1;
+    for (let size = 2; size <= n; size <<= 1) {
+      const half = size >> 1, step = n / size;
+      for (let i = 0; i < n; i += size) {
+        for (let j = 0, k = 0; j < half; j++, k += step) {
+          const wr = cs[k], wi = sg * sn[k], a = i + j, b = a + half;
+          const tr = re[b] * wr - im[b] * wi, ti = re[b] * wi + im[b] * wr;
+          re[b] = re[a] - tr; im[b] = im[a] - ti; re[a] += tr; im[a] += ti;
+        }
+      }
+    }
+  };
+  return (fftCache[n] = f);
+}
+const hann = n => { const w = new Float32Array(n); for (let i = 0; i < n; i++) w[i] = 0.5 - 0.5 * Math.cos(TAU * i / n); return w; };
+
+/* ---------------- demo source ---------------- */
+function makeDemo(rate) {
+  const beat = 0.5, barLen = 2, bars = 16, len = Math.floor(bars * barLen * rate);
+  const out = new Float32Array(len);
+  const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
+  const prog = [[57,60,64],[57,60,64],[53,57,60],[53,57,60],[48,52,55],[48,52,55],[55,59,62],[55,59,62],
+                [50,53,57],[50,53,57],[57,60,64],[57,60,64],[52,57,59],[52,57,59],[52,56,59],[52,56,59]];
+  const add = (t0, dur, fn) => { const s0 = Math.floor(t0 * rate), n = Math.floor(dur * rate); for (let i = 0; i < n && s0 + i < len; i++) out[s0 + i] += fn(i / rate, (s0 + i) / rate); };
+  let seed = 12345; const rnd = () => ((seed = (seed * 1664525 + 1013904223) >>> 0) / 4294967296) * 2 - 1;
+  for (let bar = 0; bar < bars; bar++) {
+    const ch = prog[bar], t0 = bar * barLen;
+    // pad
+    for (const n of ch) for (const d of [-0.08, 0.08]) {
+      const f = mtof(n) * Math.pow(2, d / 12);
+      add(t0, barLen, (t, ta) => Math.min(1, t / 0.3) * Math.min(1, (barLen - t) / 0.3) * 0.035 * Math.sin(TAU * f * ta));
+    }
+    // bass
+    const fb = mtof(ch[0] - 24);
+    for (const bt of [0, 2, 3.5]) add(t0 + bt * beat, 0.7, t => Math.exp(-t * 5) * 0.22 * (Math.sin(TAU * fb * t) + 0.5 * Math.sin(TAU * 2 * fb * t) + 0.3 * Math.sin(TAU * 3 * fb * t)));
+    // arpeggio
+    const pats = [[0,1,2,1,0,1,2,3],[0,2,1,3,2,1,0,2],[3,2,1,0,1,2,3,2],[0,0,2,1,3,1,2,0]];
+    const pat = pats[(bar >> 1) % 4];
+    for (let e = 0; e < 8; e++) {
+      const k = pat[e], f = mtof(k === 3 ? ch[0] + 24 : ch[k] + 12);
+      add(t0 + e * beat / 2, 0.45, t => Math.exp(-t * 9) * 0.1 * (Math.sin(TAU * f * t) + 0.12 * Math.sin(TAU * 3 * f * t)));
+    }
+    // kick
+    for (let b = 0; b < 4; b++) { let ph = 0; add(t0 + b * beat, 0.35, t => { ph += TAU * (48 + 130 * Math.exp(-t * 32)) / rate; return Math.exp(-t * 9) * 0.55 * Math.sin(ph); }); }
+    // snare from bar 4
+    if (bar >= 4) for (const b of [1, 3]) add(t0 + b * beat, 0.3, t => Math.exp(-t * 16) * (0.18 * rnd() + 0.15 * Math.sin(TAU * 185 * t)));
+    // hats
+    const hatStep = bar >= 8 ? 0.25 : 0.5;
+    for (let h = hatStep === 0.5 ? 0.5 : 0; h < 4; h += hatStep === 0.5 ? 1 : hatStep) {
+      let prev = 0; add(t0 + h * beat, 0.12, t => { const x = rnd(); const y = x - prev; prev = x; return Math.exp(-t * 45) * 0.07 * y; });
+    }
+  }
+  let pk = 0; for (let i = 0; i < len; i++) pk = Math.max(pk, Math.abs(out[i]));
+  for (let i = 0; i < len; i++) out[i] *= 0.9 / pk;
+  return out;
+}
+
+/* ---------------- analysis: audio -> cube ---------------- */
+async function analyze(mono, name) {
+  showBusy('解析中… 0%');
+  const len = Math.min(mono.length, Math.floor(sr * 300));
+  const K = Math.floor((len - NA) / HOP) + 1;
+  if (K < 16) { hideBusy(); toast('音声が短すぎます。1秒以上のファイルを選んでください。'); return false; }
+  const mags = new Float32Array(K * BA), re = new Float64Array(NA), im = new Float64Array(NA), w = hann(NA), fft = getFFT(NA);
+  let mx = 0;
+  for (let k = 0; k < K; k++) {
+    const o = k * HOP;
+    for (let i = 0; i < NA; i++) { re[i] = mono[o + i] * w[i]; im[i] = 0; }
+    fft(re, im, false);
+    const off = k * BA;
+    for (let b = 0; b < BA; b++) { const m = Math.hypot(re[b], im[b]); mags[off + b] = m; if (m > mx) mx = m; }
+    if ((k & 255) === 255) { showBusy('解析中… ' + Math.round(k / K * 100) + '%'); await new Promise(r => setTimeout(r, 0)); }
+  }
+  const inv = 1 / (mx || 1);
+  for (let i = 0; i < mags.length; i++) mags[i] *= inv;
+  // log bands
+  const fmin = 30, fmax = Math.min(16000, sr * 0.47);
+  const edge = new Float64Array(NB + 1), bandHz = new Float32Array(NB);
+  for (let b = 0; b <= NB; b++) edge[b] = fmin * Math.pow(fmax / fmin, (b - 0.5) / (NB - 1)) * NA / sr;
+  for (let b = 0; b < NB; b++) bandHz[b] = fmin * Math.pow(fmax / fmin, b / (NB - 1));
+  const logC = new Float32Array(K * NB); let ml = 0;
+  for (let k = 0; k < K; k++) {
+    const off = k * BA;
+    for (let b = 0; b < NB; b++) {
+      const lo = edge[b], hi = edge[b + 1]; let v;
+      if (hi - lo < 1.5) { const c = bandHz[b] * NA / sr, c0 = Math.floor(c), f = c - c0; v = mags[off + c0] * (1 - f) + mags[off + Math.min(c0 + 1, BA - 1)] * f; }
+      else { let s = 0, n = 0; for (let j = Math.ceil(lo); j <= Math.min(BA - 1, Math.floor(hi)); j++) { s += mags[off + j] * mags[off + j]; n++; } v = Math.sqrt(s / Math.max(1, n)); }
+      logC[k * NB + b] = v; if (v > ml) ml = v;
+    }
+  }
+  let pk = 0; for (let i = 0; i < len; i++) { const v = Math.abs(mono[i]); if (v > pk) pk = v; }
+  const mn = new Float32Array(len), sc = 0.9 / (pk || 1); for (let i = 0; i < len; i++) mn[i] = mono[i] * sc;
+  Object.assign(A, { K, fps: sr / HOP, mags, logC, maxLog: ml || 1, dur: len / sr, name, bandHz, mono: mn, usedLen: len });
+  G.list.length = 0;
+  hideBusy();
+  return true;
+}
+
+/* ---------------- fold ---------------- */
+function applyFold(keepPos = true) {
+  if (!A.K) return;
+  F.foldSec = 60 / F.bpm * F.beats;
+  F.U = Math.max(4, Math.min(A.K, Math.round(F.foldSec * A.fps)));
+  F.V = Math.max(1, Math.floor(A.K / F.U));
+  if (!keepPos) { S.pa = 0; S.pb = 0; }
+  lineState.prev = null;
+  buildVolume(); buildPlaneImage(); updateInfo(); updateAxisText();
+}
+
+/* ---------------- read the line ---------------- */
+const lineState = { L: new Float32Array(BA), prev: null, len: 0 };
+function bandAt(frame, fb) {
+  const b0 = Math.floor(fb), f = fb - b0, b1 = b0 + 1 < NB ? b0 + 1 : NB - 1, o = frame * NB;
+  return A.logC[o + b0] * (1 - f) + A.logC[o + b1] * f;
+}
+// bilinear frame weights on the U×V torus
+function bil(uC, vC) {
+  const U = F.U, V = F.V, u0 = Math.floor(uC), v0 = Math.floor(vC), fu = uC - u0, fv = vC - v0;
+  const a = mod(u0, U), b = mod(u0 + 1, U), c = mod(v0, V), d = mod(v0 + 1, V);
+  return [[c * U + a, (1 - fu) * (1 - fv)], [c * U + b, fu * (1 - fv)], [d * U + a, (1 - fu) * fv], [d * U + b, fu * fv]];
+}
+let wanderA = 0, wanderB = 0;
+function readLine() {
+  const st = lineState, r = S.thick;
+  const pa = mod(S.pa + S.wander * wanderA * 0.12, 1), pb = mod(S.pb + S.wander * wanderB * 0.12, 1);
+  const offs = r > 0.05 ? [-r, 0, r] : [0];
+  const wt = 1 / (offs.length * offs.length);
+  let len;
+  if (S.axis === 'F') {
+    len = BA; const L = st.L; L.fill(0, 0, len);
+    for (const oa of offs) for (const ob of offs) {
+      for (const [k, w] of bil(pa * F.U + oa, pb * F.V + ob * 0.25)) {
+        if (w < 1e-4) continue; const off = k * BA, ww = w * wt;
+        for (let b = 0; b < BA; b++) L[b] += A.mags[off + b] * ww;
+      }
+    }
+  } else {
+    const alongU = S.axis === 'U';
+    len = alongU ? F.U : F.V; const L = st.L; L.fill(0, 0, len);
+    for (const oa of offs) for (const ob of offs) {
+      const fb = clamp(pa * (NB - 1) + oa * 2, 0, NB - 1);
+      const oc = pb * (alongU ? F.V : F.U) + ob * (alongU ? 0.25 : 1);
+      const c0 = Math.floor(oc), fc = oc - c0;
+      const n = alongU ? F.V : F.U;
+      const i0 = mod(c0, n), i1 = mod(c0 + 1, n);
+      for (let i = 0; i < len; i++) {
+        const f0 = alongU ? i0 * F.U + i : i * F.U + i0;
+        const f1 = alongU ? i1 * F.U + i : i * F.U + i1;
+        L[i] += (bandAt(f0, fb) * (1 - fc) + bandAt(f1, fb) * fc) * wt;
+      }
+    }
+  }
+  // contour (gamma)
+  const ref = S.axis === 'F' ? 1 : A.maxLog, L = st.L;
+  if (Math.abs(S.gamma - 1) > 0.01) for (let i = 0; i < len; i++) L[i] = ref * Math.pow(L[i] / ref, S.gamma);
+  // inertia
+  if (!st.prev || st.prev.length !== len) { st.prev = new Float32Array(len); st.prev.set(L.subarray(0, len)); }
+  else { const a = S.inertia, p = st.prev; for (let i = 0; i < len; i++) { p[i] = p[i] * a + L[i] * (1 - a); } }
+  st.len = len;
+  return st.prev;
+}
+
+/* ---------------- synthesis ---------------- */
+const E = { W: 0, Hs: 0, fft: null, win: null, acc: [null, null], re: null, im: null, spec: null, ph: [null, null],
+            oscPh: new Float64Array(400), oscA: new Float32Array(400), gain: 0, peak: 1e-6, gPrev: 0 };
+function initEngine() {
+  const W = S.W;
+  E.W = W; E.Hs = W / 4; E.fft = getFFT(W); E.win = hann(W);
+  E.acc = [new Float32Array(W), new Float32Array(W)];
+  E.re = new Float64Array(W); E.im = new Float64Array(W); E.spec = new Float32Array(W / 2 + 1);
+  E.ph = [new Float64Array(W / 2 + 1), new Float64Array(W / 2 + 1)];
+  for (const p of E.ph) for (let j = 0; j < p.length; j++) p[j] = Math.random() * TAU;
+}
+function advance(dt) {
+  const fs = F.foldSec;
+  let ra, rb, lenB;
+  if (S.axis === 'F') { ra = 1 / fs; rb = 1 / (fs * F.V); lenB = F.V; }
+  else if (S.axis === 'U') { ra = 0.125; rb = 1 / (fs * F.V); lenB = F.V; }
+  else { ra = 0.125; rb = 1 / fs; lenB = F.U; }
+  const th = S.angle * Math.PI / 180;
+  const na = S.pa + S.speed * Math.cos(th) * ra * dt;
+  let nb = S.pb + S.speed * Math.sin(th) * rb * dt;
+  if (S.carry) { if (na >= 1) nb += 1 / lenB; else if (na < 0) nb -= 1 / lenB; }
+  S.pa = mod(na, 1); S.pb = mod(nb, 1);
+  phU = mod(phU + dt / fs, 1); phV = mod(phV + dt / fs, F.V);
+  const k = Math.sqrt(dt);
+  wanderA += -wanderA * 0.6 * dt + (Math.random() * 2 - 1) * 0.9 * k;
+  wanderB += -wanderB * 0.6 * dt + (Math.random() * 2 - 1) * 0.9 * k;
+}
+function buildSpec(L, len) {
+  const W = E.W, Wh = W / 2, sp = E.spec, pitch = Math.pow(2, S.transpose / 12);
+  sp.fill(0);
+  if (S.axis === 'F') {
+    const sc = (NA / W) / pitch;
+    for (let j = 1; j < Wh; j++) {
+      const x = j * sc; if (x >= BA - 1) break;
+      const x0 = Math.floor(x), f = x - x0; sp[j] = L[x0] * (1 - f) + L[x0 + 1] * f;
+    }
+    return;
+  }
+  if (S.map === 'band') {
+    const lo = 40 * pitch, hi = Math.min(12000 * pitch, sr * 0.45), lr = Math.log(hi / lo);
+    for (let j = Math.ceil(lo * W / sr); j <= Math.floor(hi * W / sr) && j < Wh; j++) {
+      const f = j * sr / W, x = Math.log(f / lo) / lr * (len - 1), x0 = Math.floor(x), fr = x - x0;
+      const v = L[x0] * (1 - fr) + L[Math.min(x0 + 1, len - 1)] * fr;
+      sp[j] = v * Math.sqrt(lo / f);
+    }
+    return;
+  }
+  // partials smeared over a few bins (fog)
+  const nyq = sr * 0.45;
+  for (let i = 0; i < len; i++) {
+    const f = partialHz(i, pitch); if (f > nyq) break; if (f < 20) continue;
+    const c = f * W / sr, a = L[i];
+    for (let d = -3; d <= 3; d++) { const j = Math.round(c) + d; if (j <= 0 || j >= Wh) continue; const g = Math.exp(-0.5 * ((j - c) / 1.2) ** 2); sp[j] += a * g; }
+  }
+}
+function partialHz(i, pitch) { return S.map === 'semi' ? S.f0 * pitch * Math.pow(2, i / 12) : S.f0 * pitch * (i + 1); }
+function ifftHop(outL, outR) {
+  const W = E.W, Wh = W / 2, Hs = E.Hs, re = E.re, im = E.im, sp = E.spec, win = E.win, coh = S.phase === 'coh';
+  for (let ch = 0; ch < 2; ch++) {
+    re.fill(0); im.fill(0);
+    const ph = E.ph[ch];
+    for (let j = 1; j < Wh; j++) {
+      const m = sp[j]; if (m <= 0) continue;
+      const p = coh ? ph[j] : Math.random() * TAU;
+      re[j] = m * Math.cos(p); im[j] = m * Math.sin(p); re[W - j] = re[j]; im[W - j] = -im[j];
+    }
+    if (coh) for (let j = 1; j < Wh; j++) ph[j] += TAU * j * Hs / W;
+    E.fft(re, im, true);
+    const acc = E.acc[ch], out = ch ? outR : outL;
+    for (let n = 0; n < W; n++) acc[n] += re[n] * win[n];
+    for (let n = 0; n < Hs; n++) out[n] = acc[n];
+    acc.copyWithin(0, Hs); acc.fill(0, W - Hs);
+  }
+}
+function oscHop(L, len, outL, outR) {
+  const Hs = E.Hs, pitch = Math.pow(2, S.transpose / 12), nyq = sr * 0.45, N = Math.min(len, E.oscA.length);
+  outL.fill(0); outR.fill(0);
+  for (let i = 0; i < N; i++) {
+    const f = partialHz(i, pitch), a0 = E.oscA[i]; let a1 = f < nyq && f >= 20 ? L[i] : 0;
+    E.oscA[i] = a1;
+    if (a0 < 1e-7 && a1 < 1e-7) continue;
+    const inc = TAU * f / sr, pan = 0.5 + 0.35 * Math.sin(i * 2.399), gl = Math.cos(pan * Math.PI / 2), gr = Math.sin(pan * Math.PI / 2);
+    let ph = E.oscPh[i]; const da = (a1 - a0) / Hs;
+    for (let n = 0; n < Hs; n++) { const s = (a0 + da * n) * Math.sin(ph); ph += inc; outL[n] += s * gl; outR[n] += s * gr; }
+    E.oscPh[i] = ph % TAU;
+  }
+}
+function agc(outL, outR) {
+  const Hs = outL.length; let s = 0;
+  for (let n = 0; n < Hs; n++) s += outL[n] * outL[n] + outR[n] * outR[n];
+  const rms = Math.sqrt(s / (2 * Hs));
+  E.peak = Math.max(E.peak * 0.995, rms);
+  if (rms > E.peak * 0.04 && rms > 1e-9) { const g = 0.13 / rms; E.gain = E.gain ? E.gain + (g - E.gain) * 0.06 : g; }
+  const g0 = E.gPrev, g1 = E.gain * S.vol;
+  for (let n = 0; n < Hs; n++) { const g = g0 + (g1 - g0) * n / Hs; outL[n] = Math.tanh(outL[n] * g); outR[n] = Math.tanh(outR[n] * g); }
+  E.gPrev = g1;
+}
+let hopL = null, hopR = null;
+function produceHop() {
+  if (E.W !== S.W) initEngine();
+  const Hs = E.Hs;
+  if (!hopL || hopL.length !== Hs) { hopL = new Float32Array(Hs); hopR = new Float32Array(Hs); }
+  advance(Hs / sr);
+  const L = readLine(), len = lineState.len;
+  const osc = S.axis !== 'F' && S.map !== 'band' && S.phase === 'coh';
+  const key = S.axis + S.map + S.phase + S.W + (osc ? 'o' : 'i');
+  if (key !== E.key) { E.key = key; E.gain = 0; E.peak = 1e-6; }
+  if (osc) oscHop(L, len, hopL, hopR);
+  else { buildSpec(L, len); ifftHop(hopL, hopR); }
+  agc(hopL, hopR);
+  pushTrail();
+}
+
+/* ---------------- grains + rack DSP (runs inside the script processor) ---------------- */
+const RING = 1 << 18, RMASK = RING - 1;
+const G = { list: [], wait: 0, ringL: new Float32Array(RING), ringR: new Float32Array(RING), wI: 0 };
+const HWIN = new Float32Array(1025); for (let i = 0; i <= 1024; i++) HWIN[i] = 0.5 - 0.5 * Math.cos(TAU * i / 1024);
+const SCALES = [null, null, [0, 2, 4, 7, 9, 12], [0, 7, 12]];
+function quantize(st, mode) {
+  if (!mode) return st;
+  if (mode === 1) return Math.round(st);
+  const sc = SCALES[mode], o = Math.floor(st / 12), r = st - o * 12;
+  let best = sc[0]; for (const n of sc) if (Math.abs(n - r) < Math.abs(best - r)) best = n;
+  return o * 12 + best;
+}
+// where the read position sits on the original timeline (sample index)
+function timePointSamples() {
+  const U = F.U, V = F.V; let vI, uC;
+  if (S.axis === 'F') { vI = Math.floor(S.pb * V); uC = S.pa * U; }
+  else if (S.axis === 'U') { vI = Math.floor(S.pb * V); uC = phU * U; }
+  else { uC = S.pb * U; vI = Math.floor(phV) % V; }
+  return (vI * U + uC) * HOP + NA / 2;
+}
+let phU = 0, phV = 0;
+const sparks = []; // grain births for the 3D view
+function spawnGrain(offset) {
+  const len = Math.max(96, Math.round(S.gSize * sr));
+  const st = S.gPitch + quantize(S.gRandPitch * (Math.random() * 2 - 1), S.gQuant);
+  const ratio = Math.pow(2, st / 12);
+  const wave = Math.random() < S.grainSrc;
+  let pos;
+  if (wave) {
+    const c = timePointSamples() + S.gScatter * (Math.random() * 2 - 1) * F.foldSec * 0.5 * sr;
+    pos = c - len * ratio / 2;
+  } else {
+    const back = Math.min(len * ratio + S.gScatter * Math.random() * sr * 2.5 + 256, RING - len * ratio - 1024);
+    pos = G.wI + offset - back;
+  }
+  const p = clamp(0.5 + (Math.random() - 0.5) * Math.min(1, S.spread * 0.6), 0, 1);
+  G.list.push({ wave, pos, ratio, len, age: -offset, gl: Math.cos(p * Math.PI / 2), gr: Math.sin(p * Math.PI / 2) });
+  if (G.list.length > 200) G.list.shift();
+  if (sparks.length < 400) sparks.push({ wave, tp: wave ? pos + len * ratio / 2 : 0, t: performance.now(), r: Math.random() });
+}
+// pitch shifters: shared input ring, three two-tap shifters
+const PS = { n: 1 << 14, L: new Float32Array(1 << 14), R: new Float32Array(1 << 14), w: 0, ph: [0, 0, 0], win: 3072 };
+function psRead(buf, d) { const x = PS.w - d, i0 = Math.floor(x), f = x - i0, m = PS.n - 1; return buf[i0 & m] * (1 - f) + buf[(i0 + 1) & m] * f; }
+// amplitude envelope (looping breakpoints)
+let envPh = 0;
+function envAt(ph) {
+  const P = S.env; // [[x,y]...] sorted, x 0..1
+  for (let i = 1; i < P.length; i++) if (ph <= P[i][0]) { const a = P[i - 1], b = P[i], t = (ph - a[0]) / Math.max(1e-6, b[0] - a[0]); return a[1] + (b[1] - a[1]) * t; }
+  return P[P.length - 1][1];
+}
+const blk = { cL: null, cR: null, gL: null, gR: null };
+let hopPos = 1e9;
+function processBlock(L, R) {
+  const N = L.length;
+  if (!blk.cL || blk.cL.length !== N) for (const k of ['cL', 'cR', 'gL', 'gR']) blk[k] = new Float32Array(N);
+  const { cL, cR, gL, gR } = blk;
+  // 1) drone stream from the cube
+  for (let i = 0; i < N; i++) {
+    if (!hopL || hopPos >= hopL.length) { produceHop(); hopPos = 0; }
+    cL[i] = hopL[hopPos]; cR[i] = hopR[hopPos]; hopPos++;
+    const w = (G.wI + i) & RMASK; G.ringL[w] = cL[i]; G.ringR[w] = cR[i];
+  }
+  // 2) grains
+  gL.fill(0); gR.fill(0);
+  const dens = Math.max(0.2, S.gDensity);
+  if (S.grains > 0.001) {
+    let t = G.wait;
+    while (t < N) { spawnGrain(t); t += sr / dens * (0.7 + Math.random() * 0.6); }
+    G.wait = t - N;
+  }
+  const mono = A.mono, mlen = A.usedLen;
+  for (let gi = G.list.length - 1; gi >= 0; gi--) {
+    const g = G.list[gi];
+    let i = Math.max(0, -g.age); const end = Math.min(N, i + g.len - Math.max(0, g.age));
+    let a = Math.max(0, g.age), pos = g.pos + a * g.ratio;
+    const k = 1024 / g.len;
+    for (; i < end; i++, a++, pos += g.ratio) {
+      const w = HWIN[(a * k) | 0];
+      let s, sR;
+      if (g.wave) {
+        let x = pos % mlen; if (x < 0) x += mlen;
+        const i0 = x | 0, f = x - i0; s = mono[i0] * (1 - f) + mono[i0 + 1 < mlen ? i0 + 1 : 0] * f; sR = s;
+      } else {
+        const i0 = Math.floor(pos), f = pos - i0, j0 = i0 & RMASK, j1 = (i0 + 1) & RMASK;
+        s = G.ringL[j0] * (1 - f) + G.ringL[j1] * f; sR = G.ringR[j0] * (1 - f) + G.ringR[j1] * f;
+      }
+      gL[i] += s * w * g.gl * 1.41; gR[i] += sR * w * g.gr * 1.41;
+    }
+    g.age += N;
+    if (g.age >= g.len) G.list.splice(gi, 1);
+  }
+  G.wI += N;
+  const gn = S.grains / Math.sqrt(Math.max(1, dens * S.gSize * 0.5));
+  // 3) mix, envelope, pitch shift, spread
+  const envInc = 1 / (Math.max(0.05, S.envSpeed) * sr);
+  const ps = [[S.ps1, S.ps1m], [S.ps2, S.ps2m], [S.ps3, S.ps3m]];
+  const act = ps.map(([a, m]) => m > 0.001 && Math.abs(a) > 0.01);
+  const inc = ps.map(([a]) => (1 - Math.pow(2, a / 12)) / PS.win);
+  const width = S.spread;
+  for (let i = 0; i < N; i++) {
+    envPh += envInc; if (envPh >= 1) envPh -= 1;
+    const e = envAt(envPh);
+    let l = (cL[i] * S.drone + gL[i] * gn) * e, r = (cR[i] * S.drone + gR[i] * gn) * e;
+    const m = PS.n - 1; PS.L[PS.w & m] = l; PS.R[PS.w & m] = r; PS.w++;
+    let al = 0, ar = 0;
+    for (let k = 0; k < 3; k++) {
+      if (!act[k]) continue;
+      let p = PS.ph[k] + inc[k]; p -= Math.floor(p); PS.ph[k] = p;
+      const q = p + 0.5 - Math.floor(p + 0.5), g1 = Math.sin(Math.PI * p), g2 = Math.sin(Math.PI * q);
+      const d1 = p * PS.win + 3, d2 = q * PS.win + 3, mx = ps[k][1];
+      al += (psRead(PS.L, d1) * g1 + psRead(PS.L, d2) * g2) * mx;
+      ar += (psRead(PS.R, d1) * g1 + psRead(PS.R, d2) * g2) * mx;
+    }
+    l += al * 0.8; r += ar * 0.8;
+    const mid = (l + r) * 0.5, side = (l - r) * 0.5 * width;
+    L[i] = Math.tanh(mid + side); R[i] = Math.tanh(mid - side);
+  }
+}
+
+/* ---------------- audio graph ---------------- */
+let sp = null, master = null, recDest = null;
+const FX = {};
+function ensureAudio() {
+  if (!ctx) { ctx = new (window.AudioContext || window.webkitAudioContext)(); sr = ctx.sampleRate; }
+  return ctx;
+}
+function startGraph() {
+  if (sp) return;
+  initEngine();
+  sp = ctx.createScriptProcessor(4096, 1, 2);
+  sp.onaudioprocess = e => {
+    const L = e.outputBuffer.getChannelData(0), R = e.outputBuffer.getChannelData(1);
+    if (!playing || !A.K) { L.fill(0); R.fill(0); return; }
+    processBlock(L, R);
+  };
+  const g = n => ctx.createGain();
+  FX.pre = g(); FX.mix = g(); sp.connect(FX.pre); FX.pre.connect(FX.mix);
+  FX.dlIn = g(); FX.dl = ctx.createDelay(2.5); FX.dlLP = ctx.createBiquadFilter(); FX.dlLP.type = 'lowpass'; FX.dlFb = g(); FX.dlOut = g();
+  FX.pre.connect(FX.dlIn); FX.dlIn.connect(FX.dl); FX.dl.connect(FX.dlLP); FX.dlLP.connect(FX.dlFb); FX.dlFb.connect(FX.dl); FX.dlLP.connect(FX.dlOut); FX.dlOut.connect(FX.mix);
+  FX.filt = ctx.createBiquadFilter(); FX.mix.connect(FX.filt);
+  FX.rvDry = g(); FX.conv = ctx.createConvolver(); FX.rvWet = g();
+  FX.filt.connect(FX.rvDry); FX.filt.connect(FX.conv); FX.conv.connect(FX.rvWet);
+  master = g(); FX.rvDry.connect(master); FX.rvWet.connect(master);
+  FX.lim = ctx.createDynamicsCompressor();
+  FX.lim.threshold.value = -4; FX.lim.knee.value = 4; FX.lim.ratio.value = 14; FX.lim.attack.value = 0.003; FX.lim.release.value = 0.2;
+  master.connect(FX.lim); FX.lim.connect(ctx.destination);
+  applyFX(); buildIR();
+}
+function setP(param, v) { if (!ctx) return; param.setTargetAtTime(v, ctx.currentTime, 0.03); }
+function applyFX() {
+  if (!FX.dl) return;
+  setP(FX.dl.delayTime, S.dlTime); setP(FX.dlFb.gain, S.dlFb); setP(FX.dlLP.frequency, S.dlFilt); setP(FX.dlOut.gain, S.dlMix * 1.2);
+  const types = ['peaking', 'lowpass', 'highpass', 'bandpass', 'notch'], t = types[S.fType | 0];
+  FX.filt.type = t; FX.filt.gain.value = 0;
+  setP(FX.filt.frequency, S.fCut);
+  setP(FX.filt.Q, (t === 'lowpass' || t === 'highpass') ? 20 * Math.log10(S.fRes) : S.fRes);
+  setP(FX.rvDry.gain, 1 - S.rvMix * 0.55); setP(FX.rvWet.gain, S.rvMix * 1.6);
+  setP(master.gain, S.master);
+}
+let irTimer = 0;
+function buildIRSoon() { clearTimeout(irTimer); irTimer = setTimeout(buildIR, 220); }
+function buildIR() {
+  if (!FX.conv) return;
+  const T = S.rvTime, pre = 0.005 + S.rvSize * 0.07, len = Math.floor(Math.min(22, T * 1.15 + pre + 0.1) * sr);
+  const buf = ctx.createBuffer(2, len, sr);
+  for (let ch = 0; ch < 2; ch++) {
+    const d = buf.getChannelData(ch); let lp = 0;
+    const p0 = Math.floor(pre * sr), fade = (0.01 + S.rvSize * 0.12) * sr;
+    for (let i = p0; i < len; i++) {
+      const t = (i - p0) / sr, dec = Math.exp(-6.9 * t / T);
+      const c = 1 - Math.min(0.985, S.rvDamp * Math.min(1, t / (T * 0.5)) * 0.985);
+      lp += c * ((Math.random() * 2 - 1) - lp);
+      d[i] = lp * dec * Math.min(1, (i - p0) / fade) * (0.15 + S.rvTail);
+    }
+    const taps = 10 + Math.floor(S.rvSize * 14);
+    for (let k = 0; k < taps; k++) {
+      const at = p0 + Math.floor((Math.random() * (0.012 + S.rvSize * 0.09)) * sr);
+      if (at < len) d[at] += (Math.random() < 0.5 ? -1 : 1) * S.rvEarly * 0.9 * (1 - k / taps);
+    }
+  }
+  FX.conv.buffer = buf;
+}
+async function togglePlay(force) {
+  ensureAudio(); startGraph();
+  playing = typeof force === 'boolean' ? force : !playing;
+  if (playing && ctx.state !== 'running') { try { await ctx.resume(); } catch (e) {} }
+  $('#btnPlay').textContent = playing ? '■ 停止' : '▶ 再生';
+}
+
+/* ---------------- recording ---------------- */
+let rec = null, recChunks = [], downloads = null;
+if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(d => { downloads = d; }).catch(() => {});
+async function toggleRec() {
+  ensureAudio(); startGraph();
+  if (typeof MediaRecorder === 'undefined') { toast('このブラウザは録音に対応していません。'); return; }
+  if (rec) { rec.stop(); return; }
+  if (!recDest) { recDest = ctx.createMediaStreamDestination(); FX.lim.connect(recDest); }
+  const types = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4'];
+  const mt = types.find(t => MediaRecorder.isTypeSupported && MediaRecorder.isTypeSupported(t)) || '';
+  rec = new MediaRecorder(recDest.stream, mt ? { mimeType: mt, audioBitsPerSecond: 256000 } : undefined);
+  recChunks = [];
+  rec.ondataavailable = e => { if (e.data && e.data.size) recChunks.push(e.data); };
+  rec.onstop = async () => {
+    const type = rec.mimeType || mt || 'audio/webm';
+    const blob = new Blob(recChunks, { type });
+    rec = null; $('#btnRec').classList.remove('on'); $('#btnRec').textContent = '● 録音';
+    const ext = type.includes('mp4') ? 'mp4' : 'webm';
+    const stamp = new Date().toISOString().slice(0, 19).replace(/[:T]/g, '-');
+    const filename = 'sound-volume-02_' + stamp + '.' + ext;
+    if (downloads) {
+      try { await downloads.save({ filename, data: blob }); toast('保存しました：' + filename); }
+      catch (err) { if (err && err.code === 'declined') toast('保存を取りやめました。'); else toast('この表示では保存できません（' + (err && err.code || 'error') + '）。'); }
+    } else if (!window.claude) {
+      const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = filename; document.body.appendChild(a); a.click(); a.remove();
+    } else toast('この表示ではファイルを保存できません。');
+  };
+  rec.start(500);
+  if (!playing) togglePlay(true);
+  $('#btnRec').classList.add('on'); $('#btnRec').textContent = '■ 録音停止';
+}
+
+/* ---------------- 3D volume ---------------- */
+const canvas = $('#gl');
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false });
+renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
+renderer.setClearColor(0x0a0b0d, 1);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(32, 1, 0.1, 100);
+const BX = 3.4, BY = 1.7, BZ = 2.6;
+const xOf = n => -BX / 2 + n * BX, yOf = n => -BY / 2 + n * BY, zOf = n => -BZ / 2 + n * BZ;
+const orbit = { th: -0.72, ph: 0.42, r: 8.2 };
+function placeCam() {
+  const { th, ph, r } = orbit;
+  camera.position.set(r * Math.cos(ph) * Math.sin(th), r * Math.sin(ph), r * Math.cos(ph) * Math.cos(th));
+  camera.lookAt(0, 0, 0);
+}
+placeCam();
+const edges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(BX, BY, BZ)), new THREE.LineBasicMaterial({ color: 0x3a3e46, transparent: true, opacity: 0.8 }));
+scene.add(edges);
+const volGroup = new THREE.Group(); scene.add(volGroup);
+
+function heat(t, out, o, alphaBoost) {
+  const q = Math.pow(t, 1.5);
+  out[o] = 255 * Math.min(1, q * 1.55);
+  out[o + 1] = 255 * Math.min(1, q * 1.2) * 0.8;
+  out[o + 2] = 255 * Math.min(1, q * q * 0.9 + q * 0.12);
+  out[o + 3] = 255 * Math.min(1, q * alphaBoost);
+}
+const dv = m => clamp((20 * Math.log10(m / A.maxLog + 1e-12) + 64) / 64, 0, 1);
+
+let slices = [];
+function sliceTexture(v, Ud, Fd, boost) {
+  const data = new Uint8Array(Ud * Fd * 4), U = F.U;
+  for (let x = 0; x < Ud; x++) {
+    const u0 = Math.floor(x * U / Ud), u1 = Math.max(u0 + 1, Math.floor((x + 1) * U / Ud));
+    for (let y = 0; y < Fd; y++) {
+      const fb = y * (NB - 1) / (Fd - 1); let m = 0;
+      for (let u = u0; u < u1; u++) { const z = bandAt(v * U + u, fb); if (z > m) m = z; }
+      heat(dv(m), data, (y * Ud + x) * 4, boost);
+    }
+  }
+  const tex = new THREE.DataTexture(data, Ud, Fd, THREE.RGBAFormat);
+  tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
+  return tex;
+}
+function bandPlaneTexture(fb, Ud, Vd) {
+  const data = new Uint8Array(Ud * Vd * 4), U = F.U, V = F.V;
+  for (let r = 0; r < Vd; r++) {
+    const v = Math.floor((1 - (r + 0.5) / Vd) * V);
+    for (let x = 0; x < Ud; x++) { const u = Math.floor(x * U / Ud); heat(dv(bandAt(v * U + u, fb)), data, (r * Ud + x) * 4, 2.2); }
+  }
+  const tex = new THREE.DataTexture(data, Ud, Vd, THREE.RGBAFormat);
+  tex.magFilter = THREE.LinearFilter; tex.minFilter = THREE.LinearFilter; tex.needsUpdate = true;
+  return tex;
+}
+function buildVolume() {
+  for (const m of slices) { m.geometry.dispose(); m.material.map.dispose(); m.material.dispose(); volGroup.remove(m); }
+  slices = [];
+  const Sd = Math.min(F.V, 110), Ud = Math.min(F.U, 160), Fd = 96;
+  const geo = new THREE.PlaneGeometry(BX, BY);
+  for (let s = 0; s < Sd; s++) {
+    const v = Math.floor(s * F.V / Sd);
+    const mat = new THREE.MeshBasicMaterial({ map: sliceTexture(v, Ud, Fd, 1), transparent: true, opacity: S.density, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide, color: new THREE.Color(S.bright, S.bright, S.bright) });
+    const mesh = new THREE.Mesh(s === 0 ? geo : geo.clone(), mat);
+    mesh.position.z = zOf(F.V > 1 ? v / F.V : 0.5);
+    volGroup.add(mesh); slices.push(mesh);
+  }
+  hl.key = '';
+}
+function setVolumeLook() { for (const m of slices) { m.material.opacity = S.density; m.material.color.setScalar(S.bright); } }
+
+// highlight (current frame plane), read line, trail
+const hl = { mesh: null, frame: null, key: '' };
+{
+  const mat = new THREE.MeshBasicMaterial({ transparent: true, opacity: 0.92, depthWrite: false, side: THREE.DoubleSide });
+  hl.mesh = new THREE.Mesh(new THREE.PlaneGeometry(1, 1), mat); scene.add(hl.mesh);
+  const fg = new THREE.EdgesGeometry(new THREE.PlaneGeometry(1, 1));
+  hl.frame = new THREE.LineSegments(fg, new THREE.LineBasicMaterial({ color: 0xd9ae66, transparent: true, opacity: 0.7 })); scene.add(hl.frame);
+}
+const readGeo = new THREE.BufferGeometry(); readGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+const readLine3 = new THREE.Line(readGeo, new THREE.LineBasicMaterial({ color: 0xfff1d0 })); scene.add(readLine3);
+const glowGeo = new THREE.BufferGeometry(); glowGeo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(6), 3));
+const glow = new THREE.Points(glowGeo, new THREE.PointsMaterial({ color: 0xfff1d0, size: 0.07, transparent: true, opacity: 0.95, depthWrite: false })); scene.add(glow);
+const TR = 360; const trailPos = new Float32Array(TR * 3); let trailN = 0, trailHead = 0;
+const trailGeo = new THREE.BufferGeometry(); trailGeo.setAttribute('position', new THREE.BufferAttribute(trailPos, 3));
+const trail = new THREE.Points(trailGeo, new THREE.PointsMaterial({ color: 0xd9ae66, size: 0.025, transparent: true, opacity: 0.6, depthWrite: false })); scene.add(trail);
+const padTrail = []; // normalized positions for the 2D pad
+let trailTick = 0;
+function pushTrail() {
+  if (++trailTick % 2) return;
+  padTrail.push([S.pa, S.pb]); if (padTrail.length > 400) padTrail.shift();
+}
+function readEnds() {
+  const a = S.pa, b = S.pb;
+  if (S.axis === 'F') { const x = xOf(a), z = zOf(b); return [[x, yOf(0), z], [x, yOf(1), z]]; }
+  if (S.axis === 'U') { const y = yOf(a), z = zOf(b); return [[xOf(0), y, z], [xOf(1), y, z]]; }
+  const y = yOf(a), x = xOf(b); return [[x, y, zOf(0)], [x, y, zOf(1)]];
+}
+function updateHighlight() {
+  if (!A.K) return;
+  let key;
+  if (S.axis === 'V') key = 'V:' + Math.round(S.pa * (NB - 1));
+  else key = 'S:' + Math.floor(S.pb * F.V);
+  if (key === hl.key) return;
+  hl.key = key;
+  if (hl.mesh.material.map) hl.mesh.material.map.dispose();
+  if (S.axis === 'V') {
+    const fb = Math.round(S.pa * (NB - 1));
+    hl.mesh.material.map = bandPlaneTexture(fb, Math.min(F.U, 160), Math.min(F.V, 160));
+    hl.mesh.scale.set(BX, BZ, 1); hl.mesh.rotation.set(-Math.PI / 2, 0, 0); hl.mesh.position.set(0, yOf(fb / (NB - 1)), 0);
+    hl.frame.scale.set(BX, BZ, 1); hl.frame.rotation.set(-Math.PI / 2, 0, 0); hl.frame.position.copy(hl.mesh.position);
+  } else {
+    const v = Math.floor(S.pb * F.V);
+    hl.mesh.material.map = sliceTexture(v, Math.min(F.U, 160), 96, 2.4);
+    hl.mesh.scale.set(BX, BY, 1); hl.mesh.rotation.set(0, 0, 0); hl.mesh.position.set(0, 0, zOf(v / F.V));
+    hl.frame.scale.set(BX, BY, 1); hl.frame.rotation.set(0, 0, 0); hl.frame.position.copy(hl.mesh.position);
+  }
+  hl.mesh.material.needsUpdate = true;
+}
+
+// orbit controls
+{
+  let drag = null;
+  canvas.addEventListener('pointerdown', e => { drag = { x: e.clientX, y: e.clientY, th: orbit.th, ph: orbit.ph }; canvas.setPointerCapture(e.pointerId); });
+  canvas.addEventListener('pointermove', e => { if (!drag) return; orbit.th = drag.th - (e.clientX - drag.x) * 0.006; orbit.ph = clamp(drag.ph + (e.clientY - drag.y) * 0.005, -1.45, 1.45); placeCam(); });
+  canvas.addEventListener('pointerup', () => { drag = null; });
+  canvas.addEventListener('pointercancel', () => { drag = null; });
+  canvas.addEventListener('wheel', e => { e.preventDefault(); orbit.r = clamp(orbit.r * Math.exp(e.deltaY * 0.001), 3.5, 20); placeCam(); }, { passive: false });
+  canvas.addEventListener('dblclick', () => { Object.assign(orbit, { th: -0.72, ph: 0.42, r: 8.2 }); placeCam(); });
+}
+function resize() {
+  const el = $('#stage'), w = el.clientWidth, h = el.clientHeight;
+  if (!w || !h) return;
+  renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+}
+new ResizeObserver(resize).observe($('#stage'));
+
+/* ---------------- 2D pad + read-line view ---------------- */
+const pad = $('#pad'), pctx = pad.getContext('2d'), lv = $('#lineView'), lctx = lv.getContext('2d');
+const planeImg = document.createElement('canvas');
+const planeCache = {};
+function buildPlaneImage() {
+  if (!A.K) return;
+  for (const k of Object.keys(planeCache)) delete planeCache[k];
+  makePlane(S.axis);
+}
+function makePlane(axis) {
+  if (planeCache[axis]) return planeCache[axis];
+  const U = F.U, V = F.V; let w, h, val;
+  if (axis === 'F') {
+    w = Math.min(U, 256); h = Math.min(V, 256);
+    val = (x, y) => { const u = Math.floor(x * U / w), v = Math.floor(y * V / h), o = (v * U + u) * NB; let s = 0; for (let b = 0; b < NB; b++) s += A.logC[o + b] * A.logC[o + b]; return dv(Math.sqrt(s / NB) * 1.2); };
+  } else if (axis === 'U') {
+    w = NB; h = Math.min(V, 256);
+    val = (x, y) => { const v = Math.floor(y * V / h); let s = 0; for (let u = 0; u < U; u++) s += A.logC[(v * U + u) * NB + x]; return dv(s / U * 1.5); };
+  } else {
+    w = NB; h = Math.min(U, 256);
+    val = (x, y) => { const u = Math.floor(y * U / h); let s = 0; for (let v = 0; v < V; v++) s += A.logC[(v * U + u) * NB + x]; return dv(s / V * 1.5); };
+  }
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const cx = c.getContext('2d'), img = cx.createImageData(w, h), px = new Uint8ClampedArray(4);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { heat(val(x, y), px, 0, 1); const o = (y * w + x) * 4; img.data[o] = px[0]; img.data[o + 1] = px[1]; img.data[o + 2] = px[2]; img.data[o + 3] = 255; }
+  cx.putImageData(img, 0, 0);
+  return (planeCache[axis] = c);
+}
+function fitCanvas(c) {
+  const dpr = Math.min(2, window.devicePixelRatio || 1), w = c.clientWidth, h = c.clientHeight;
+  if (c.width !== Math.round(w * dpr) || c.height !== Math.round(h * dpr)) { c.width = Math.round(w * dpr); c.height = Math.round(h * dpr); }
+  return dpr;
+}
+function drawPad() {
+  const dpr = fitCanvas(pad), W = pad.width, H = pad.height;
+  pctx.fillStyle = '#07080a'; pctx.fillRect(0, 0, W, H);
+  if (!A.K) return;
+  const img = makePlane(S.axis);
+  pctx.imageSmoothingEnabled = S.axis !== 'F' || F.U > 64;
+  pctx.globalAlpha = 0.9; pctx.drawImage(img, 0, 0, W, H); pctx.globalAlpha = 1;
+  // grid of folds/beats
+  pctx.strokeStyle = 'rgba(255,255,255,0.06)'; pctx.lineWidth = 1;
+  if (S.axis === 'F') { for (let b = 1; b < F.beats; b++) { const x = Math.round(b / F.beats * W) + 0.5; pctx.beginPath(); pctx.moveTo(x, 0); pctx.lineTo(x, H); pctx.stroke(); } }
+  // trail
+  pctx.strokeStyle = 'rgba(217,174,102,0.55)'; pctx.lineWidth = 1.2 * dpr; pctx.beginPath();
+  for (let i = 0; i < padTrail.length; i++) {
+    const [a, b] = padTrail[i], x = a * W, y = b * H;
+    if (i === 0) { pctx.moveTo(x, y); continue; }
+    const [pa, pb] = padTrail[i - 1];
+    if (Math.abs(a - pa) > 0.5 || Math.abs(b - pb) > 0.5) pctx.moveTo(x, y); else pctx.lineTo(x, y);
+  }
+  pctx.stroke();
+  // head + direction
+  const x = S.pa * W, y = S.pb * H;
+  pctx.strokeStyle = 'rgba(246,231,198,0.35)'; pctx.lineWidth = 1;
+  pctx.beginPath(); pctx.moveTo(x, 0); pctx.lineTo(x, H); pctx.moveTo(0, y); pctx.lineTo(W, y); pctx.stroke();
+  const th = S.angle * Math.PI / 180, dl = 18 * dpr * Math.sign(S.speed || 0);
+  if (dl) { pctx.strokeStyle = '#f6e7c6'; pctx.lineWidth = 1.5 * dpr; pctx.beginPath(); pctx.moveTo(x, y); pctx.lineTo(x + Math.cos(th) * dl, y + Math.sin(th) * dl); pctx.stroke(); }
+  pctx.fillStyle = '#f6e7c6'; pctx.beginPath(); pctx.arc(x, y, 3.5 * dpr, 0, TAU); pctx.fill();
+}
+function drawLineView() {
+  const dpr = fitCanvas(lv), W = lv.width, H = lv.height;
+  lctx.fillStyle = '#07080a'; lctx.fillRect(0, 0, W, H);
+  const L = lineState.prev, len = lineState.len;
+  if (!L || !len) return;
+  const ref = S.axis === 'F' ? 1 : A.maxLog;
+  const yv = m => H - clamp((20 * Math.log10(m / ref + 1e-12) + 72) / 72, 0, 1) * (H - 6 * dpr) - 2;
+  lctx.beginPath(); lctx.moveTo(0, H);
+  if (S.axis === 'F') {
+    // log-frequency x
+    const lo = Math.log(30 * NA / sr), hi = Math.log(BA - 1);
+    for (let px = 0; px < W; px += 1) { const bin = Math.exp(lo + (hi - lo) * px / W), b0 = Math.floor(bin), f = bin - b0; lctx.lineTo(px, yv(L[b0] * (1 - f) + L[b0 + 1] * f)); }
+  } else {
+    for (let i = 0; i < len; i++) lctx.lineTo(i / Math.max(1, len - 1) * W, yv(L[i]));
+  }
+  lctx.lineTo(W, H); lctx.closePath();
+  lctx.fillStyle = 'rgba(217,174,102,0.22)'; lctx.fill();
+  lctx.strokeStyle = '#d9ae66'; lctx.lineWidth = 1.2 * dpr; lctx.stroke();
+  if (S.axis !== 'F' && S.map !== 'band' && len <= 64) {
+    lctx.fillStyle = 'rgba(246,231,198,0.8)';
+    for (let i = 0; i < len; i++) { const x = i / Math.max(1, len - 1) * W; lctx.fillRect(x - dpr, yv(L[i]) - dpr, 2 * dpr, 2 * dpr); }
+  }
+}
+// pad interaction
+{
+  let down = false;
+  const setFrom = e => { const r = pad.getBoundingClientRect(); S.pa = clamp((e.clientX - r.left) / r.width, 0, 0.9999); S.pb = clamp((e.clientY - r.top) / r.height, 0, 0.9999); padTrail.length = 0; if (!playing) idleRead(); };
+  pad.addEventListener('pointerdown', e => { down = true; pad.setPointerCapture(e.pointerId); setFrom(e); });
+  pad.addEventListener('pointermove', e => { if (down) setFrom(e); });
+  pad.addEventListener('pointerup', () => { down = false; });
+  pad.addEventListener('pointercancel', () => { down = false; });
+}
+function idleRead() { if (A.K) readLine(); }
+
+/* ---------------- text / readouts ---------------- */
+const fmtT = t => { const m = Math.floor(t / 60), s = t - m * 60; return m + ':' + (s < 10 ? '0' : '') + s.toFixed(1); };
+const hzAt = fn => { const fmin = 30, fmax = Math.min(16000, sr * 0.47); return fmin * Math.pow(fmax / fmin, fn); };
+const fmtHz = f => f >= 1000 ? (f / 1000).toFixed(2) + ' kHz' : Math.round(f) + ' Hz';
+function updateInfo() {
+  $('#info').innerHTML = `<b>${escapeHTML(A.name)}</b><br>${fmtT(A.dur)} · ${A.K} フレーム · ${A.fps.toFixed(1)} fps<br>立方体 U ${F.U} × V ${F.V} × F ${BA}`;
+  $('#lgU').textContent = F.U + ' フレーム'; $('#lgV').textContent = F.V + ' 折り'; $('#lgF').textContent = '30 Hz – ' + fmtHz(hzAt(1));
+  const used = F.U * F.V / A.fps;
+  $('#foldNote').textContent = `1 折り ${F.foldSec.toFixed(2)} 秒 = ${F.U} フレーム。${F.V} 折りに重ねる（${fmtT(used)} 分を使用）。BPM が曲と合うと、縦の筋がまっすぐ揃う。`;
+}
+const escapeHTML = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function updateAxisText() {
+  const notes = {
+    F: '各瞬間のスペクトルをそのまま鳴らす。再生位置は U×V 平面を動く。',
+    U: '「ある帯域が1折りの中でどう動くか」を音の高さに読み替える。位置は F×V 平面を動く。',
+    V: '「ある帯域が小節ごとにどう変わるか」を音の高さに読み替える。位置は F×U 平面を動く。'
+  };
+  $('#axisNote').textContent = notes[S.axis];
+  $('#padAxes').textContent = S.axis === 'F' ? '→ U 小節内の位置　↓ V 小節番号' : S.axis === 'U' ? '→ F 周波数　↓ V 小節番号' : '→ F 周波数　↓ U 小節内の位置';
+  $('#lineAxes').textContent = S.axis === 'F' ? 'F 周波数 → そのまま音に' : (S.axis === 'U' ? 'U ' + F.U + ' 点' : 'V ' + F.V + ' 点') + ' → ' + ({ harm: '倍音列', semi: '半音階', band: '帯域' })[S.map];
+  const dis = S.axis === 'F';
+  $('#map').disabled = dis; $('#f0').disabled = dis || S.map === 'band';
+}
+function updateReadout() {
+  if (!A.K) { $('#readout').textContent = '—'; return; }
+  let html = '';
+  if (S.axis === 'F') {
+    const u = S.pa * F.U, v = Math.floor(S.pb * F.V);
+    html = `小節 <b>${v + 1}</b> / ${F.V}<br>拍 <b>${(S.pa * F.beats + 1).toFixed(2)}</b><br>原曲の位置 <b>${fmtT((v * F.U + u) / A.fps)}</b>`;
+  } else if (S.axis === 'U') {
+    html = `帯域 <b>${fmtHz(hzAt(S.pa))}</b><br>小節 <b>${Math.floor(S.pb * F.V) + 1}</b> / ${F.V}<br>線の長さ <b>${F.U}</b> 点`;
+  } else {
+    html = `帯域 <b>${fmtHz(hzAt(S.pa))}</b><br>拍 <b>${(S.pb * F.beats + 1).toFixed(2)}</b><br>線の長さ <b>${F.V}</b> 点`;
+  }
+  $('#readout').innerHTML = html;
+}
+
+/* ---------------- controls ---------------- */
+const f0FromSlider = x => 20 * Math.pow(22, x / 1000);
+const f0ToSlider = f => Math.log(f / 20) / Math.log(22) * 1000;
+const fmt = {
+  f0: v => f0FromSlider(v).toFixed(f0FromSlider(v) < 100 ? 1 : 0) + 'Hz',
+  speed: v => '×' + Number(v).toFixed(2), angle: v => v + '°', wander: v => Number(v).toFixed(2),
+  thick: v => Number(v).toFixed(1), inertia: v => Number(v).toFixed(2), gamma: v => Number(v).toFixed(2),
+  transpose: v => (v > 0 ? '+' : '') + v + ' st', vol: v => Math.round(v * 100) + '%',
+  density: v => Number(v).toFixed(2), bright: v => Number(v).toFixed(2)
+};
+const ranges = ['f0', 'speed', 'angle', 'wander', 'thick', 'inertia', 'gamma', 'transpose', 'density', 'bright'];
+function syncUI() {
+  for (const k of ranges) { const el = $('#' + k); el.value = k === 'f0' ? f0ToSlider(S.f0) : S[k]; $('#o_' + k).textContent = fmt[k](el.value); }
+  $('#carry').checked = S.carry; $('#map').value = S.map; $('#W').value = String(S.W);
+  for (const b of document.querySelectorAll('#axisSeg button')) b.setAttribute('aria-pressed', String(b.dataset.v === S.axis));
+  for (const b of document.querySelectorAll('#phaseSeg button')) b.setAttribute('aria-pressed', String(b.dataset.v === S.phase));
+  updateAxisText();
+}
+for (const k of ranges) {
+  $('#' + k).addEventListener('input', e => {
+    let v = parseFloat(e.target.value);
+    if (k === 'speed' && Math.abs(v) < 0.04) v = 0;
+    S[k] = k === 'f0' ? f0FromSlider(v) : v;
+    $('#o_' + k).textContent = fmt[k](e.target.value);
+    if (k === 'density' || k === 'bright') setVolumeLook(); else markCustom();
+    if (!playing) idleRead();
+  });
+}
+$('#carry').addEventListener('change', e => { S.carry = e.target.checked; markCustom(); });
+$('#map').addEventListener('change', e => { S.map = e.target.value; updateAxisText(); markCustom(); });
+$('#W').addEventListener('change', e => { S.W = parseInt(e.target.value, 10); markCustom(); });
+document.querySelectorAll('#axisSeg button').forEach(b => b.addEventListener('click', () => setAxis(b.dataset.v)));
+document.querySelectorAll('#phaseSeg button').forEach(b => b.addEventListener('click', () => { S.phase = b.dataset.v; syncUI(); markCustom(); }));
+function setAxis(ax) {
+  if (S.axis === ax) return;
+  S.axis = ax; lineState.prev = null; padTrail.length = 0; hl.key = '';
+  if (ax !== 'F') { S.pa = 0.45; S.carry = false; }
+  syncUI(); markCustom(); if (!playing) idleRead();
+}
+let foldTimer = 0;
+$('#bpm').addEventListener('input', e => { const v = parseFloat(e.target.value); if (!(v >= 30 && v <= 300)) return; clearTimeout(foldTimer); foldTimer = setTimeout(() => { F.bpm = v; applyFold(); }, 250); });
+$('#beats').addEventListener('change', e => { F.beats = parseInt(e.target.value, 10); applyFold(); });
+
+/* ---------------- rack (knobs) ---------------- */
+const QN = ['なし', '半音', 'ペンタ', '5度・8度'], FT = ['オフ', 'ローパス', 'ハイパス', 'バンドパス', 'ノッチ'];
+const KF = {
+  pct: v => Math.round(v * 100) + '%',
+  bal: v => Math.round((1 - v) * 100) + ':' + Math.round(v * 100),
+  ms: v => v < 1 ? Math.round(v * 1000) + 'ms' : v.toFixed(2) + 's',
+  sec: v => v < 1 ? Math.round(v * 1000) + 'ms' : v.toFixed(v < 10 ? 2 : 1) + 's',
+  st: v => (v > 0 ? '+' : '') + (Math.abs(v % 1) > 0.05 ? v.toFixed(1) : Math.round(v)) + 'st',
+  rate: v => v.toFixed(v < 10 ? 1 : 0) + '/s',
+  hz: v => v >= 1000 ? (v / 1000).toFixed(1) + 'k' : Math.round(v) + 'Hz',
+  q: v => v.toFixed(1),
+  x: v => '×' + v.toFixed(2),
+  quant: v => QN[v | 0],
+  ftype: v => FT[v | 0]
+};
+// [key, label, min, max, format, curve, step]
+const RACK = [
+  { sec: '素材', note: 'ドローン / 粒', items: [['drone', 'ドローン', 0, 1.5, 'pct'], ['grains', '粒', 0, 1.5, 'pct'], ['grainSrc', '立方体:原音', 0, 1, 'bal']] },
+  { sec: '粒', items: [['gPitch', 'ピッチ', -24, 24, 'st', 'lin', 0.1], ['gSize', '大きさ', 0.02, 1.2, 'ms', 'log'], ['gDensity', '密度', 1, 80, 'rate', 'log']] },
+  { sec: '粒のゆらぎ', items: [['gScatter', '散らばり', 0, 1, 'pct'], ['gRandPitch', '音程の幅', 0, 24, 'st', 'lin', 0.1], ['gQuant', '量子化', 0, 3, 'quant', 'lin', 1]] },
+  { sec: 'エンベロープ', items: [['envSpeed', '周期', 0.1, 30, 'sec', 'log']] },
+  { sec: 'ピッチシフト', items: [['ps1', '量 1', -24, 24, 'st', 'lin', 1], ['ps1m', 'ミックス', 0, 1, 'pct'], ['ps2', '量 2', -24, 24, 'st', 'lin', 1], ['ps2m', 'ミックス', 0, 1, 'pct'], ['ps3', '量 3', -24, 24, 'st', 'lin', 1], ['ps3m', 'ミックス', 0, 1, 'pct']] },
+  { sec: 'ディレイ', items: [['dlFb', '帰還', 0, 0.95, 'pct'], ['dlTime', '時間', 0.02, 2, 'sec', 'log'], ['dlFilt', '濾過', 200, 18000, 'hz', 'log'], ['dlMix', 'ミックス', 0, 1, 'pct']] },
+  { sec: 'フィルター', items: [['fType', '種類', 0, 4, 'ftype', 'lin', 1], ['fCut', 'カットオフ', 40, 18000, 'hz', 'log'], ['fRes', 'レゾナンス', 0.3, 18, 'q', 'log']] },
+  { sec: 'リバーブ', items: [['rvSize', '大きさ', 0, 1, 'pct'], ['rvTime', '時間', 0.3, 20, 'sec', 'log'], ['rvEarly', '初期反射', 0, 1, 'pct'], ['rvTail', '残響', 0, 1, 'pct'], ['rvDamp', 'ダンプ', 0, 1, 'pct'], ['rvMix', 'ミックス', 0, 1, 'pct']] },
+  { sec: '出力', items: [['spread', '広がり', 0, 2, 'x'], ['master', '音量', 0, 1.5, 'pct']] }
+];
+const KNOBS = {};
+const toN = (d, v) => d.curve === 'log' ? Math.log(v / d.min) / Math.log(d.max / d.min) : (v - d.min) / (d.max - d.min);
+const fromN = (d, n) => { let v = d.curve === 'log' ? d.min * Math.pow(d.max / d.min, n) : d.min + n * (d.max - d.min); if (d.step) v = Math.round(v / d.step) * d.step; return clamp(v, d.min, d.max); };
+const IR_KEYS = new Set(['rvSize', 'rvTime', 'rvEarly', 'rvTail', 'rvDamp']);
+function arc(cx, cy, r, a0, a1) {
+  const p = a => [cx + r * Math.cos(a), cy + r * Math.sin(a)];
+  const [x0, y0] = p(a0), [x1, y1] = p(a1), large = Math.abs(a1 - a0) > Math.PI ? 1 : 0, sw = a1 > a0 ? 1 : 0;
+  return `M${x0.toFixed(2)} ${y0.toFixed(2)} A${r} ${r} 0 ${large} ${sw} ${x1.toFixed(2)} ${y1.toFixed(2)}`;
+}
+const A0 = Math.PI * 0.75, A1 = Math.PI * 2.25;
+function drawKnob(key) {
+  const k = KNOBS[key], d = k.def, n = clamp(toN(d, S[key]), 0, 1), a = A0 + (A1 - A0) * n;
+  const bip = d.min < 0 && d.max > 0, mid = A0 + (A1 - A0) * toN(d, 0);
+  k.val.setAttribute('d', Math.abs(a - (bip ? mid : A0)) < 0.01 ? '' : bip ? (a > mid ? arc(17, 17, 13, mid, a) : arc(17, 17, 13, a, mid)) : arc(17, 17, 13, A0, a));
+  k.ptr.setAttribute('x2', (17 + 9 * Math.cos(a)).toFixed(2)); k.ptr.setAttribute('y2', (17 + 9 * Math.sin(a)).toFixed(2));
+  k.kv.textContent = KF[d.fmt](S[key]);
+  k.el.setAttribute('aria-valuenow', S[key]); k.el.setAttribute('aria-valuetext', k.kv.textContent);
+}
+function setParam(key, v, fromUser) {
+  S[key] = v; if (KNOBS[key]) drawKnob(key);
+  if (IR_KEYS.has(key)) buildIRSoon(); else applyFX();
+  if (fromUser) markCustom();
+}
+function buildRack() {
+  const rack = $('#rack'), NS = 'http://www.w3.org/2000/svg';
+  for (const sec of RACK) {
+    const box = document.createElement('div'); box.className = 'rsec';
+    const h = document.createElement('h3'); h.textContent = sec.sec; box.appendChild(h);
+    const row = document.createElement('div'); row.className = 'knobs'; box.appendChild(row);
+    for (const [key, label, min, max, fmtK, curve, step] of sec.items) {
+      const def = { min, max, fmt: fmtK, curve: curve || 'lin', step: step || 0 };
+      const el = document.createElement('div'); el.className = 'knob'; el.tabIndex = 0;
+      el.setAttribute('role', 'slider'); el.setAttribute('aria-label', sec.sec + ' ' + label); el.setAttribute('aria-valuemin', min); el.setAttribute('aria-valuemax', max);
+      const svg = document.createElementNS(NS, 'svg'); svg.setAttribute('viewBox', '0 0 34 34');
+      const trk = document.createElementNS(NS, 'path'); trk.setAttribute('class', 'trk'); trk.setAttribute('d', arc(17, 17, 13, A0, A1));
+      const cap = document.createElementNS(NS, 'circle'); cap.setAttribute('class', 'cap'); cap.setAttribute('cx', 17); cap.setAttribute('cy', 17); cap.setAttribute('r', 9.5);
+      const val = document.createElementNS(NS, 'path'); val.setAttribute('class', 'val');
+      const ptr = document.createElementNS(NS, 'line'); ptr.setAttribute('class', 'ptr'); ptr.setAttribute('x1', 17); ptr.setAttribute('y1', 17);
+      svg.append(trk, cap, val, ptr);
+      const kl = document.createElement('div'); kl.className = 'kl'; kl.textContent = label;
+      const kv = document.createElement('div'); kv.className = 'kv';
+      el.append(svg, kl, kv); row.appendChild(el);
+      KNOBS[key] = { el, val, ptr, kv, def };
+      let drag = null;
+      el.addEventListener('pointerdown', e => { drag = { y: e.clientY, n: toN(def, S[key]) }; el.setPointerCapture(e.pointerId); el.classList.add('drag'); e.preventDefault(); });
+      el.addEventListener('pointermove', e => {
+        if (!drag) return;
+        const sens = e.shiftKey ? 900 : 160;
+        const n = clamp(drag.n + (drag.y - e.clientY) / sens, 0, 1);
+        if (e.shiftKey) { drag.n = n; drag.y = e.clientY; }
+        setParam(key, fromN(def, n), true);
+      });
+      const end = () => { drag = null; el.classList.remove('drag'); };
+      el.addEventListener('pointerup', end); el.addEventListener('pointercancel', end);
+      el.addEventListener('dblclick', () => setParam(key, DEFAULTS[key], true));
+      el.addEventListener('wheel', e => { e.preventDefault(); setParam(key, fromN(def, clamp(toN(def, S[key]) - Math.sign(e.deltaY) * (e.shiftKey ? 0.005 : 0.03), 0, 1)), true); }, { passive: false });
+      el.addEventListener('keydown', e => {
+        const dir = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1 }[e.key]; if (!dir) return;
+        e.preventDefault();
+        const stepN = def.step ? def.step / (def.max - def.min) : (e.shiftKey ? 0.005 : 0.03);
+        setParam(key, fromN(def, clamp(toN(def, S[key]) + dir * stepN, 0, 1)), true);
+      });
+      drawKnob(key);
+    }
+    rack.appendChild(box);
+  }
+}
+
+/* ---------------- envelope editor ---------------- */
+const ev = $('#envView'), ectx = ev.getContext('2d');
+function drawEnv() {
+  const dpr = fitCanvas(ev), W = ev.width, H = ev.height, P = S.env, pad = 6 * dpr;
+  ectx.fillStyle = '#07080a'; ectx.fillRect(0, 0, W, H);
+  const X = x => pad + x * (W - 2 * pad), Y = y => H - pad - y * (H - 2 * pad);
+  ectx.strokeStyle = 'rgba(255,255,255,0.06)'; ectx.lineWidth = 1;
+  for (const y of [0.25, 0.5, 0.75]) { ectx.beginPath(); ectx.moveTo(pad, Y(y)); ectx.lineTo(W - pad, Y(y)); ectx.stroke(); }
+  ectx.beginPath(); ectx.moveTo(X(0), Y(0));
+  for (const [x, y] of P) ectx.lineTo(X(x), Y(y));
+  ectx.lineTo(X(1), Y(0)); ectx.closePath(); ectx.fillStyle = 'rgba(217,174,102,0.16)'; ectx.fill();
+  ectx.beginPath(); P.forEach(([x, y], i) => i ? ectx.lineTo(X(x), Y(y)) : ectx.moveTo(X(x), Y(y)));
+  ectx.strokeStyle = '#d9ae66'; ectx.lineWidth = 1.3 * dpr; ectx.stroke();
+  ectx.fillStyle = '#f6e7c6';
+  for (const [x, y] of P) { ectx.beginPath(); ectx.arc(X(x), Y(y), 3.2 * dpr, 0, TAU); ectx.fill(); }
+  if (playing) { const x = X(envPh); ectx.strokeStyle = 'rgba(246,231,198,0.55)'; ectx.beginPath(); ectx.moveTo(x, pad); ectx.lineTo(x, H - pad); ectx.stroke(); }
+}
+{
+  let idx = -1;
+  const loc = e => { const r = ev.getBoundingClientRect(), pad = 6; return [clamp((e.clientX - r.left - pad) / (r.width - 2 * pad), 0, 1), clamp(1 - (e.clientY - r.top - pad) / (r.height - 2 * pad), 0, 1)]; };
+  ev.addEventListener('pointerdown', e => {
+    const [x] = loc(e); let best = 0;
+    S.env.forEach((p, i) => { if (Math.abs(p[0] - x) < Math.abs(S.env[best][0] - x)) best = i; });
+    idx = best; ev.setPointerCapture(e.pointerId); move(e);
+  });
+  const move = e => {
+    if (idx < 0) return; const [x, y] = loc(e), P = S.env;
+    P[idx][1] = y;
+    if (idx > 0 && idx < P.length - 1) P[idx][0] = clamp(x, P[idx - 1][0] + 0.02, P[idx + 1][0] - 0.02);
+    markCustom();
+  };
+  ev.addEventListener('pointermove', move);
+  ev.addEventListener('pointerup', () => { idx = -1; }); ev.addEventListener('pointercancel', () => { idx = -1; });
+  ev.addEventListener('dblclick', () => { S.env = DEFAULTS.env.map(p => p.slice()); markCustom(); });
+}
+
+/* ---------------- patches ---------------- */
+const DEFAULTS = {
+  axis: 'F', map: 'harm', f0: 55, speed: 1, angle: 0, carry: true, wander: 0, W: 4096, phase: 'rand', thick: 0, inertia: 0, gamma: 1, transpose: 0,
+  drone: 1, grains: 0, grainSrc: 0.5, gPitch: 0, gSize: 0.15, gDensity: 16, gScatter: 0.15, gRandPitch: 0, gQuant: 0,
+  envSpeed: 4, env: [[0, 1], [0.2, 1], [0.4, 1], [0.6, 1], [0.8, 1], [1, 1]],
+  ps1: 12, ps1m: 0, ps2: 7, ps2m: 0, ps3: -12, ps3m: 0,
+  dlFb: 0.35, dlTime: 0.375, dlFilt: 5000, dlMix: 0,
+  fType: 0, fCut: 2000, fRes: 1,
+  rvSize: 0.5, rvTime: 3.5, rvEarly: 0.4, rvTail: 0.7, rvDamp: 0.4, rvMix: 0.15,
+  spread: 1, master: 0.85
+};
+const PATCHES = [
+  { id: 'plain', name: '原曲をそのまま', desc: 'F軸を0°で進む素の状態。ここから崩していく。', p: {} },
+  { id: 'fogbar', name: '霧の小節', desc: '同じ拍位置を全小節で貫くドローンに、原音の粒を薄く重ねる。',
+    p: { speed: 0.6, angle: 90, carry: false, wander: 0.1, thick: 0.5, inertia: 0.85, gamma: 1.3, W: 8192, drone: 0.9, grains: 0.7, grainSrc: 0.85, gSize: 0.35, gDensity: 12, gScatter: 0.4, ps1: 12, ps1m: 0.3, dlMix: 0.2, dlTime: 0.75, dlFb: 0.45, dlFilt: 3000, rvMix: 0.55, rvTime: 9, rvSize: 0.8, rvTail: 0.85 } },
+  { id: 'undertow', name: '低いうねり', desc: '時間を止めて1オクターブ下げ、ローパスで包む。',
+    p: { speed: 0, carry: false, wander: 0.3, thick: 1.5, inertia: 0.7, gamma: 1.2, W: 16384, transpose: -12, drone: 1.2, grains: 0.35, grainSrc: 0, gSize: 0.6, gDensity: 6, gScatter: 0.5, ps1: -12, ps1m: 0.5, fType: 1, fCut: 700, fRes: 3, rvMix: 0.5, rvTime: 12, rvDamp: 0.7 } },
+  { id: 'rain', name: '粒の雨', desc: '30°で斜めに進み、短い粒をペンタトニックで散らす。',
+    p: { speed: 0.3, angle: 30, carry: false, inertia: 0.4, drone: 0.25, grains: 1.1, grainSrc: 0.8, gSize: 0.05, gDensity: 60, gScatter: 0.6, gRandPitch: 12, gQuant: 2, dlMix: 0.35, dlFb: 0.45, dlTime: 0.25, dlFilt: 6000, rvMix: 0.35, rvTime: 5, spread: 1.6 } },
+  { id: 'bells', name: '教会の鐘', desc: 'U軸を倍音列で鳴らし、5度・8度に量子化した長い粒を重ねる。',
+    p: { axis: 'U', map: 'harm', f0: 55, speed: 0.4, angle: 90, carry: false, wander: 0.2, thick: 0.6, inertia: 0.9, gamma: 1.6, phase: 'coh', W: 8192, pa: 0.42, drone: 0.8, grains: 0.8, grainSrc: 0, gSize: 0.55, gDensity: 5, gScatter: 0.6, gRandPitch: 12, gQuant: 3, ps1: 12, ps1m: 0.4, ps2: 19, ps2m: 0.25, rvMix: 0.7, rvTime: 14, rvDamp: 0.2, rvSize: 0.9 } },
+  { id: 'chord', name: '小節の和音', desc: 'V軸を半音階で読んで、小節ごとの違いを和音にする。',
+    p: { axis: 'V', map: 'semi', f0: 110, speed: 0.15, angle: 90, carry: false, wander: 0.2, thick: 0.4, inertia: 0.92, gamma: 2, phase: 'coh', W: 8192, pa: 0.5, drone: 1, grains: 0.45, grainSrc: 1, gSize: 0.25, gDensity: 10, gScatter: 0.2, ps3: -12, ps3m: 0.35, rvMix: 0.45, rvTime: 7 } },
+  { id: 'tape', name: 'テープの残響', desc: '半分の速さで進む原音の粒に、こもったディレイと脈打つエンベロープ。',
+    p: { speed: 0.5, carry: true, drone: 0.2, grains: 1, grainSrc: 1, gSize: 0.25, gDensity: 10, gScatter: 0.05, dlMix: 0.5, dlFb: 0.6, dlTime: 0.5, dlFilt: 2500, fType: 3, fCut: 1200, fRes: 1.5, rvMix: 0.3, envSpeed: 2, env: [[0, 1], [0.2, 0.25], [0.4, 0.8], [0.6, 0.15], [0.8, 0.9], [1, 0.3]] } }
+];
+let userPatches = [];
+try { userPatches = JSON.parse(localStorage.getItem('sv02.patches') || '[]'); } catch (e) { userPatches = []; }
+const SAVE_KEYS = Object.keys(DEFAULTS);
+function snapshot() { const o = {}; for (const k of SAVE_KEYS) o[k] = k === 'env' ? S.env.map(p => p.slice()) : S[k]; return o; }
+function applyPatch(p) {
+  const prevAxis = S.axis;
+  for (const k of SAVE_KEYS) S[k] = k === 'env' ? (p.env || DEFAULTS.env).map(q => q.slice()) : (k in p ? p[k] : DEFAULTS[k]);
+  if ('pa' in p) S.pa = p.pa;
+  if (S.axis !== prevAxis) { lineState.prev = null; hl.key = ''; }
+  padTrail.length = 0;
+  syncUI(); for (const k in KNOBS) drawKnob(k);
+  applyFX(); buildIRSoon();
+}
+function fillPresetSel(selectId) {
+  const sel = $('#presetSel'); sel.innerHTML = '';
+  const g1 = document.createElement('optgroup'); g1.label = '組み込み';
+  for (const pt of PATCHES) { const o = document.createElement('option'); o.value = 'b:' + pt.id; o.textContent = pt.name; g1.appendChild(o); }
+  sel.appendChild(g1);
+  if (userPatches.length) {
+    const g2 = document.createElement('optgroup'); g2.label = '自作';
+    userPatches.forEach((u, i) => { const o = document.createElement('option'); o.value = 'u:' + i; o.textContent = u.name; g2.appendChild(o); });
+    sel.appendChild(g2);
+  }
+  const c = document.createElement('option'); c.value = 'custom'; c.textContent = '（調整中）'; c.hidden = true; sel.appendChild(c);
+  if (selectId) sel.value = selectId;
+  showPresetDesc();
+}
+function showPresetDesc() {
+  const v = $('#presetSel').value;
+  $('#presetDesc').textContent = v === 'custom' ? '呼び出したパッチから変えた状態。名前をつけて保存できる。' : v.startsWith('b:') ? PATCHES.find(p => 'b:' + p.id === v).desc : '自作のパッチ。';
+  $('#btnDelPreset').disabled = !v.startsWith('u:');
+}
+function markCustom() { const sel = $('#presetSel'); if (sel.value !== 'custom') { sel.value = 'custom'; showPresetDesc(); } }
+function loadSelected() {
+  const v = $('#presetSel').value;
+  if (v.startsWith('b:')) { const pt = PATCHES.find(p => 'b:' + p.id === v); applyPatch(pt.p); if (pt.id === 'plain') S.pa = 0; }
+  else if (v.startsWith('u:')) applyPatch(userPatches[+v.slice(2)].p);
+  $('#presetSel').value = v; showPresetDesc();
+  if (!playing) togglePlay(true);
+}
+$('#presetSel').addEventListener('change', loadSelected);
+$('#btnLoadPreset').addEventListener('click', loadSelected);
+$('#btnSavePreset').addEventListener('click', () => {
+  const name = $('#presetName').value.trim();
+  if (!name) { toast('保存するパッチの名前を入れてください。'); $('#presetName').focus(); return; }
+  const i = userPatches.findIndex(u => u.name === name), entry = { name, p: snapshot() };
+  if (i >= 0) userPatches[i] = entry; else userPatches.push(entry);
+  try { localStorage.setItem('sv02.patches', JSON.stringify(userPatches)); toast('「' + name + '」を保存しました（このブラウザ内）。'); }
+  catch (e) { toast('このブラウザでは保存できませんでした。開いている間だけ使えます。'); }
+  $('#presetName').value = '';
+  fillPresetSel('u:' + (i >= 0 ? i : userPatches.length - 1));
+});
+$('#btnDelPreset').addEventListener('click', () => {
+  const v = $('#presetSel').value; if (!v.startsWith('u:')) return;
+  const [gone] = userPatches.splice(+v.slice(2), 1);
+  try { localStorage.setItem('sv02.patches', JSON.stringify(userPatches)); } catch (e) {}
+  toast('「' + gone.name + '」を削除しました。'); fillPresetSel('b:plain');
+});
+
+/* ---------------- random ---------------- */
+function randomize() {
+  const r = (a, b) => a + Math.random() * (b - a), rl = (a, b) => a * Math.pow(b / a, Math.random()), pick = a => a[Math.floor(Math.random() * a.length)];
+  const p = {
+    axis: S.axis, map: S.map, f0: S.f0, phase: S.phase, W: pick([4096, 8192, 8192, 16384]), transpose: pick([0, 0, 0, -12, 12, -5, 7]),
+    speed: pick([0, r(0.05, 0.5), r(0.3, 1.2), r(-0.6, -0.1)]), angle: Math.round(r(0, 360)), carry: false,
+    wander: r(0, 0.6), thick: r(0, 2.5), inertia: r(0.2, 0.95), gamma: r(0.8, 2.4),
+    drone: r(0.2, 1.2), grains: r(0, 1.2), grainSrc: Math.random(),
+    gPitch: pick([0, 0, 0, -12, 12, 7, -5]), gSize: rl(0.03, 0.9), gDensity: rl(2, 60), gScatter: Math.random(), gRandPitch: pick([0, 0, r(0, 3), r(0, 12), r(0, 24)]), gQuant: Math.floor(r(0, 4)),
+    envSpeed: rl(0.5, 20), env: [[0, r(0.3, 1)], [r(0.1, 0.3), r(0, 1)], [r(0.35, 0.5), r(0.2, 1)], [r(0.55, 0.7), r(0, 1)], [r(0.75, 0.9), r(0.2, 1)], [1, r(0.3, 1)]],
+    ps1: pick([12, 7, 5, -12, 19, 24]), ps1m: pick([0, r(0, 0.6)]), ps2: pick([7, -5, 12, -12, 3]), ps2m: pick([0, 0, r(0, 0.5)]), ps3: pick([-12, -24, 5, 12]), ps3m: pick([0, 0, r(0, 0.5)]),
+    dlFb: r(0, 0.8), dlTime: rl(0.05, 1.5), dlFilt: rl(600, 12000), dlMix: pick([0, r(0, 0.6)]),
+    fType: pick([0, 0, 1, 2, 3, 4]), fCut: rl(150, 9000), fRes: rl(0.5, 8),
+    rvSize: Math.random(), rvTime: rl(1, 18), rvEarly: Math.random(), rvTail: r(0.3, 1), rvDamp: Math.random(), rvMix: r(0.1, 0.8),
+    spread: r(0.6, 1.8), master: S.master
+  };
+  if (!p.drone && !p.grains) p.drone = 0.8;
+  if (p.gRandPitch === 0) p.gQuant = 0;
+  applyPatch(p); markCustom();
+  if (!playing) togglePlay(true);
+}
+$('#btnRandom').addEventListener('click', randomize);
+
+$('#btnPlay').addEventListener('click', () => togglePlay());
+$('#btnRec').addEventListener('click', toggleRec);
+window.addEventListener('keydown', e => {
+  if (e.code !== 'Space') return;
+  const t = e.target; if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'BUTTON')) return;
+  e.preventDefault(); togglePlay();
+});
+
+/* ---------------- loading ---------------- */
+function showBusy(t) { const b = $('#busy'); b.textContent = t; b.hidden = false; }
+function hideBusy() { $('#busy').hidden = true; }
+let toastT = 0;
+function toast(t) { const el = $('#toast'); el.textContent = t; el.hidden = false; clearTimeout(toastT); toastT = setTimeout(() => { el.hidden = true; }, 3800); }
+async function loadMono(mono, name) {
+  const wasPlaying = playing; playing = false;
+  const ok = await analyze(mono, name);
+  if (!ok) return;
+  S.pa = 0; S.pb = 0; padTrail.length = 0; lineState.prev = null;
+  applyFold(false); idleRead();
+  if (wasPlaying) togglePlay(true);
+}
+async function loadFile(file) {
+  if (!file) return;
+  ensureAudio();
+  showBusy('デコード中…');
+  try {
+    const buf = await file.arrayBuffer();
+    const ab = await new Promise((res, rej) => { const p = ctx.decodeAudioData(buf, res, rej); if (p && p.then) p.then(res, rej); });
+    const n = ab.length, mono = new Float32Array(n), chs = ab.numberOfChannels;
+    for (let c = 0; c < chs; c++) { const d = ab.getChannelData(c); for (let i = 0; i < n; i++) mono[i] += d[i] / chs; }
+    await loadMono(mono, file.name);
+  } catch (err) {
+    hideBusy(); toast('このファイルは読み込めませんでした。WAV / MP3 / AAC / M4A などの音声ファイルを選んでください。');
+  }
+}
+$('#btnFile').addEventListener('click', () => $('#fileIn').click());
+$('#fileIn').addEventListener('change', e => { loadFile(e.target.files[0]); e.target.value = ''; });
+$('#btnDemo').addEventListener('click', async () => { ensureAudio(); F.bpm = 120; F.beats = 4; $('#bpm').value = 120; $('#beats').value = '4'; await loadMono(makeDemo(sr), 'デモ：16小節のループ（120 BPM）'); });
+const app = $('#app');
+window.addEventListener('dragover', e => { e.preventDefault(); app.classList.add('dropping'); });
+window.addEventListener('dragleave', e => { if (e.target === document.documentElement || e.clientX <= 0) app.classList.remove('dropping'); });
+window.addEventListener('drop', e => { e.preventDefault(); app.classList.remove('dropping'); const f = e.dataTransfer.files && e.dataTransfer.files[0]; if (f) loadFile(f); });
+
+/* ---------------- grain sparks in 3D ---------------- */
+const SPK = 400, spkPos = new Float32Array(SPK * 3), spkCol = new Float32Array(SPK * 3);
+const spkGeo = new THREE.BufferGeometry();
+spkGeo.setAttribute('position', new THREE.BufferAttribute(spkPos, 3)); spkGeo.setAttribute('color', new THREE.BufferAttribute(spkCol, 3));
+const spkPts = new THREE.Points(spkGeo, new THREE.PointsMaterial({ size: 0.06, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+scene.add(spkPts);
+const live = [];
+function updateSparks() {
+  const now = performance.now();
+  while (sparks.length) {
+    const s = sparks.shift(); let p;
+    if (s.wave) {
+      const k = Math.max(0, (s.tp - NA / 2) / HOP), v = Math.floor(k / F.U) % F.V, u = k - Math.floor(k / F.U) * F.U;
+      p = [xOf(u / F.U), yOf(s.r), zOf(v / F.V)];
+    } else { const [a, b] = readEnds(); p = [a[0] + (b[0] - a[0]) * s.r, a[1] + (b[1] - a[1]) * s.r, a[2] + (b[2] - a[2]) * s.r]; }
+    live.push({ p, t: s.t, wave: s.wave }); if (live.length > SPK) live.shift();
+  }
+  let n = 0;
+  for (let i = live.length - 1; i >= 0; i--) {
+    const L = live[i], age = (now - L.t) / 1400;
+    if (age > 1) { live.splice(i, 1); continue; }
+    const f = 1 - age;
+    spkPos.set(L.p, n * 3);
+    if (L.wave) spkCol.set([0.55 * f, 0.75 * f, 0.9 * f], n * 3); else spkCol.set([1 * f, 0.85 * f, 0.6 * f], n * 3);
+    n++;
+  }
+  spkGeo.setDrawRange(0, n); spkGeo.attributes.position.needsUpdate = true; spkGeo.attributes.color.needsUpdate = true;
+}
+
+/* ---------------- frame loop ---------------- */
+function frame() {
+  requestAnimationFrame(frame);
+  if (A.K) {
+    updateHighlight();
+    const [p0, p1] = readEnds(), pos = readGeo.attributes.position.array;
+    pos.set(p0, 0); pos.set(p1, 3); readGeo.attributes.position.needsUpdate = true;
+    glowGeo.attributes.position.array.set(p0, 0); glowGeo.attributes.position.array.set(p1, 3); glowGeo.attributes.position.needsUpdate = true;
+    if (playing) {
+      const mid = [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2];
+      if (S.axis === 'F') mid[1] = yOf(0);
+      trailPos.set(mid, trailHead * 3); trailHead = (trailHead + 1) % TR; trailN = Math.min(TR, trailN + 1);
+      trailGeo.setDrawRange(0, trailN); trailGeo.attributes.position.needsUpdate = true;
+    }
+  }
+  updateSparks();
+  renderer.render(scene, camera);
+  drawPad(); drawLineView(); drawEnv(); updateReadout();
+}
+
+/* ---------------- boot ---------------- */
+Object.assign(S, DEFAULTS, { env: DEFAULTS.env.map(p => p.slice()) });
+buildRack(); fillPresetSel('b:plain');
+syncUI();
+(async () => {
+  try { ensureAudio(); } catch (e) { sr = 48000; }
+  resize();
+  await loadMono(makeDemo(sr), 'デモ：16小節のループ（120 BPM）');
+  requestAnimationFrame(frame);
+})();
+})();
+</script>
+
+</body></html>

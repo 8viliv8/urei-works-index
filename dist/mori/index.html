@@ -1,0 +1,679 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>森を、歩く。</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;600&family=Zen+Kaku+Gothic+New:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<style>
+:root{
+  --ink:#1D2A21; --halo:rgba(195,204,193,.55); --bg:#C3CCC1; --paper:#E9ECE4;
+  --mincho:"Shippori Mincho","Hiragino Mincho ProN","Yu Mincho","YuMincho",serif;
+  --gothic:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP","Yu Gothic",sans-serif;
+  box-sizing:border-box;
+  padding-top:env(safe-area-inset-top,0px);
+  padding-bottom:env(safe-area-inset-bottom,0px);
+}
+@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){ --bg:#0C1520; --paper:#10171F; } }
+:root[data-theme="dark"]{ --bg:#0C1520; --paper:#10171F; }
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--gothic);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+body.locked{overflow:hidden}
+#gl{position:fixed;top:0;left:0;width:100%;height:100%;display:block;z-index:0;touch-action:pan-y}
+.veil{position:fixed;inset:0;pointer-events:none;z-index:1;
+  background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.30) 100%)}
+.grain{position:fixed;inset:-50%;pointer-events:none;z-index:1;opacity:.10;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+
+/* ---------- chrome ---------- */
+.mark{position:fixed;z-index:5;top:calc(22px + env(safe-area-inset-top,0px));left:24px;
+  font-family:var(--mincho);font-weight:600;font-size:15px;letter-spacing:.3em;color:var(--ink);
+  writing-mode:vertical-rl;text-shadow:0 0 18px var(--halo);transition:color .4s}
+.sound{position:fixed;z-index:5;top:calc(18px + env(safe-area-inset-top,0px));right:20px;
+  font:500 13px/1 var(--gothic);letter-spacing:.08em;color:var(--ink);background:transparent;
+  border:1px solid currentColor;border-radius:999px;padding:9px 16px;cursor:pointer;opacity:.85}
+.sound:hover{opacity:1}
+.sound[hidden]{display:none}
+button:focus-visible{outline:2px solid var(--ink);outline-offset:3px}
+
+.clock{position:fixed;z-index:5;left:24px;bottom:calc(22px + env(safe-area-inset-bottom,0px));
+  color:var(--ink);text-shadow:0 0 22px var(--halo);display:flex;flex-direction:column;gap:6px}
+.clock time{font-family:var(--mincho);font-size:clamp(38px,5vw,64px);line-height:1;font-feature-settings:"tnum";letter-spacing:.02em}
+.clock span{font-size:13px;letter-spacing:.2em;opacity:.8}
+
+.rail{position:fixed;z-index:5;right:26px;top:50%;height:38vh;transform:translateY(-50%);width:1px;background:currentColor;color:var(--ink);opacity:.45}
+.rail b{position:absolute;left:-3px;width:7px;height:1px;background:currentColor}
+.rail i{position:absolute;left:-4px;width:9px;height:9px;border-radius:50%;background:var(--ink);margin-top:-4.5px;opacity:1}
+
+.hint{position:fixed;z-index:5;left:50%;bottom:calc(28px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);
+  font-size:13px;letter-spacing:.12em;color:var(--ink);text-shadow:0 0 16px var(--halo);transition:opacity .8s;white-space:nowrap}
+.hint.gone{opacity:0}
+
+/* ---------- scenes ---------- */
+main{position:relative;z-index:2;pointer-events:none}
+.scene{height:100vh;height:100svh;display:flex;align-items:center;padding:0 14vw}
+.scene.r{justify-content:flex-end}
+.scene.l{justify-content:flex-start}
+.verse{writing-mode:vertical-rl;color:var(--ink);text-shadow:0 0 28px var(--halo),0 0 6px var(--halo);
+  display:flex;gap:1.6em;max-height:72vh;transition:color .4s}
+.verse h2{font-family:var(--mincho);font-weight:600;font-size:clamp(28px,3.6vw,50px);line-height:1.55;letter-spacing:.14em;margin:0}
+.verse p{font-family:var(--mincho);font-size:clamp(14px,1.15vw,16px);line-height:2.2;letter-spacing:.1em;margin:3.2em 0 0;max-height:24em}
+.verse .again{writing-mode:horizontal-tb;align-self:flex-end;pointer-events:auto;margin-top:auto;
+  font:500 14px/1 var(--gothic);letter-spacing:.12em;color:var(--ink);background:transparent;border:1px solid currentColor;
+  border-radius:999px;padding:12px 20px;cursor:pointer}
+.credit{position:absolute;bottom:calc(28px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);
+  font-size:12px;letter-spacing:.14em;color:var(--ink);opacity:.7;white-space:nowrap}
+
+/* ---------- intro ---------- */
+.intro{position:fixed;inset:0;z-index:10;display:grid;place-items:center;background:rgba(195,204,193,.35);
+  backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);transition:opacity 1.6s ease,visibility 1.6s;color:#1D2A21}
+.intro.out{opacity:0;visibility:hidden}
+.intro-in{display:flex;flex-direction:row-reverse;align-items:flex-end;gap:48px}
+.intro h1{writing-mode:vertical-rl;font-family:var(--mincho);font-weight:600;font-size:clamp(48px,7vw,96px);letter-spacing:.2em;margin:0;line-height:1.2}
+.intro-side{display:flex;flex-direction:column;gap:14px;align-items:flex-start;max-width:17em}
+.intro-side p{font-family:var(--mincho);font-size:15px;line-height:2;margin:0 0 10px;letter-spacing:.06em}
+.intro button{font:500 14px/1 var(--gothic);letter-spacing:.1em;border-radius:999px;padding:14px 22px;cursor:pointer;border:1px solid #1D2A21}
+.intro .go{background:#1D2A21;color:#E9ECE4}
+.intro .quiet{background:transparent;color:#1D2A21}
+.fail{position:fixed;inset:0;display:grid;place-items:center;z-index:20;background:var(--paper);color:var(--ink);font-family:var(--mincho);padding:24px;text-align:center}
+.fail[hidden]{display:none}
+
+@media (max-width:760px){
+  .scene{padding:0 9vw}
+  .scene.l,.scene.r{justify-content:center}
+  .verse{max-height:66vh}
+  .verse h2{font-size:28px}
+  .verse p{font-size:14px;max-height:20em}
+  .rail{right:14px;height:30vh}
+  .mark{left:16px;font-size:13px}
+  .clock{left:16px}
+  .intro-in{flex-direction:column;align-items:center;gap:28px}
+  .intro-side{align-items:center;text-align:center}
+  .hint{font-size:12px}
+}
+@media (prefers-reduced-motion: reduce){ .intro,.hint{transition-duration:.01s} }
+</style>
+</head>
+<body class="locked">
+<canvas id="gl" aria-hidden="true"></canvas>
+<div class="veil"></div>
+<div class="grain"></div>
+
+<div class="mark">森を、歩く。</div>
+<button class="sound" id="sound" hidden>音を止める</button>
+<div class="clock" aria-live="off"><span id="clockName">朝霧</span><time id="clockTime">05:40</time></div>
+<div class="rail" aria-hidden="true"><b style="top:0"></b><b style="top:25%"></b><b style="top:50%"></b><b style="top:75%"></b><b style="top:100%"></b><i id="dot"></i></div>
+<div class="hint" id="hint">画面を押すと、風が吹きます</div>
+
+<main>
+  <section class="scene r"><div class="verse">
+    <h2>霧のなかで、<br>森はまだ眠っている。</h2>
+    <p>夜露が葉先に集まり、足音は湿った土に吸いこまれていく。下へ進むと、森の時間が流れはじめます。</p>
+  </div></section>
+  <section class="scene l"><div class="verse">
+    <h2>木漏れ日は、<br>葉の数だけ形を変える。</h2>
+    <p>枝が揺れるたび、地面の光もいっせいに揺れる。画面を押して、風を送ってみてください。</p>
+  </div></section>
+  <section class="scene r"><div class="verse">
+    <h2>夕方の森では、<br>影のほうが長くなる。</h2>
+    <p>西日が幹の片側だけを染めて、鳥たちは巣へ戻りはじめる。</p>
+  </div></section>
+  <section class="scene l"><div class="verse">
+    <h2>夜になると、<br>光は地面から立ちのぼる。</h2>
+    <p>蛍は、ポインタのそばに寄ってきます。ゆっくり動かすと、ついてくる。</p>
+  </div></section>
+  <section class="scene r"><div class="verse">
+    <h2>また、朝に。</h2>
+    <p>空の端が白みはじめたら、森はもう一度、同じ一日を始める。</p>
+    <button class="again" id="again">最初から歩く</button>
+  </div>
+  <div class="credit">Design and code by Vil, built with three.js</div>
+  </section>
+</main>
+
+<div class="intro" id="intro">
+  <div class="intro-in">
+    <h1>森を、歩く。</h1>
+    <div class="intro-side">
+      <p>スクロールすると時間が進む、一日ぶんの森。夜明けから次の夜明けまでを歩きます。</p>
+      <button class="go" id="enterSound">音を聴きながら入る</button>
+      <button class="quiet" id="enterQuiet">音なしで入る</button>
+    </div>
+  </div>
+</div>
+<div class="fail" id="fail" hidden><p>この端末ではWebGLが使えないため、森を表示できません。<br>別のブラウザか端末で開いてください。</p></div>
+
+<script>
+(function(){
+'use strict';
+const $ = s => document.querySelector(s);
+if (!window.THREE) { $('#fail').hidden = false; return; }
+
+const isMobile = matchMedia('(max-width: 760px), (pointer: coarse)').matches;
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+if ('scrollRestoration' in history) history.scrollRestoration = 'manual';
+window.scrollTo(0,0);
+
+/* ---------- helpers ---------- */
+let seed = 20260927;
+const rnd = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+const R = (a,b) => a + (b-a)*rnd();
+const lin = h => new THREE.Color(h).convertSRGBToLinear();
+const clamp = (v,a,b) => Math.min(b, Math.max(a, v));
+const sstep = (a,b,x) => { const t = clamp((x-a)/(b-a),0,1); return t*t*(3-2*t); };
+
+function H(x,z){
+  return Math.sin(x*0.045)*2.2 + Math.cos(z*0.037)*2.4 + Math.sin((x+z)*0.11)*0.8
+       + Math.sin(x*0.21 - z*0.17)*0.35 + Math.cos(x*0.07 + z*0.05)*1.2;
+}
+
+/* ---------- path ---------- */
+const pts = [];
+for (let i=0;i<14;i++){ const z = 24 - i*21; const x = Math.sin(i*0.85)*13 + Math.cos(i*0.37)*7; pts.push(new THREE.Vector3(x,0,z)); }
+const curve = new THREE.CatmullRomCurve3(pts, false, 'catmullrom', 0.5);
+const samples = curve.getSpacedPoints(180);
+function dPath(x,z){ let m = 1e9; for (let i=0;i<samples.length;i++){ const s=samples[i]; const dx=s.x-x, dz=s.z-z; const d=dx*dx+dz*dz; if(d<m) m=d; } return Math.sqrt(m); }
+
+/* ---------- renderer ---------- */
+const canvas = $('#gl');
+let renderer;
+try {
+  renderer = new THREE.WebGLRenderer({ canvas, antialias: !isMobile, powerPreference:'high-performance' });
+} catch(e) { $('#fail').hidden = false; return; }
+renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 1.75));
+renderer.setSize(innerWidth, innerHeight);
+renderer.outputEncoding = THREE.sRGBEncoding;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.shadowMap.enabled = !isMobile;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0xffffff, 0.04);
+const camera = new THREE.PerspectiveCamera(isMobile ? 62 : 55, innerWidth/innerHeight, 0.1, 700);
+
+const U = { uTime:{value:0}, uWind:{value:0} };
+function sway(mat, strength, base){
+  mat.onBeforeCompile = s => {
+    s.uniforms.uTime = U.uTime; s.uniforms.uWind = U.uWind;
+    s.vertexShader = 'uniform float uTime;\nuniform float uWind;\n' + s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>
+      vec3 ip = vec3(0.0);
+      #ifdef USE_INSTANCING
+        ip = instanceMatrix[3].xyz;
+      #endif
+      float ph = ip.x*0.13 + ip.z*0.09;
+      float k = max(position.y - ${base.toFixed(2)}, 0.0) * ${strength.toFixed(3)} * (${reduce ? '0.25' : '1.0'} + uWind*4.0);
+      transformed.x += (sin(uTime*1.3+ph) + 0.35*sin(uTime*3.7+ph*2.1)) * k + uWind*k*0.9;
+      transformed.z += cos(uTime*1.05+ph*1.4) * k * 0.6;`);
+  };
+}
+function jitter(g, amt){
+  const p = g.attributes.position;
+  const fr = v => v - Math.floor(v);
+  for (let i=0;i<p.count;i++){
+    const x=p.getX(i), y=p.getY(i), z=p.getZ(i);
+    const a = fr(Math.sin(x*12.99+y*78.23+z*37.72)*43758.55);
+    const b = fr(Math.sin(x*39.35+y*11.13+z*83.15)*24634.63);
+    const c = fr(Math.sin(x*73.16+y*52.24+z*9.78)*56445.23);
+    p.setXYZ(i, x+(a-.5)*amt, y+(b-.5)*amt*0.6, z+(c-.5)*amt);
+  }
+  return g;
+}
+function merge(list){
+  const ps=[], ns=[];
+  list.forEach(g => { const n = g.index ? g.toNonIndexed() : g; n.computeVertexNormals(); ps.push(n.attributes.position.array); ns.push(n.attributes.normal.array); });
+  const len = ps.reduce((a,b)=>a+b.length,0);
+  const P = new Float32Array(len), N = new Float32Array(len); let o=0;
+  ps.forEach((a,i)=>{ P.set(a,o); N.set(ns[i],o); o+=a.length; });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(P,3));
+  g.setAttribute('normal', new THREE.BufferAttribute(N,3));
+  return g;
+}
+
+/* ---------- ground ---------- */
+{
+  const seg = isMobile ? 90 : 130;
+  const g = new THREE.PlaneGeometry(320, 360, seg, seg);
+  g.rotateX(-Math.PI/2); g.translate(0,0,-112);
+  const p = g.attributes.position; const cols = new Float32Array(p.count*3);
+  const moss = lin('#3C5132'), dark = lin('#26361F'), dirt = lin('#7A6650'), litter = lin('#4A4230');
+  const c = new THREE.Color();
+  for (let i=0;i<p.count;i++){
+    const x=p.getX(i), z=p.getZ(i);
+    p.setY(i, H(x,z));
+    const n = Math.sin(x*0.31)*Math.cos(z*0.27) + Math.sin(x*0.07+z*0.11)*0.5;
+    c.copy(moss).lerp(dark, 0.5+0.35*n);
+    c.lerp(litter, 0.25 + 0.2*Math.sin(x*0.9+z*1.3));
+    const d = dPath(x,z);
+    c.lerp(dirt, sstep(3.4, 1.0, d));
+    cols[i*3]=c.r; cols[i*3+1]=c.g; cols[i*3+2]=c.b;
+  }
+  g.setAttribute('color', new THREE.BufferAttribute(cols,3));
+  g.computeVertexNormals();
+  const m = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ vertexColors:true, flatShading:true, roughness:1, metalness:0 }));
+  m.receiveShadow = true; scene.add(m);
+}
+
+/* ---------- trees ---------- */
+const trees = [];
+{
+  const target = isMobile ? 650 : 1050; let tries = 0;
+  while (trees.length < target && tries < 25000){
+    tries++;
+    const x = R(-115,115), z = R(-275,52);
+    const d = dPath(x,z);
+    if (d < 4.2) continue;
+    if (d > 38 && rnd() < 0.45) continue;
+    trees.push({ x, z, pine: rnd() < 0.68 });
+  }
+}
+const pineGeo = merge([
+  jitter(new THREE.ConeGeometry(1.9,3.4,8,1).translate(0,3.3,0), 0.35),
+  jitter(new THREE.ConeGeometry(1.5,3.0,8,1).translate(0,4.9,0), 0.3),
+  jitter(new THREE.ConeGeometry(1.0,2.6,7,1).translate(0,6.4,0), 0.25),
+]);
+const broadGeo = merge([
+  jitter(new THREE.IcosahedronGeometry(1.8,1).scale(1,1.05,1).translate(0,5.4,0), 0.5),
+  jitter(new THREE.IcosahedronGeometry(1.3,1).translate(0.9,6.5,0.4), 0.45),
+  jitter(new THREE.IcosahedronGeometry(1.2,0).translate(-0.8,4.8,-0.5), 0.4),
+]);
+const trunkGeo = new THREE.CylinderGeometry(0.16,0.3,6,6).translate(0,3,0);
+
+const pineMat = new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.95, flatShading:true });
+const broadMat = new THREE.MeshStandardMaterial({ color:0xffffff, roughness:.9, flatShading:true });
+const trunkMat = new THREE.MeshStandardMaterial({ color:lin('#3A2E27'), roughness:1, flatShading:true });
+sway(pineMat, 0.022, 1.5); sway(broadMat, 0.03, 3.0);
+
+const nP = trees.filter(t=>t.pine).length, nB = trees.length - nP;
+const pines = new THREE.InstancedMesh(pineGeo, pineMat, nP);
+const broads = new THREE.InstancedMesh(broadGeo, broadMat, nB);
+const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, trees.length);
+{
+  const dm = new THREE.Object3D(); let ip=0, ib=0;
+  const pc = ['#2B4633','#355438','#243C2C','#3D5A3A','#2F4F3E'].map(lin);
+  const bc = ['#4F6B3A','#5E7A40','#6B7F3E','#44603A','#7A8A45'].map(lin);
+  const c = new THREE.Color();
+  trees.forEach((t,i) => {
+    const s = R(0.8,1.75), sy = s*R(0.9,1.35);
+    dm.position.set(t.x, H(t.x,t.z)-0.15, t.z); dm.rotation.set(0, R(0,6.28), 0); dm.scale.set(s, sy, s); dm.updateMatrix();
+    trunks.setMatrixAt(i, dm.matrix);
+    if (t.pine){ pines.setMatrixAt(ip, dm.matrix); c.copy(pc[(rnd()*pc.length)|0]).lerp(pc[(rnd()*pc.length)|0], rnd()); pines.setColorAt(ip++, c); }
+    else { broads.setMatrixAt(ib, dm.matrix); c.copy(bc[(rnd()*bc.length)|0]).lerp(bc[(rnd()*bc.length)|0], rnd()); broads.setColorAt(ib++, c); }
+  });
+  [pines, broads, trunks].forEach(m => { m.castShadow = true; m.receiveShadow = true; scene.add(m); });
+}
+
+/* ---------- grass, bushes, rocks ---------- */
+function alongPath(minL, maxL, pow){
+  const t = rnd(); const p = curve.getPointAt(t); const tg = curve.getTangentAt(t);
+  const side = rnd() < .5 ? -1 : 1; const l = minL + Math.pow(rnd(), pow) * (maxL - minL);
+  const x = p.x - tg.z*l*side + R(-1.5,1.5), z = p.z + tg.x*l*side + R(-1.5,1.5);
+  return { x, z, t };
+}
+{
+  const gg = new THREE.BufferGeometry();
+  gg.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-0.05,0,0, 0.05,0,0, 0,0.6,0,  0,0,-0.05, 0,0,0.05, 0,0.6,0]),3));
+  gg.setAttribute('normal', new THREE.BufferAttribute(new Float32Array([0,1,0,0,1,0,0,1,0,0,1,0,0,1,0,0,1,0]),3));
+  const gm = new THREE.MeshLambertMaterial({ color:0xffffff, side:THREE.DoubleSide });
+  sway(gm, 0.28, 0.0);
+  const n = isMobile ? 5500 : 14000;
+  const grass = new THREE.InstancedMesh(gg, gm, n);
+  const dm = new THREE.Object3D(); const a = lin('#4E6630'), b = lin('#8A9448'), c = new THREE.Color();
+  for (let i=0;i<n;i++){
+    const q = alongPath(1.4, 16, 1.5);
+    dm.position.set(q.x, H(q.x,q.z)-0.02, q.z);
+    dm.rotation.set(R(-.25,.25), R(0,6.28), R(-.25,.25));
+    const s = R(0.6,1.7); dm.scale.set(s, s*R(0.7,1.8), s); dm.updateMatrix();
+    grass.setMatrixAt(i, dm.matrix); c.copy(a).lerp(b, rnd()); grass.setColorAt(i, c);
+  }
+  scene.add(grass);
+
+  const bg = jitter(new THREE.IcosahedronGeometry(0.8,0).scale(1,0.7,1), 0.35);
+  const bn = isMobile ? 260 : 520;
+  const bush = new THREE.InstancedMesh(bg, new THREE.MeshStandardMaterial({ color:0xffffff, flatShading:true, roughness:1 }), bn);
+  const b1 = lin('#2F4A2C'), b2 = lin('#4D6636');
+  for (let i=0;i<bn;i++){
+    const q = alongPath(2.6, 20, 1.3);
+    dm.position.set(q.x, H(q.x,q.z)+0.1, q.z); dm.rotation.set(0,R(0,6.28),0);
+    const s = R(0.6,1.8); dm.scale.set(s,s*R(.7,1.1),s); dm.updateMatrix();
+    bush.setMatrixAt(i, dm.matrix); c.copy(b1).lerp(b2, rnd()); bush.setColorAt(i, c);
+  }
+  bush.castShadow = !isMobile; bush.receiveShadow = true; scene.add(bush);
+
+  const rn = 160;
+  const rock = new THREE.InstancedMesh(new THREE.IcosahedronGeometry(1,0), new THREE.MeshStandardMaterial({ color:0xffffff, flatShading:true, roughness:.95 }), rn);
+  const r1 = lin('#6C7068'), r2 = lin('#4F5E44');
+  for (let i=0;i<rn;i++){
+    const q = alongPath(2.2, 24, 1.2);
+    dm.position.set(q.x, H(q.x,q.z)+0.05, q.z); dm.rotation.set(R(0,3),R(0,6.28),R(0,3));
+    const s = R(0.3,1.3); dm.scale.set(s*R(1,1.6), s*R(.5,.9), s*R(1,1.4)); dm.updateMatrix();
+    rock.setMatrixAt(i, dm.matrix); c.copy(r1).lerp(r2, rnd()*0.8); rock.setColorAt(i, c);
+  }
+  rock.castShadow = !isMobile; rock.receiveShadow = true; scene.add(rock);
+}
+
+/* ---------- sky ---------- */
+const skyU = { uTop:{value:new THREE.Color()}, uHor:{value:new THREE.Color()}, uFog:{value:new THREE.Color()},
+  uSunDir:{value:new THREE.Vector3(0,1,0)}, uSunCol:{value:new THREE.Color()}, uDisc:{value:1}, uStars:{value:0}, uTime:U.uTime };
+const sky = new THREE.Mesh(new THREE.SphereGeometry(450, 48, 24), new THREE.ShaderMaterial({
+  uniforms: skyU, side: THREE.BackSide, depthWrite: false,
+  vertexShader: `varying vec3 vDir; void main(){ vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }`,
+  fragmentShader: `
+    uniform vec3 uTop, uHor, uFog, uSunCol, uSunDir; uniform float uDisc, uStars, uTime; varying vec3 vDir;
+    float hash(vec3 p){ return fract(sin(dot(p, vec3(12.9898,78.233,37.719))) * 43758.5453); }
+    void main(){
+      vec3 d = normalize(vDir); float h = d.y;
+      vec3 col = mix(uHor, uTop, pow(clamp(h,0.0,1.0), 0.55));
+      float s = max(dot(d, normalize(uSunDir)), 0.0);
+      col += uSunCol * (pow(s,6.0)*0.22 + pow(s,64.0)*0.35) * uDisc;
+      col += uSunCol * smoothstep(0.9992, 0.9996, s) * 2.2 * uDisc;
+      vec3 q = floor(d * 260.0); float n = hash(q);
+      float st = step(0.9975, n) * smoothstep(0.03, 0.3, h) * (0.55 + 0.45*sin(uTime*1.7 + n*300.0));
+      col += vec3(st) * uStars;
+      col = mix(uFog, col, smoothstep(-0.02, 0.22, h));
+      gl_FragColor = vec4(col, 1.0);
+      #include <tonemapping_fragment>
+      #include <encodings_fragment>
+    }`
+}));
+sky.renderOrder = -1; sky.frustumCulled = false; scene.add(sky);
+
+/* ---------- lights ---------- */
+const hemi = new THREE.HemisphereLight(0xffffff, 0x333333, 1); scene.add(hemi);
+const sun = new THREE.DirectionalLight(0xffffff, 1);
+sun.castShadow = !isMobile;
+if (sun.castShadow){
+  sun.shadow.mapSize.set(2048,2048);
+  Object.assign(sun.shadow.camera, { left:-42, right:42, top:42, bottom:-42, near:1, far:220 });
+  sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.03;
+}
+scene.add(sun); scene.add(sun.target);
+const lantern = new THREE.PointLight(lin('#FFD58A'), 0, 16, 2); scene.add(lantern);
+
+/* ---------- light shafts ---------- */
+const shafts = [];
+const shaftMat = (() => {
+  const cv = document.createElement('canvas'); cv.width = 64; cv.height = 256; const g = cv.getContext('2d');
+  const lg = g.createLinearGradient(0,0,0,256);
+  lg.addColorStop(0,'rgba(255,255,255,0)'); lg.addColorStop(0.22,'rgba(255,255,255,.9)'); lg.addColorStop(1,'rgba(255,255,255,0)');
+  g.fillStyle = lg; g.fillRect(0,0,64,256);
+  g.globalCompositeOperation = 'destination-in';
+  const hg = g.createLinearGradient(0,0,64,0);
+  hg.addColorStop(0,'rgba(0,0,0,0)'); hg.addColorStop(.5,'rgba(0,0,0,1)'); hg.addColorStop(1,'rgba(0,0,0,0)');
+  g.fillStyle = hg; g.fillRect(0,0,64,256);
+  return new THREE.MeshBasicMaterial({ map:new THREE.CanvasTexture(cv), transparent:true, depthWrite:false, blending:THREE.AdditiveBlending, side:THREE.DoubleSide, opacity:0 });
+})();
+{
+  const pg = new THREE.PlaneGeometry(3, 32).translate(0,-16,0);
+  const n = 30;
+  for (let i=0;i<n;i++){
+    const t = clamp(i/n + R(-0.01,0.01), 0, 1); const p = curve.getPointAt(t);
+    const grp = new THREE.Group(); const x = p.x + R(-7,7), z = p.z + R(-7,7);
+    grp.position.set(x, H(x,z) + 24, z);
+    const m = new THREE.Mesh(pg, shaftMat); m.scale.x = R(0.5,2.2); m.userData.tilt = R(-0.08,0.08);
+    grp.add(m); scene.add(grp); shafts.push(grp);
+  }
+}
+
+/* ---------- motes (fireflies + dust) ---------- */
+const mouseWorld = new THREE.Vector3();
+function motes(n, lateral, yMin, yMax, color, size, blink, pull, spd){
+  const pos = new Float32Array(n*3), sd = new Float32Array(n*3);
+  for (let i=0;i<n;i++){
+    const q = alongPath(0, lateral, 1.0);
+    pos[i*3] = q.x; pos[i*3+1] = H(q.x,q.z) + R(yMin,yMax); pos[i*3+2] = q.z;
+    sd[i*3] = R(0,6.28); sd[i*3+1] = R(0.2,0.7)*spd; sd[i*3+2] = R(0.3,1.6);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos,3));
+  g.setAttribute('aSeed', new THREE.BufferAttribute(sd,3));
+  const u = { uTime:U.uTime, uWind:U.uWind, uSize:{value:size}, uPix:{value:renderer.getPixelRatio()}, uBlink:{value:blink},
+    uPull:{value:pull}, uMouse:{value:mouseWorld}, uColor:{value:lin(color)}, uOpacity:{value:0} };
+  const m = new THREE.Points(g, new THREE.ShaderMaterial({
+    uniforms:u, transparent:true, depthWrite:false, blending:THREE.AdditiveBlending,
+    vertexShader:`
+      uniform float uTime, uWind, uSize, uPix, uBlink, uPull; uniform vec3 uMouse; attribute vec3 aSeed; varying float vA;
+      void main(){
+        vec3 p = position; float t = uTime*aSeed.y;
+        p.x += sin(t + aSeed.x)*aSeed.z + uWind*2.5*sin(aSeed.x*3.0);
+        p.y += sin(t*0.73 + aSeed.x*2.3)*aSeed.z*0.5;
+        p.z += cos(t*0.61 + aSeed.x*1.7)*aSeed.z;
+        vec3 d = uMouse - p; float f = exp(-dot(d,d)/30.0)*uPull; p += d*f*0.75;
+        float b = pow(0.5 + 0.5*sin(uTime*(0.8 + aSeed.y*1.5) + aSeed.x*6.283), 4.0);
+        b = mix(1.0, b, uBlink); vA = mix(0.06, 1.0, b);
+        vec4 mv = modelViewMatrix * vec4(p,1.0);
+        gl_PointSize = uSize * uPix * (0.6 + 0.8*b) * (10.0 / -mv.z);
+        gl_Position = projectionMatrix * mv;
+      }`,
+    fragmentShader:`
+      uniform vec3 uColor; uniform float uOpacity; varying float vA;
+      void main(){
+        float d = length(gl_PointCoord - 0.5); float a = smoothstep(0.5, 0.0, d); a *= a;
+        gl_FragColor = vec4(uColor*(1.0 + a), a*vA*uOpacity);
+        #include <encodings_fragment>
+      }`
+  }));
+  m.frustumCulled = false; scene.add(m); return m;
+}
+const fireflies = motes(isMobile ? 500 : 950, 11, 0.3, 3.6, '#D8F07A', 7, 1, 1, 1);
+const dust = motes(isMobile ? 700 : 1400, 13, 0.6, 12, '#FFF1D0', 2.2, 0.25, 0.35, 0.6);
+
+/* ---------- time of day ---------- */
+const KF = [
+  {t:0,    name:'朝霧',   min:340,  top:'#93A6AE', hor:'#D9DED3', fog:'#C3CCC1', den:0.045, sun:'#F6E6CB', sunI:1.3, hs:'#DCE5DF', hg:'#46553F', hi:0.95, dir:[0.85,0.14,-0.4],  shafts:0.45, fire:0,    dust:0.45, stars:0,    disc:0.7,  birds:1,    bugs:0.1, exp:1.05, ink:'#1D2A21'},
+  {t:0.25, name:'木漏れ日', min:680,  top:'#5A93BD', hor:'#CFE3D7', fog:'#AFC7B5', den:0.017, sun:'#FFF0CF', sunI:2.8, hs:'#CFE4EC', hg:'#3A4E31', hi:1.0,  dir:[0.3,0.92,-0.3],   shafts:1,    fire:0,    dust:1,    stars:0,    disc:1,    birds:0.6,  bugs:0,   exp:1.0,  ink:'#13211A'},
+  {t:0.5,  name:'夕暮れ', min:1070, top:'#35406A', hor:'#EDA56A', fog:'#B7825F', den:0.026, sun:'#FFA35C', sunI:2.3, hs:'#E3A98A', hg:'#3A2D27', hi:0.7,  dir:[-0.9,0.12,-0.45], shafts:0.85, fire:0.15, dust:0.7,  stars:0.08, disc:1,    birds:0.5,  bugs:0.3, exp:1.05, ink:'#FFF5E8'},
+  {t:0.75, name:'夜',     min:1330, top:'#050912', hor:'#142130', fog:'#0C1520', den:0.036, sun:'#8FA6D8', sunI:0.5, hs:'#2B3C5A', hg:'#06090B', hi:0.42, dir:[-0.35,0.55,-0.8], shafts:0,    fire:1,    dust:0,    stars:1,    disc:0.45, birds:0,    bugs:1,   exp:1.3,  ink:'#E3ECE2'},
+  {t:1,    name:'夜明け前', min:1730, top:'#1B2240', hor:'#7B7189', fog:'#4D5366', den:0.05,  sun:'#EACAC0', sunI:0.6, hs:'#6D7290', hg:'#1A1C22', hi:0.55, dir:[0.9,0.04,-0.35],  shafts:0,    fire:0.3,  dust:0,    stars:0.45, disc:0.35, birds:0.25, bugs:0.4, exp:1.15, ink:'#F0EAF0'},
+];
+const colorKeys = ['top','hor','fog','sun','hs','hg'];
+const numKeys = ['min','den','sunI','hi','shafts','fire','dust','stars','disc','birds','bugs','exp'];
+KF.forEach(k => { colorKeys.forEach(c => k['_'+c] = lin(k[c])); k._ink = new THREE.Color(k.ink); k._fogRaw = new THREE.Color(k.fog); k._dir = new THREE.Vector3(...k.dir).normalize(); });
+const S = { dir:new THREE.Vector3(), ink:new THREE.Color(), fogRaw:new THREE.Color() };
+colorKeys.forEach(c => S[c] = new THREE.Color());
+function sample(p){
+  let i = 0; while (i < KF.length-2 && p > KF[i+1].t) i++;
+  const a = KF[i], b = KF[i+1];
+  let u = clamp((p - a.t)/(b.t - a.t), 0, 1); u = u*u*(3-2*u);
+  colorKeys.forEach(c => S[c].copy(a['_'+c]).lerp(b['_'+c], u));
+  numKeys.forEach(k => S[k] = a[k] + (b[k]-a[k])*u);
+  S.dir.copy(a._dir).lerp(b._dir, u).normalize();
+  S.ink.copy(a._ink).lerp(b._ink, u);
+  S.fogRaw.copy(a._fogRaw).lerp(b._fogRaw, u);
+  S.name = u < 0.5 ? a.name : b.name;
+}
+
+/* ---------- audio ---------- */
+const A = { ctx:null, on:false };
+function audioInit(){
+  const Ctx = window.AudioContext || window.webkitAudioContext; if (!Ctx) return false;
+  const ctx = new Ctx(); A.ctx = ctx;
+  A.master = ctx.createGain(); A.master.gain.value = 0; A.master.connect(ctx.destination);
+  const len = ctx.sampleRate*2, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+  for (let i=0;i<len;i++) d[i] = Math.random()*2-1;
+  const src = ctx.createBufferSource(); src.buffer = buf; src.loop = true;
+  A.lp = ctx.createBiquadFilter(); A.lp.type = 'lowpass'; A.lp.frequency.value = 380; A.lp.Q.value = 0.6;
+  A.wg = ctx.createGain(); A.wg.gain.value = 0.08;
+  src.connect(A.lp); A.lp.connect(A.wg); A.wg.connect(A.master); src.start();
+  setInterval(() => {
+    if (!A.on || document.hidden) return;
+    if (Math.random() < 0.16*S.birds) bird();
+    if (Math.random() < 0.4*S.bugs) cricket();
+  }, 260);
+  return true;
+}
+function voice(pan){
+  const g = A.ctx.createGain(); g.gain.value = 0;
+  if (A.ctx.createStereoPanner){ const p = A.ctx.createStereoPanner(); p.pan.value = pan; g.connect(p); p.connect(A.master); }
+  else g.connect(A.master);
+  return g;
+}
+function bird(){
+  const ctx = A.ctx, now = ctx.currentTime, n = 2 + (Math.random()*4|0), base = 2300 + Math.random()*1900, pan = Math.random()*1.6-0.8;
+  for (let k=0;k<n;k++){
+    const t0 = now + k*(0.09 + Math.random()*0.05), o = ctx.createOscillator(), g = voice(pan);
+    o.type = 'sine'; o.frequency.setValueAtTime(base*(0.9+Math.random()*0.2), t0);
+    o.frequency.exponentialRampToValueAtTime(base*1.4, t0 + 0.06);
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.045, t0+0.012); g.gain.exponentialRampToValueAtTime(0.0005, t0+0.08);
+    o.connect(g); o.start(t0); o.stop(t0 + 0.1);
+  }
+}
+function cricket(){
+  const ctx = A.ctx, now = ctx.currentTime, f = 4200 + Math.random()*400, pan = Math.random()*1.8-0.9;
+  for (let k=0;k<3;k++){
+    const t0 = now + k*0.045, o = ctx.createOscillator(), g = voice(pan);
+    o.frequency.value = f;
+    g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(0.012, t0+0.005); g.gain.linearRampToValueAtTime(0, t0+0.028);
+    o.connect(g); o.start(t0); o.stop(t0+0.035);
+  }
+}
+function setSound(on){
+  if (!A.ctx) return; A.on = on;
+  if (on && A.ctx.state === 'suspended') A.ctx.resume();
+  A.master.gain.setTargetAtTime(on ? 0.9 : 0, A.ctx.currentTime, 0.4);
+  $('#sound').textContent = on ? '音を止める' : '音を出す';
+}
+
+/* ---------- input ---------- */
+const ndc = new THREE.Vector2(0,0), look = { x:0, y:0 };
+let wind = 0, clicked = false;
+addEventListener('pointermove', e => { ndc.x = e.clientX/innerWidth*2-1; ndc.y = -(e.clientY/innerHeight*2-1); }, { passive:true });
+addEventListener('pointerdown', e => { ndc.x = e.clientX/innerWidth*2-1; ndc.y = -(e.clientY/innerHeight*2-1); }, { passive:true });
+addEventListener('click', e => {
+  if (!entered || e.target.closest('button')) return;
+  wind = Math.min(1, wind + 0.85);
+  if (!clicked){ clicked = true; $('#hint').classList.add('gone'); }
+});
+$('#again').addEventListener('click', () => window.scrollTo({ top:0, behavior: reduce ? 'auto' : 'smooth' }));
+$('#sound').addEventListener('click', () => { if (!A.ctx) { audioInit(); } setSound(!A.on); });
+
+let entered = false, introT = 0;
+function enter(withSound){
+  entered = true;
+  $('#intro').classList.add('out');
+  document.body.classList.remove('locked');
+  $('#sound').hidden = false;
+  if (withSound){ if (audioInit()) setSound(true); } else { $('#sound').textContent = '音を出す'; }
+  setTimeout(() => { if (!clicked) $('#hint').classList.add('gone'); }, 14000);
+}
+$('#enterSound').addEventListener('click', () => enter(true));
+$('#enterQuiet').addEventListener('click', () => enter(false));
+
+addEventListener('resize', () => {
+  camera.aspect = innerWidth/innerHeight; camera.updateProjectionMatrix();
+  renderer.setSize(innerWidth, innerHeight);
+});
+
+/* ---------- loop ---------- */
+const clock = new THREE.Clock();
+const verses = [...document.querySelectorAll('.verse')];
+const root = document.documentElement;
+const clockTime = $('#clockTime'), clockName = $('#clockName'), dot = $('#dot');
+const ray = new THREE.Raycaster();
+const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), fwd = new THREE.Vector3();
+let prog = 0, camY = null, lastInk = '', lastMin = -1, audioTick = 0;
+
+function frame(){
+  const dt = Math.min(clock.getDelta(), 0.05), time = clock.elapsedTime;
+  U.uTime.value = time;
+
+  const max = Math.max(1, document.documentElement.scrollHeight - innerHeight);
+  const target = clamp(window.scrollY / max, 0, 1);
+  prog += (target - prog) * (1 - Math.pow(0.001, dt));
+
+  // intro fog lift: the one orchestrated moment
+  if (entered) introT = Math.min(1, introT + dt / (reduce ? 0.3 : 3.5));
+  const lift = 1 - (1 - Math.pow(1 - introT, 3));
+
+  sample(prog);
+
+  // camera along the path
+  const t = clamp(prog*0.965, 0, 0.965);
+  const p = curve.getPointAt(t), q = curve.getPointAt(Math.min(t + 0.018, 1));
+  const gy = H(p.x, p.z) + 2.0 + (reduce ? 0 : Math.sin(time*0.8)*0.03);
+  camY = camY === null ? gy : camY + (gy - camY) * (1 - Math.pow(0.02, dt));
+  camera.position.set(p.x, camY, p.z);
+  camera.lookAt(q.x, H(q.x,q.z) + 1.9 + lift*1.5, q.z);
+  if (!reduce){
+    look.x += (ndc.x - look.x) * (1 - Math.pow(0.05, dt));
+    look.y += (ndc.y - look.y) * (1 - Math.pow(0.05, dt));
+    camera.rotateY(-look.x * 0.22); camera.rotateX(look.y * 0.1);
+  }
+  camera.updateMatrixWorld();
+
+  // pointer in world
+  ray.setFromCamera(ndc, camera);
+  mouseWorld.copy(ray.ray.origin).addScaledVector(ray.ray.direction, 8);
+
+  // atmosphere
+  scene.fog.color.copy(S.fog);
+  scene.fog.density = S.den + lift * 0.11;
+  skyU.uTop.value.copy(S.top); skyU.uHor.value.copy(S.hor); skyU.uFog.value.copy(S.fog);
+  skyU.uSunDir.value.copy(S.dir); skyU.uSunCol.value.copy(S.sun); skyU.uDisc.value = S.disc; skyU.uStars.value = S.stars;
+  sky.position.copy(camera.position);
+  renderer.toneMappingExposure = S.exp;
+
+  hemi.color.copy(S.hs); hemi.groundColor.copy(S.hg); hemi.intensity = S.hi;
+  sun.color.copy(S.sun); sun.intensity = S.sunI;
+  camera.getWorldDirection(fwd);
+  sun.position.copy(camera.position).addScaledVector(S.dir, 90);
+  sun.target.position.copy(camera.position).addScaledVector(fwd, 16);
+
+  lantern.position.copy(mouseWorld); lantern.intensity = S.fire * 1.4;
+
+  // shafts face camera, tilt with the sun
+  shaftMat.opacity = S.shafts * 0.16 * (1 - lift);
+  shaftMat.color.copy(S.sun);
+  const tilt = clamp(-S.dir.x * 0.55, -0.5, 0.5);
+  for (const g of shafts){
+    g.visible = shaftMat.opacity > 0.002;
+    if (!g.visible) continue;
+    g.rotation.y = Math.atan2(camera.position.x - g.position.x, camera.position.z - g.position.z);
+    g.children[0].rotation.z = tilt + g.children[0].userData.tilt;
+  }
+
+  fireflies.material.uniforms.uOpacity.value = S.fire; fireflies.visible = S.fire > 0.01;
+  dust.material.uniforms.uOpacity.value = S.dust * 0.7; dust.visible = S.dust > 0.01;
+
+  wind = Math.max(0, wind - dt*0.32);
+  U.uWind.value = wind;
+
+  // audio follows wind & time
+  if (A.on && (audioTick += dt) > 0.1){
+    audioTick = 0; const n = A.ctx.currentTime;
+    A.lp.frequency.setTargetAtTime(300 + wind*1500 + Math.sin(time*0.23)*90, n, 0.25);
+    A.wg.gain.setTargetAtTime((0.06 + wind*0.22) * (1 - S.bugs*0.4), n, 0.25);
+  }
+
+  // UI
+  const ink = '#' + S.ink.getHexString();
+  if (ink !== lastInk){
+    lastInk = ink; root.style.setProperty('--ink', ink);
+    const f = S.fogRaw; root.style.setProperty('--halo', `rgba(${f.r*255|0},${f.g*255|0},${f.b*255|0},.6)`);
+  }
+  const m = Math.round(S.min) % 1440;
+  if (m !== lastMin){
+    lastMin = m;
+    clockTime.textContent = String(m/60|0).padStart(2,'0') + ':' + String(m%60).padStart(2,'0');
+    clockName.textContent = S.name;
+  }
+  dot.style.top = (target*100).toFixed(2) + '%';
+  const vh = innerHeight;
+  for (const v of verses){
+    const r = v.parentElement.getBoundingClientRect();
+    const d = Math.abs((r.top + r.height/2 - vh/2) / vh);
+    v.style.opacity = clamp(1.15 - d*2.1, 0, 1).toFixed(3);
+  }
+
+  renderer.render(scene, camera);
+  requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VC4D v0.1 — ゼロから定義する実証実験</title>
+<style>
+:root{
+  --bg:#0b1017; --pane:#141c26; --edge:#2c3c4c; --txt:#e9f2f8; --sub:#93a7b8;
+  --cyan:#8fd8ec; --ok:#7be0a8; --bad:#ef7f9b;
+  box-sizing:border-box;
+}
+@media (prefers-color-scheme: light){
+  :root:not([data-theme="dark"]){ --bg:#0b1017; --pane:#141c26; --edge:#2c3c4c; --txt:#e9f2f8; --sub:#93a7b8; }
+}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.6 system-ui,-apple-system,"Hiragino Sans",sans-serif;
+  padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+main{max-width:1080px;margin:0 auto;padding:24px 20px 60px}
+h1{font-size:22px;margin:0 0 6px;font-weight:600}
+h1 span{color:var(--cyan);font-weight:400}
+p.lead{color:var(--sub);margin:0 0 18px;max-width:70ch}
+.notice{background:#132a2c;border:1px solid #2a5a56;color:#bfe9df;border-radius:10px;padding:12px 14px;font-size:13px;margin-bottom:22px;max-width:70ch}
+h2{font-size:16px;margin:0 0 10px;color:var(--txt)}
+section.card{border:1px solid var(--edge);background:var(--pane);border-radius:14px;padding:18px;margin-bottom:18px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+button{background:#22394a;border:1px solid #3f5c70;color:var(--txt);border-radius:8px;padding:9px 14px;font:inherit;cursor:pointer}
+button:hover{background:#2d4a5f}
+button:disabled{opacity:.45;cursor:default}
+button.primary{background:#1d5266;border-color:#2f7891}
+input[type=file]{color:var(--sub);font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:12px}
+figure{margin:0}
+figure canvas{width:100%;image-rendering:pixelated;background:#05080c;border:1px solid var(--edge);border-radius:8px;display:block}
+figcaption{color:var(--sub);font-size:11.5px;margin-top:5px;text-align:center}
+.status{font:12.5px/1.6 ui-monospace,monospace;color:var(--cyan);white-space:pre-wrap;background:#0d151e;border:1px solid var(--edge);border-radius:8px;padding:10px 12px;min-height:20px}
+.metrics{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px;margin-top:12px}
+.metrics div{background:#0d151e;border:1px solid var(--edge);border-radius:8px;padding:8px 10px;font-size:12px}
+.metrics b{display:block;font-size:16px;color:var(--txt);margin-top:2px}
+.pass{color:var(--ok)}
+.fail{color:var(--bad)}
+.small{color:var(--sub);font-size:12px}
+code{background:#0d151e;border:1px solid var(--edge);border-radius:5px;padding:1px 5px;font-size:12px}
+</style>
+</head>
+<body>
+<main>
+  <h1>VC4D <span>v0.1</span> — ゼロから定義する実証実験</h1>
+  <p class="lead">これは既存のファイルを解読する試みではありません。ここでこの場で仕様を定義し、その仕様どおりに符号化・復号が機能するかを、私自身が実装してラウンドトリップ検証します。</p>
+  <div class="notice">仕様（下記）はこのページで初めて定義するものです。過去に見せていただいた画像とは一切関係がなく、検証にも使いません。処理はすべてこの端末内で完結し、画像は外部に送信されません。</div>
+
+  <section class="card">
+    <h2>仕様 v0.1</h2>
+    <p class="small">
+      画像を <code>n×n</code>（既定48）にリサイズし、各画素のRGBから4枚の「面」を作ります。<br>
+      <code>t0 = R の上位4bit</code>　<code>t1 = G の上位4bit</code>　<code>t2 = B の上位4bit</code>　<code>t3 = (t0 xor t1 xor t2) &amp; 0xF</code>（検査面）<br>
+      各面は16階調グレースケール（値×17）として描画し、縦に4段（t0/t1/t2/t3）並べた1枚のPNGを「キャリア」とします。<br>
+      復号は、キャリアの各画素値を最寄りの16階調に丸めてt0〜t3を読み、<code>t0^t1^t2</code>を再計算してt3と照合。一致しない画素は「?」として扱い、色を塗りません。
+    </p>
+  </section>
+
+  <section class="card">
+    <h2>1. 符号化（画像 → VC4Dキャリア）</h2>
+    <div class="row">
+      <button id="genTest">内蔵テストパターンで試す</button>
+      <input id="file" type="file" accept="image/*">
+      <label class="small">解像度 n=
+        <select id="n">
+          <option value="32">32</option>
+          <option value="48" selected>48</option>
+          <option value="64">64</option>
+        </select>
+      </label>
+    </div>
+    <div class="row">
+      <button id="encode" class="primary" disabled>符号化する</button>
+      <button id="downloadCarrier" disabled>キャリアPNGを保存</button>
+    </div>
+    <div class="grid">
+      <figure><canvas id="cSource"></canvas><figcaption>入力（n×n）</figcaption></figure>
+      <figure><canvas id="cCarrier"></canvas><figcaption>VC4Dキャリア（t0/t1/t2/t3）</figcaption></figure>
+    </div>
+    <div id="encodeStatus" class="status">画像を選ぶか、テストパターンをお試しください。</div>
+  </section>
+
+  <section class="card">
+    <h2>2. 復号（VC4Dキャリア → 画像）</h2>
+    <div class="row">
+      <input id="carrierFile" type="file" accept="image/*">
+      <button id="decode" class="primary" disabled>復号する</button>
+      <button id="useLastCarrier" disabled>直前に作ったキャリアを使う</button>
+    </div>
+    <div class="grid">
+      <figure><canvas id="cDecoded"></canvas><figcaption>復号結果（? = 検査不一致）</figcaption></figure>
+    </div>
+    <div id="decodeStatus" class="status">キャリアPNGを選んでください。</div>
+  </section>
+
+  <section class="card">
+    <h2>3. ラウンドトリップ自己検証</h2>
+    <p class="small">テストパターンを符号化 → 復号 → 元画像と比較、までを自動で行い、一致率とRMSEを出します。</p>
+    <div class="row"><button id="selftest" class="primary">自己検証を実行</button></div>
+    <div class="metrics" id="metrics"></div>
+    <div id="testStatus" class="status">未実行</div>
+  </section>
+</main>
+<script>
+const $=id=>document.getElementById(id);
+let lastCarrierBlobURL=null, lastN=48, chosenBlob=null;
+
+function setStatus(el,s,cls){ el.textContent=s; el.className='status'+(cls?(' '+cls):''); }
+
+function drawTestPattern(n){
+  const c=document.createElement('canvas'); c.width=c.height=n;
+  const g=c.getContext('2d');
+  const grad=g.createLinearGradient(0,0,n,n);
+  grad.addColorStop(0,'#1d5266'); grad.addColorStop(.5,'#8fd8ec'); grad.addColorStop(1,'#ef7f9b');
+  g.fillStyle=grad; g.fillRect(0,0,n,n);
+  g.fillStyle='#f4e3b2';
+  g.beginPath(); g.arc(n*0.32,n*0.4,n*0.22,0,Math.PI*2); g.fill();
+  g.fillStyle='#132a2c';
+  g.fillRect(n*0.55,n*0.55,n*0.32,n*0.3);
+  return c;
+}
+
+function openImageFile(file){
+  return new Promise((ok,no)=>{
+    const url=URL.createObjectURL(file);
+    const img=new Image();
+    img.onload=()=>{ok(img); URL.revokeObjectURL(url)};
+    img.onerror=()=>no(new Error('画像を読めません'));
+    img.src=url;
+  });
+}
+
+function toSquareCanvas(imgOrCanvas,n){
+  const c=document.createElement('canvas'); c.width=c.height=n;
+  const g=c.getContext('2d',{willReadFrequently:true});
+  g.fillStyle='#000'; g.fillRect(0,0,n,n);
+  g.drawImage(imgOrCanvas,0,0,n,n);
+  return c;
+}
+
+// ---- VC4D core ----
+function encodeVC4D(sourceCanvas,n){
+  const g=sourceCanvas.getContext('2d',{willReadFrequently:true});
+  const px=g.getImageData(0,0,n,n).data;
+  const carrier=document.createElement('canvas');
+  carrier.width=n; carrier.height=n*4;
+  const cg=carrier.getContext('2d');
+  const bands=[cg.createImageData(n,n),cg.createImageData(n,n),cg.createImageData(n,n),cg.createImageData(n,n)];
+  for(let i=0;i<n*n;i++){
+    const r=px[i*4], gch=px[i*4+1], b=px[i*4+2];
+    const t0=(r>>4)&0xF, t1=(gch>>4)&0xF, t2=(b>>4)&0xF, t3=(t0^t1^t2)&0xF;
+    const vals=[t0,t1,t2,t3];
+    for(let plane=0;plane<4;plane++){
+      const v=vals[plane]*17;
+      const o=i*4;
+      bands[plane].data[o]=v; bands[plane].data[o+1]=v; bands[plane].data[o+2]=v; bands[plane].data[o+3]=255;
+    }
+  }
+  for(let plane=0;plane<4;plane++) cg.putImageData(bands[plane],0,plane*n);
+  return carrier;
+}
+
+function decodeVC4D(carrierCanvas){
+  const n=carrierCanvas.width;
+  if(carrierCanvas.height!==n*4) throw new Error(`キャリアの縦横比が不正です（幅${n}に対し高さ${carrierCanvas.height}、期待値${n*4}）`);
+  const g=carrierCanvas.getContext('2d',{willReadFrequently:true});
+  const bands=[];
+  for(let plane=0;plane<4;plane++) bands.push(g.getImageData(0,plane*n,n,n).data);
+  const out=document.createElement('canvas'); out.width=n; out.height=n;
+  const og=out.getContext('2d');
+  const outData=og.createImageData(n,n);
+  let unresolved=0;
+  for(let i=0;i<n*n;i++){
+    const o=i*4;
+    const nib=plane=>Math.max(0,Math.min(15,Math.round(bands[plane][o]/17)));
+    const t0=nib(0), t1=nib(1), t2=nib(2), t3=nib(3);
+    const expect=(t0^t1^t2)&0xF;
+    if(expect!==t3){
+      unresolved++;
+      outData.data[o]=214; outData.data[o+1]=32; outData.data[o+2]=143; outData.data[o+3]=255; // magenta = unresolved
+    } else {
+      outData.data[o]=(t0<<4)|t0;
+      outData.data[o+1]=(t1<<4)|t1;
+      outData.data[o+2]=(t2<<4)|t2;
+      outData.data[o+3]=255;
+    }
+  }
+  og.putImageData(outData,0,0);
+  return {canvas:out, unresolved, total:n*n, n};
+}
+
+function paintTo(canvasEl,source){
+  canvasEl.width=source.width; canvasEl.height=source.height;
+  canvasEl.getContext('2d').drawImage(source,0,0);
+}
+
+// ---- UI wiring: encode ----
+$('genTest').onclick=()=>{
+  const n=+$('n').value;
+  const c=drawTestPattern(n);
+  paintTo($('cSource'),c);
+  chosenBlob=c;
+  $('encode').disabled=false;
+  setStatus($('encodeStatus'),'内蔵テストパターンを読み込みました。「符号化する」を押してください。');
+};
+$('file').onchange=async ()=>{
+  const f=$('file').files?.[0]; if(!f) return;
+  try{
+    const img=await openImageFile(f);
+    const n=+$('n').value;
+    const sq=toSquareCanvas(img,n);
+    paintTo($('cSource'),sq);
+    chosenBlob=sq;
+    $('encode').disabled=false;
+    setStatus($('encodeStatus'),`${f.name} を読み込みました（${n}×${n}に変形）。「符号化する」を押してください。`);
+  }catch(e){ setStatus($('encodeStatus'),'エラー: '+e.message,'fail'); }
+};
+$('encode').onclick=()=>{
+  try{
+    const n=+$('n').value;
+    const carrier=encodeVC4D($('cSource').width===n?$('cSource'):toSquareCanvas($('cSource'),n), n);
+    paintTo($('cCarrier'),carrier);
+    lastN=n;
+    carrier.toBlob(b=>{
+      if(lastCarrierBlobURL) URL.revokeObjectURL(lastCarrierBlobURL);
+      lastCarrierBlobURL=URL.createObjectURL(b);
+      $('downloadCarrier').disabled=false;
+      $('useLastCarrier').disabled=false;
+    },'image/png');
+    setStatus($('encodeStatus'),`符号化しました。t0/t1/t2/t3の4段、各${n}×${n}のキャリアPNGを生成しました。`,'pass');
+  }catch(e){ setStatus($('encodeStatus'),'エラー: '+e.message,'fail'); }
+};
+$('downloadCarrier').onclick=()=>{
+  if(!lastCarrierBlobURL) return;
+  const a=document.createElement('a'); a.href=lastCarrierBlobURL; a.download='vc4d-carrier.png';
+  document.body.appendChild(a); a.click(); a.remove();
+};
+
+// ---- UI wiring: decode ----
+$('carrierFile').onchange=async ()=>{
+  const f=$('carrierFile').files?.[0]; if(!f) return;
+  try{
+    const img=await openImageFile(f);
+    const c=document.createElement('canvas'); c.width=img.width; c.height=img.height;
+    c.getContext('2d').drawImage(img,0,0);
+    c.__ready=true;
+    $('decode').disabled=false;
+    $('decode').__source=c;
+    setStatus($('decodeStatus'),`${f.name} を読み込みました（${img.width}×${img.height}）。「復号する」を押してください。`);
+  }catch(e){ setStatus($('decodeStatus'),'エラー: '+e.message,'fail'); }
+};
+$('useLastCarrier').onclick=()=>{
+  $('decode').__source=$('cCarrier');
+  $('decode').disabled=false;
+  setStatus($('decodeStatus'),'直前に符号化したキャリアを使います。「復号する」を押してください。');
+};
+$('decode').onclick=()=>{
+  try{
+    const src=$('decode').__source;
+    const result=decodeVC4D(src);
+    paintTo($('cDecoded'),result.canvas);
+    const pct=(100*result.unresolved/result.total).toFixed(1);
+    setStatus($('decodeStatus'),
+      `復号しました（${result.n}×${result.n}）。検査不一致（?）: ${result.unresolved}/${result.total} 画素（${pct}%）。`,
+      result.unresolved===0?'pass':'fail');
+  }catch(e){ setStatus($('decodeStatus'),'エラー: '+e.message,'fail'); }
+};
+
+// ---- self test ----
+$('selftest').onclick=()=>{
+  const n=+$('n').value;
+  const src=drawTestPattern(n);
+  const carrier=encodeVC4D(src,n);
+  const result=decodeVC4D(carrier);
+
+  const sg=src.getContext('2d').getImageData(0,0,n,n).data;
+  const dg=result.canvas.getContext('2d').getImageData(0,0,n,n).data;
+  let sq=0, matched=0;
+  for(let i=0;i<n*n;i++){
+    const o=i*4;
+    // unresolved(magenta) pixels are compared too, but noted separately
+    for(let c=0;c<3;c++){ const d=sg[o+c]-dg[o+c]; sq+=d*d; }
+  }
+  const rmse=Math.sqrt(sq/(n*n*3));
+  matched = n*n - result.unresolved;
+  const matchRate=(100*matched/(n*n)).toFixed(1);
+  const pass = result.unresolved===0;
+
+  $('metrics').innerHTML = `
+    <div>解像度<b>${n}×${n}</b></div>
+    <div>検査一致率<b class="${pass?'pass':'fail'}">${matchRate}%</b></div>
+    <div>RMSE（量子化誤差込み）<b>${rmse.toFixed(2)}</b></div>
+    <div>判定<b class="${pass?'pass':'fail'}">${pass?'PASS':'FAIL'}</b></div>
+  `;
+  setStatus($('testStatus'),
+    pass
+      ? `符号化→復号のラウンドトリップは全画素で検査面と一致しました。\nRMSEはt0〜t2を上位4bitに量子化したことによる情報落ち（下位4bitの喪失）が主因で、これは可逆圧縮ではなく非可逆な量子化として設計どおりです。`
+      : `${result.unresolved}画素で検査不一致が発生しました。エンコーダー/デコーダーの実装に見直しが必要です。`,
+    pass?'pass':'fail');
+};
+</script>
+</body>
+</html>

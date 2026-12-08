@@ -1,0 +1,1114 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title>Sundlaugin Room</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Zen+Kaku+Gothic+New:wght@400;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+/* Layout: 平面図（歩く場所）を最上段に全幅、下に「マイクミキサー｜空間と材質」の2列。プールの施釉タイルとレーンロープの色。 */
+:root{
+  --bg:#e8eeec; --panel:#f5f8f7; --ink:#172427; --mute:#5a6b6e; --line:#c3cfcd;
+  --pool:#2a7884; --deep:#1b4b55; --rope:#c4442e; --grass:#d5dacb; --concrete:#b6bbb4; --tile:#dfe8e6;
+  --f-disp:"Barlow Condensed","Arial Narrow",sans-serif;
+  --f-body:"Zen Kaku Gothic New","Hiragino Sans","Noto Sans JP",system-ui,sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#0d1416; --panel:#132024; --ink:#dde7e5; --mute:#8b9c9e; --line:#27383c;
+  --pool:#4ea2ad; --deep:#a7d6db; --rope:#e2664f; --grass:#151e19; --concrete:#3b4447; --tile:#18272b; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#0d1416; --panel:#132024; --ink:#dde7e5; --mute:#8b9c9e; --line:#27383c;
+  --pool:#4ea2ad; --deep:#a7d6db; --rope:#e2664f; --grass:#151e19; --concrete:#3b4447; --tile:#18272b; color-scheme:dark}
+html,body{background:var(--bg);color:var(--ink)}
+body{font-family:var(--f-body);font-size:14px;line-height:1.6;padding-inline:16px;padding-block:20px 48px}
+.wrap{max-width:1280px;margin:0 auto;display:grid;gap:20px}
+header{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 24px;border-bottom:3px double var(--line);padding-bottom:12px}
+h1{font-family:var(--f-disp);font-weight:700;font-size:clamp(34px,6vw,56px);letter-spacing:.06em;line-height:.9;margin:0}
+h1 span{color:var(--pool)}
+.sub{font-family:var(--f-mono);font-size:11px;letter-spacing:.08em;color:var(--mute);text-transform:uppercase}
+.lead{margin:4px 0 0;font-size:13px;color:var(--mute)}
+h2{font-family:var(--f-disp);font-weight:600;font-size:20px;letter-spacing:.08em;text-transform:uppercase;margin:0;text-wrap:balance}
+h2 small{font-family:var(--f-body);font-size:12px;letter-spacing:0;text-transform:none;color:var(--mute);font-weight:400;margin-left:8px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:16px;display:grid;gap:12px;min-width:0}
+.transport{display:flex;flex-wrap:wrap;align-items:center;gap:10px 16px}
+button,select,input[type=file]{font:inherit;color:var(--ink)}
+button{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px 12px;cursor:pointer;font-family:var(--f-disp);font-size:15px;letter-spacing:.06em}
+button:hover{border-color:var(--pool)}
+button:focus-visible,select:focus-visible,input:focus-visible,canvas:focus-visible{outline:2px solid var(--pool);outline-offset:2px}
+#play{background:var(--pool);color:var(--panel);border-color:var(--pool);min-width:96px;font-weight:600}
+#play.on{background:var(--rope);border-color:var(--rope)}
+select{background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:5px 6px;max-width:100%}
+label.inline{display:inline-flex;align-items:center;gap:6px;font-size:13px}
+.status{font-family:var(--f-mono);font-size:11px;color:var(--mute)}
+.planwrap{position:relative}
+#plan{width:100%;display:block;border-radius:4px;touch-action:none;cursor:grab}
+.planbar{display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;font-size:13px}
+.planbar .k{font-family:var(--f-mono);font-size:11px;color:var(--mute)}
+.selname{font-family:var(--f-disp);font-size:18px;font-weight:600;letter-spacing:.04em}
+.grid2{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:20px}
+@media (max-width:900px){.grid2{grid-template-columns:minmax(0,1fr)}}
+.strips{display:grid;gap:2px}
+.strip{display:grid;grid-template-columns:22px minmax(0,1.3fr) minmax(90px,1.6fr) 54px 56px 120px;gap:8px;align-items:center;padding:5px 4px;border-bottom:1px solid var(--line)}
+.strip .dot{width:20px;height:20px;border-radius:50%;display:grid;place-items:center;font-size:11px;font-weight:700;color:var(--panel)}
+.strip .nm{font-weight:700;font-size:13px;line-height:1.25;min-width:0}
+.strip .nm small{display:block;font-family:var(--f-mono);font-weight:400;font-size:10px;color:var(--mute)}
+.strip input[type=range]{width:100%;accent-color:var(--pool)}
+.strip .db{font-family:var(--f-mono);font-size:11px;text-align:right;font-variant-numeric:tabular-nums}
+.ms{display:flex;gap:3px}
+.ms button{padding:2px 6px;font-size:12px;font-family:var(--f-mono)}
+.ms button.on{background:var(--ink);color:var(--panel)}
+.ms button.solo.on{background:var(--rope);border-color:var(--rope)}
+.strip canvas{width:120px;height:28px;display:block}
+.opts{grid-column:2/-1;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;font-size:11px;color:var(--mute)}
+.opts select{font-size:11px;padding:2px 4px}
+.opts label{display:inline-flex;align-items:center;gap:4px}
+.opts input[type=range]{accent-color:var(--mute)}
+.opts output{font-family:var(--f-mono);font-size:10px;min-width:34px}
+.opts button{padding:1px 7px;font-size:12px;font-family:var(--f-mono)}
+.opts button.on{background:var(--pool);color:var(--panel);border-color:var(--pool)}
+.groups{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+@media (max-width:620px){.groups{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.grp{display:grid;gap:2px;font-size:12px;font-weight:700;background:var(--bg);border:1px solid var(--line);border-radius:4px;padding:6px 8px}
+.grp input{width:100%;accent-color:var(--pool)}
+.grp output{font-family:var(--f-mono);font-size:10px;font-weight:400;color:var(--mute)}
+@media (max-width:620px){.strip{grid-template-columns:22px minmax(0,1fr) 54px 56px}.strip .fd{grid-column:2/-1;grid-row:2}.strip canvas{display:none}}
+.legendrow{font-family:var(--f-mono);font-size:10px;color:var(--mute);display:grid;grid-template-columns:22px minmax(0,1.3fr) minmax(90px,1.6fr) 54px 56px 120px;gap:8px;padding:0 4px}
+@media (max-width:620px){.legendrow{display:none}}
+.form{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);gap:6px 12px;align-items:center;font-size:13px}
+.form .full{grid-column:1/-1}
+.form input[type=range]{width:100%;accent-color:var(--pool)}
+.form output{font-family:var(--f-mono);font-size:11px;color:var(--mute)}
+.rngrow{display:grid;grid-template-columns:minmax(0,1fr) 64px;gap:6px;align-items:center}
+.toggles{display:flex;flex-wrap:wrap;gap:6px 14px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:12px;font-variant-numeric:tabular-nums}
+th,td{padding:4px 6px;text-align:right;border-bottom:1px solid var(--line);white-space:nowrap}
+th:first-child,td:first-child{text-align:left}
+th{font-family:var(--f-mono);font-weight:500;font-size:10px;color:var(--mute)}
+td.rt{position:relative}
+td.rt i{position:absolute;left:0;bottom:2px;height:3px;background:var(--pool);opacity:.45;border-radius:2px}
+.facts{display:flex;flex-wrap:wrap;gap:4px 18px;font-family:var(--f-mono);font-size:11px;color:var(--mute)}
+.facts b{color:var(--ink);font-weight:500}
+.notes{font-size:13px;color:var(--mute);max-width:72ch}
+.notes p{margin:0 0 8px}
+.notes b{color:var(--ink)}
+.eyebrow{font-family:var(--f-mono);font-size:10px;letter-spacing:.12em;color:var(--mute);text-transform:uppercase}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+
+<div class="wrap">
+<header>
+  <div>
+    <div class="sub">Álafoss · Mosfellsbær · 1930s swimming pool → studio (1999)</div>
+    <h1>SUNDLAUGIN <span>ROOM</span></h1>
+    <p class="lead">空間を歩けるルームシミュレーター　ブラウザ試作 v0.1</p>
+  </div>
+  <div class="transport">
+    <button id="play" type="button">▶ PLAY</button>
+    <label class="inline">音源
+      <select id="srcSel">
+        <option value="mix">ドラム＋キー</option>
+        <option value="drums">ドラム</option>
+        <option value="keys">キー（アルペジオ）</option>
+        <option value="click">クリック（IR確認）</option>
+        <option value="file">読み込んだファイル</option>
+      </select>
+    </label>
+    <input id="file" type="file" accept="audio/*" aria-label="音声ファイルを読み込む">
+    <span class="status" id="status">準備中…</span>
+  </div>
+</header>
+
+<section class="card">
+  <h2>平面図<small>音源・マイク・あなた（▲）をドラッグ。図をクリックしてから WASD / 矢印キーで歩けます（開いたドアだけ通れます）</small></h2>
+  <div class="planwrap"><canvas id="plan" tabindex="0" aria-label="スタジオの平面図。音源とマイクを動かせます"></canvas></div>
+  <div class="planbar">
+    <span class="selname" id="selName">—</span>
+    <span class="k" id="selInfo"></span>
+    <label class="inline">高さ（床から）<input id="selH" type="range" min="0.1" max="6.5" step="0.05" style="width:140px"><output id="selHo" class="k"></output></label>
+    <label class="inline"><input id="follow" type="checkbox" checked>距離マイクを音源に追従</label>
+  </div>
+</section>
+
+<div class="grid2">
+<section class="card">
+  <h2>マイクミックス<small>9 ペア＋歩くリスナー。各チャンネルは別々のステレオ IR</small></h2>
+  <div class="toggles">
+    <label class="inline"><input id="gm" type="checkbox" checked>ゲインマッチ（距離による音量差を補正）</label>
+    <label class="inline">DRY <input id="dry" type="range" min="-60" max="6" step="0.5" value="-60" style="width:110px"><output id="dryo" class="status"></output></label>
+    <label class="inline">MASTER <input id="mst" type="range" min="-30" max="6" step="0.5" value="-4" style="width:110px"><output id="msto" class="status"></output></label>
+  </div>
+  <div class="toggles">
+    <label class="inline">ミックスの型
+      <select id="preset">
+        <option value="">— 選ぶ —</option>
+        <option value="three">三層アンビエンス（近・中・別室モノ）</option>
+        <option value="whole">『( )』流 全館マイキング</option>
+        <option value="valtari">リボン近接＋U47＋C12Aモノ部屋</option>
+        <option value="live">公開録音（B&amp;K無指向＋PA直）</option>
+      </select>
+    </label>
+  </div>
+  <div class="eyebrow">グループ</div>
+  <div class="groups" id="groups"></div>
+  <div class="toggles">
+    <span class="eyebrow">バス</span>
+    <label class="inline"><input type="checkbox" id="b_eq" checked>泥カット −1.5 dB @200 Hz／エア +1.5 dB @12 kHz</label>
+    <label class="inline"><input type="checkbox" id="b_glue" checked>グルーコンプ 2:1（1–3 dB 程度）</label>
+    <label class="inline"><input type="checkbox" id="b_tape">テープ飽和</label>
+  </div>
+  <div class="legendrow"><span></span><span>マイク / 位置</span><span>フェーダー</span><span>dB</span><span>M S</span><span>IR エンベロープ 0–4 s</span></div>
+  <div class="strips" id="strips"></div>
+  <p class="status">「物理」は 1 m 直接音を 0 dB としたときの、そのマイク位置で実際に届くエネルギー。ゲインマッチを外すとこの差がそのまま出ます。</p>
+</section>
+
+<section class="card">
+  <h2>空間と材質<small>時代と仕上げから吸音率を組み立て、Eyring 式で残響を出します</small></h2>
+  <div class="form">
+    <label for="era">時代プリセット</label>
+    <select id="era">
+      <option value="1937">1930年代 開業時（満水・施釉タイル）</option>
+      <option value="1999">1999年 廃プール→リハーサル室</option>
+      <option value="now" selected>現在のスタジオ（推定）</option>
+    </select>
+    <label for="m_deck">プールサイド床</label><select id="m_deck" data-k="deck"></select>
+    <label for="m_bfloor">槽の底</label><select id="m_bfloor" data-k="bfloor"></select>
+    <label for="m_bwall">槽の壁</label><select id="m_bwall" data-k="bwall"></select>
+    <label for="m_north">北壁（窓側）</label><select id="m_north" data-k="north"></select>
+    <label for="m_other">その他の壁</label><select id="m_other" data-k="other"></select>
+    <label for="m_ceil">天井・小屋組</label><select id="m_ceil" data-k="ceil"></select>
+    <label for="contents">室内のもの</label><select id="contents"></select>
+    <label for="filled">プール槽</label>
+    <select id="filled"><option value="0">水を抜いた状態</option><option value="1">満水（水面で反射）</option></select>
+    <label for="win">北壁の窓面積</label><div class="rngrow"><input id="win" type="range" min="0" max="0.6" step="0.01"><output id="wino"></output></div>
+    <label for="dL">ホール長さ</label><div class="rngrow"><input id="dL" type="range" min="16" max="34" step="0.5"><output id="dLo"></output></div>
+    <label for="dW">ホール幅</label><div class="rngrow"><input id="dW" type="range" min="9" max="18" step="0.5"><output id="dWo"></output></div>
+    <label for="dH">天井高</label><div class="rngrow"><input id="dH" type="range" min="4" max="11" step="0.25"><output id="dHo"></output></div>
+    <label for="dD">槽の深さ（平均）</label><div class="rngrow"><input id="dD" type="range" min="0.9" max="3" step="0.05"><output id="dDo"></output></div>
+    <div class="full eyebrow" style="margin-top:6px">開口部</div>
+    <div class="full toggles">
+      <label class="inline"><input type="checkbox" id="d_corr">廊下のドアを開ける</label>
+      <label class="inline"><input type="checkbox" id="d_nb">隣室のドアを開ける</label>
+      <label class="inline"><input type="checkbox" id="d_win">北側の窓を開ける</label>
+      <label class="inline"><input type="checkbox" id="d_drain">排水口を開ける（地下へ）</label>
+    </div>
+  </div>
+  <div class="tbl"><table id="rt"></table></div>
+  <div class="facts" id="facts"></div>
+</section>
+</div>
+
+<section class="card" id="exportCard">
+  <h2>書き出し<small>いま選んでいる音源を、いまの位置・材質・ミックスで書き出して .zip にまとめます</small></h2>
+  <div class="toggles">
+    <label class="inline"><input type="checkbox" id="x_mix" checked>ミックス（聞こえているとおり・バス処理込み）</label>
+    <label class="inline"><input type="checkbox" id="x_stems">マイク別ステム（鳴っているマイクのみ・フェーダー前・バス前）</label>
+    <label class="inline"><input type="checkbox" id="x_ir">各マイクの IR（ステレオ・他のコンボリューションリバーブ用）</label>
+    <label class="inline"><input type="checkbox" id="x_json" checked>設定（JSON）</label>
+  </div>
+  <div class="toggles">
+    <label class="inline">形式
+      <select id="x_fmt"><option value="24">WAV 24-bit</option><option value="32">WAV 32-bit float</option></select>
+    </label>
+    <button type="button" id="x_go">書き出す（.zip）</button>
+    <span class="status" id="x_status"></span>
+  </div>
+  <p class="status">ステムと IR はゲインマッチ・幅・極性・ALIGN・HPF を反映した状態で書き出します。デモ音源はループ 1 周分＋残響の尾まで。</p>
+</section>
+
+<section class="card notes">
+  <h2>モデルの前提</h2>
+  <p><b>分かっていること：</b>ここは1930年代に近くの羊毛工場（Álafoss）の労働者向けに建てられた屋内プールで、1999年に Sigur Rós が買い取りリハーサル室兼スタジオに改装、2008年から商業スタジオになりました。天井の高い大きな録音室、ライブ空間に直結した4つのブース、35 m² のコントロールルームがあり、録音空間へは階段を下りてプール槽に入ります。</p>
+  <p><b>推定していること：</b>寸法・槽の深さ・仕上げ材は公開資料に無いため、同時代のアイスランドのプール建築（ほとんどがセメント／コンクリート造）と一般的な吸音率表から初期値を置いています。上のスライダーと材質で実測や写真に合わせて詰めてください。</p>
+  <p><b>音の作り方：</b>各マイク位置ごとに、直接音（槽の縁で遮られると回折で高域が落ちる）、鏡像法による初期反射（ホール5次＋タイル張りの槽壁3次）、帯域ごとの Eyring 残響を合成して 6 オクターブ帯に分けて足しています。隣室・廊下・屋外・地下は、ドア／窓／壁／床スラブの透過損失と開口からの回折、受け側の部屋の残響を掛け合わせた「二段減衰」で作ります。各マイクは ORTF（17 cm・110°）。超近距離では近接効果で低域が持ち上がります。</p>
+  <p><b>ミックスの流儀：</b>参照記事の要点をそのまま操作に落としています。部屋そのものを主なリバーブとして、近い順に層で重ねる。近接はリボン（HPF 80–120 Hz）、中距離はコンデンサーのステレオ、遠くの部屋はモノで −12 dB あたりから。重ねたマイクは 100–300 Hz を 1–2 dB 削り、上を少しだけ足す。各段のコンプは軽く。真ん中はモノで密に、ステレオは薄く広く。リボンとコンデンサーの位相は ALIGN と Ø を切り替えながら耳で合わせてください。なお記事内の具体的な数値や機材名は二次的なまとめで、出典が曖昧なものも含まれるため、出発点の目安として扱っています。</p>
+  <p><b>信号経路：</b>音源 → 各マイクの畳み込み（入力ゲート）→ HPF → チャンネルフェーダー → グループ → 泥カット／エア → グルーコンプ（またはバイパス）→ テープ（またはバイパス）→ マスター → 保護リミッター。DRY は同じバスに入り、どれかをソロにすると止まります。コンプとリミッターの自動メイクアップは起動時に実測して打ち消しているので、ON/OFF で音量は跳ねません。リミッターの先読みで全体に約 8 ms の遅延があります（VST 版ではホストに報告）。</p>
+  <p><b>VST3 化に向けて：</b>IR 生成部は音源・マイク座標と材質表だけを入力にした純粋な関数なので、JUCE 側では同じ計算をバックグラウンドで回し、分割畳み込み（非一様パーティション）に差し替える構成で移植できます。</p>
+</section>
+</div>
+
+<script>
+"use strict";
+const C=343, BANDS=[125,250,500,1000,2000,4000], NB=6, EDGES=[177,354,707,1414,2828];
+const AIR=[0.0001,0.0003,0.0006,0.0010,0.0025,0.0075]; // m (1/m) 20°C/50%RH 付近
+const MAT={
+  concrete:{n:"打放しコンクリート",a:[.01,.02,.04,.06,.08,.10]},
+  paintcon:{n:"塗装コンクリート／モルタル",a:[.01,.01,.02,.02,.02,.03]},
+  plaster:{n:"石灰プラスター（組積下地）",a:[.013,.015,.02,.03,.04,.05]},
+  tile:{n:"施釉タイル",a:[.01,.01,.01,.01,.02,.02]},
+  water:{n:"水面",a:[.008,.008,.013,.015,.02,.025]},
+  glass:{n:"単板ガラス（鉄枠窓）",a:[.35,.25,.18,.12,.07,.04]},
+  woodfloor:{n:"根太床フローリング",a:[.15,.11,.10,.07,.06,.07]},
+  boards:{n:"木板張り天井（小屋組現し）",a:[.18,.12,.10,.09,.08,.07]},
+  corr:{n:"波板鉄板屋根（断熱なし）",a:[.20,.12,.08,.05,.04,.04]},
+  rug:{n:"ラグ・カーペット（薄手）",a:[.02,.06,.14,.37,.60,.65]},
+  panel:{n:"吸音パネル（グラスウール50mm）",a:[.20,.55,.95,1.0,.95,.90]}
+};
+const CONTENTS={
+  none:{n:"なし（空の空間）",a:[0,0,0,0,0,0]},
+  rehearsal:{n:"リハ機材と数人",a:[4,6,8,9,9,9]},
+  studio:{n:"ラグ・ソファ・機材・ゴボ",a:[10,18,28,36,40,42]},
+  crowd:{n:"観客120人（2009年の公開録音）",a:[36,60,72,84,96,96]}
+};
+const TLdb={wall:[40,44,50,56,62,66],door:[18,21,24,26,27,26],glass:[17,20,24,28,31,26],slab:[30,38,48,56,62,68],drain:[6,6,8,12,18,24],open:[0,0,0,0,0,0]};
+const tau=k=>TLdb[k].map(d=>Math.pow(10,-d/10));
+const ERA={
+  "1937":{filled:true, contents:"none", win:.34, mat:{deck:"tile",bfloor:"tile",bwall:"tile",north:"paintcon",other:"paintcon",ceil:"boards"}},
+  "1999":{filled:false,contents:"rehearsal",win:.28,mat:{deck:"paintcon",bfloor:"tile",bwall:"tile",north:"concrete",other:"concrete",ceil:"corr"}},
+  "now": {filled:false,contents:"studio",win:.28,mat:{deck:"tile",bfloor:"woodfloor",bwall:"tile",north:"plaster",other:"plaster",ceil:"boards"}}
+};
+const S={L:24,W:12,H:7,BX:16.67,BY:7,D:1.8,filled:false,win:.28,contents:"studio",
+  mat:{...ERA.now.mat}, doors:{corr:true,nb:false,win:false,drain:true}, gm:true, follow:true};
+
+/* ---------- geometry ---------- */
+function geo(){
+  const {L,W,H,BX,BY,D}=S, bx0=(L-BX)/2, by0=(W-BY)/2, nbW=Math.min(W,7);
+  return {L,W,H,D,bx0,by0,bx1:bx0+BX,by1:by0+BY,nbW,
+    hall:{x0:0,x1:L,y0:0,y1:W,z0:0,z1:H},
+    corridor:{x0:0,x1:L,y0:W+0.3,y1:W+2.8,z0:0,z1:2.6},
+    neighbor:{x0:L+0.3,x1:L+7,y0:0,y1:nbW,z0:0,z1:3},
+    basement:{x0:bx0,x1:bx0+BX,y0:by0,y1:by0+BY,z0:-D-0.25-2.4,z1:-D-0.25},
+    outside:{x0:-8,x1:L+8,y0:-16,y1:-0.3,z0:0,z1:40}};
+}
+const inBasin=(x,y)=>{const g=geo();return x>g.bx0&&x<g.bx1&&y>g.by0&&y<g.by1;};
+const floorAt=(x,y)=>inBasin(x,y)?(S.filled?-0.25:-S.D):0;
+function roomAt(x,y){const g=geo();for(const r of ["hall","corridor","neighbor","outside"]){const b=g[r];if(x>=b.x0&&x<=b.x1&&y>=b.y0&&y<=b.y1)return r;}return null;}
+function doorGaps(){const g=geo();return [
+  {open:S.doors.corr,x0:S.L*0.22-0.6,x1:S.L*0.22+0.6,y0:S.W-0.05,y1:S.W+0.35},
+  {open:S.doors.nb,x0:S.L-0.05,x1:S.L+0.35,y0:g.nbW/2-0.6,y1:g.nbW/2+0.6}];}
+const d3=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+
+/* ---------- objects ---------- */
+const SRC={x:0,y:0,h:1.2,z:0};
+const MICS=[
+  {id:"xc",k:"超",name:"超近距離",room:"hall",rel:[0.15,0],h0:0},
+  {id:"nr",k:"近",name:"近距離",room:"hall",rel:[1.0,0.15],h0:0.15},
+  {id:"md",k:"中",name:"中距離",room:"hall",rel:[4,0.4],h0:1.9,abs:true},
+  {id:"fr",k:"遠",name:"遠距離（プールサイド）",room:"hall",rel:[10,5.3],h0:2.6,abs:true},
+  {id:"pl",k:"全",name:"プール全体（天井下）",room:"hall"},
+  {id:"nb",k:"隣",name:"隣の部屋",room:"neighbor"},
+  {id:"co",k:"廊",name:"廊下",room:"corridor"},
+  {id:"ou",k:"外",name:"部屋の外（北側）",room:"outside"},
+  {id:"bs",k:"地",name:"プールの地下",room:"basement"},
+  {id:"wk",k:"▲",name:"あなた（歩く）",room:"walk"}
+];
+const MIX0={xc:-8,nr:-4,md:-8,fr:-12,pl:-12,nb:-60,co:-60,ou:-60,bs:-60,wk:-60};
+/* マイクの種類：指向性・ステレオ配置・音色（帯域ごとの dB） */
+const MTYPE={
+  cond:{n:"コンデンサー（U47系）ORTF",s:"COND",pat:"card",cfg:"ortf",tone:[0,0,0,0,0.5,1]},
+  ribbon:{n:"リボン（LOMO/RCA系）Blumlein",s:"RIB",pat:"fig8",cfg:"bl",tone:[1.5,0.8,0,0,-2,-5]},
+  omni:{n:"無指向ペア（B&K系）AB",s:"OMNI",pat:"omni",cfg:"ab",tone:[0,0,0,0,0,1]},
+  mono:{n:"モノ部屋マイク（C12A系・無指向）",s:"MONO",pat:"omni",cfg:"mono",tone:[0.5,0,0,0,0,-0.5]}
+};
+const DRE={card:1/3,fig8:1/3,omni:1}; // 拡散音場に対する指向性効率
+const GROUPS={close:{n:"近接"},mid:{n:"中距離"},room:{n:"ルーム"},far:{n:"別室・建物"}};
+const OPT0={xc:["ribbon","close",1,100],nr:["cond","close",1,80],md:["cond","mid",1,60],fr:["cond","mid",1.2,0],pl:["omni","room",1.3,0],
+  nb:["mono","far",0,0],co:["mono","far",0,0],ou:["omni","far",1.3,0],bs:["mono","far",0,0],wk:["cond","room",1,0]};
+const PRESETS={
+  three:{n:"三層アンビエンス（近・中・別室モノ）",dry:-60,
+    m:{xc:[-60],nr:[0,"ribbon",1,100],md:[-6,"cond",1,0],fr:[-60],pl:[-12,"omni",1.3,0],nb:[-12,"mono",0,0],co:[-60],ou:[-60],bs:[-60],wk:[-60]}},
+  whole:{n:"『( )』流 全館マイキング",dry:-60,
+    m:{xc:[-60],nr:[0,"ribbon",1,100],md:[-6,"cond",1,0],fr:[-9,"cond",1.2,0],pl:[-10,"omni",1.3,0],nb:[-12,"mono",0,0],co:[-12,"mono",0,0],ou:[-16,"omni",1.3,0],bs:[-14,"mono",0,0],wk:[-60]}},
+  valtari:{n:"リボン近接＋U47＋C12Aモノ部屋",dry:-60,
+    m:{xc:[-4,"ribbon",1,120],nr:[-3,"cond",1,80],md:[-60],fr:[-10,"mono",0,0],pl:[-11,"cond",1.2,0],nb:[-60],co:[-60],ou:[-60],bs:[-60],wk:[-60]}},
+  live:{n:"公開録音（B&K無指向＋PA直）",dry:-4,
+    m:{xc:[-60],nr:[-60],md:[-8,"omni",1,0],fr:[-6,"omni",1.3,0],pl:[-3,"omni",1.3,0],nb:[-60],co:[-14,"mono",0,0],ou:[-60],bs:[-60],wk:[-60]}}
+};
+let SEL=null, HEADING=Math.PI;
+
+function initPositions(){
+  const g=geo();
+  SRC.x=g.bx0+3.2; SRC.y=S.W/2; SRC.h=1.2;
+  for(const m of MICS){
+    m.db=m.db??MIX0[m.id]; m.mute=m.mute||false; m.solo=m.solo||false;
+    if(!m.type){const o=OPT0[m.id];m.type=o[0];m.grp=o[1];m.width=o[2];m.hpf=o[3];m.pol=false;m.align=false;}
+    if(m.rel){m.dx=m.rel[0];m.dy=m.rel[1];m.x=SRC.x+m.dx;m.y=SRC.y+m.dy;m.h=m.abs?m.h0:null;}
+    if(m.id==="pl"){m.x=S.L/2;m.y=S.W/2;m.h=S.H-1.0;}
+    if(m.id==="nb"){m.x=S.L+4.2;m.y=g.nbW/2+1.4;m.h=1.6;}
+    if(m.id==="co"){m.x=S.L*0.62;m.y=S.W+1.55;m.h=1.6;}
+    if(m.id==="ou"){m.x=S.L*0.55;m.y=-3.4;m.h=1.6;}
+    if(m.id==="bs"){m.x=g.bx0+S.BX*0.42;m.y=g.by0+S.BY*0.5;m.h=1.3;}
+    if(m.id==="wk"){m.x=g.bx0-1.6;m.y=S.W/2+1.2;m.h=1.6;}
+  }
+  SEL=MICS.find(m=>m.id==="wk");
+  updateZ();
+}
+function micRoom(m){if(m.room!=="walk")return m.room;const r=roomAt(m.x,m.y);if(r)m.last=r;return m.last||"hall";}
+function updateZ(){
+  const g=geo();
+  SRC.z=floorAt(SRC.x,SRC.y)+SRC.h;
+  for(const m of MICS){
+    const r=micRoom(m);
+    if(m.rel&&!m.abs) m.z=SRC.z+m.h0+(m.hOff||0);
+    else if(r==="basement") m.z=g.basement.z0+m.h;
+    else if(r==="hall") m.z=floorAt(m.x,m.y)+m.h;
+    else m.z=m.h;
+  }
+}
+function clampTo(o,box,mg=0.25){o.x=Math.min(box.x1-mg,Math.max(box.x0+mg,o.x));o.y=Math.min(box.y1-mg,Math.max(box.y0+mg,o.y));}
+function clampAll(){
+  const g=geo(); clampTo(SRC,g.hall,0.3);
+  for(const m of MICS){const r=micRoom(m); if(r && g[r]) clampTo(m,g[r]); }
+}
+
+/* ---------- room stats ---------- */
+let ST=null;
+function mixA(pairs){return BANDS.map((_,b)=>pairs.reduce((s,[k,f])=>s+MAT[k].a[b]*f,0));}
+function mkRoom(parts,V,extra,walls){
+  const Ss=parts.reduce((s,p)=>s+p[0],0);
+  const A=BANDS.map((_,b)=>parts.reduce((s,p)=>s+p[0]*p[1][b],0)+extra[b]);
+  const ab=A.map(a=>Math.min(0.95,a/Ss));
+  const T=ab.map((a,b)=>0.161*V/(-Ss*Math.log(1-a)+4*AIR[b]*V));
+  const R=ab.map(a=>Ss*a/(1-a));
+  return {V,S:Ss,A,T,R,walls,ab};
+}
+function computeStats(){
+  const g=geo(), M=S.mat, a=k=>MAT[k].a, {L,W,H,BX,BY}=S, Dg=S.filled?0.25:S.D;
+  const north=mixA([[M.north,1-S.win],["glass",S.win]]), other=a(M.other), ceil=a(M.ceil), deck=a(M.deck);
+  const bfloor=S.filled?a("water"):a(M.bfloor), bwall=a(M.bwall);
+  const hall=mkRoom([[L*W-BX*BY,deck],[BX*BY,bfloor],[2*(BX+BY)*Dg,bwall],[L*H,north],[L*H,other],[2*W*H,other],[L*W,ceil]],
+    L*W*H+BX*BY*Dg, CONTENTS[S.contents].a, [other,other,north,other,deck,ceil]);
+  hall.deck=deck; hall.bfloor=bfloor; hall.bwall=bwall;
+  const pl=a("plaster"), pc=a("paintcon"), tl=a("tile"), co=a("concrete");
+  const cw=2.5,ch=2.6;
+  const corridor=mkRoom([[L*cw,tl],[L*cw,pc],[2*(L+cw)*ch,pl]],L*cw*ch,[3,3.5,4,4,4,4],[pl,pl,pl,pl,tl,pc]);
+  const nw=6.7,nd=g.nbW,nh=3, nwall=mixA([["plaster",.85],["glass",.15]]);
+  const neighbor=mkRoom([[nw*nd,a("woodfloor")],[nw*nd,pl],[2*nw*nh,pl],[nd*nh,pl],[nd*nh,nwall]],nw*nd*nh,[6,8,10,12,12,12],[pl,nwall,pl,pl,a("woodfloor"),pl]);
+  const bh=2.4;
+  const basement=mkRoom([[BX*BY,co],[BX*BY,co],[2*(BX+BY)*bh,co]],BX*BY*bh,[5,4,4,4,4,4],[co,co,co,co,co,co]);
+  const ground=[.10,.20,.30,.45,.55,.60], one=[1,1,1,1,1,1];
+  ST={hall,corridor,neighbor,basement,outside:{walls:[one,one,one,one,ground,one]}};
+  renderStats();
+}
+function couplings(room){
+  const g=geo(), {L,W,H,BX,BY}=S;
+  if(room==="corridor") return [
+    {ap:true,p:{x:L*0.22,y:W+0.15,z:1.05},n:[0,1,0],Sa:1.9,tau:tau(S.doors.corr?"open":"door")},
+    {plane:"y",v:W+0.15,e:[0,L],z:[0,2.6],Sa:L*2.6-1.9,tau:tau("wall")}];
+  if(room==="neighbor") return [
+    {ap:true,p:{x:L+0.15,y:g.nbW/2,z:1.05},n:[1,0,0],Sa:1.9,tau:tau(S.doors.nb?"open":"door")},
+    {plane:"x",v:L+0.15,e:[0,g.nbW],z:[0,3],Sa:g.nbW*3-1.9,tau:tau("wall")}];
+  if(room==="outside"){const c=[
+    {plane:"y",v:-0.15,e:[1,L-1],z:[1.2,H-0.8],Sa:L*H*S.win,tau:tau("glass")},
+    {plane:"y",v:-0.15,e:[0,L],z:[0,H],Sa:L*H*(1-S.win),tau:tau("wall")}];
+    if(S.doors.win) c.unshift({ap:true,p:{x:L*0.5,y:-0.15,z:2.6},n:[0,-1,0],Sa:1.2,tau:tau("open")});
+    return c;}
+  if(room==="basement"){const c=[{plane:"z",v:-S.D-0.25,e:[g.bx0,g.bx1],ey:[g.by0,g.by1],Sa:BX*BY,tau:tau("slab")}];
+    if(S.doors.drain) c.unshift({ap:true,p:{x:g.bx0+BX/2,y:g.by0+BY/2,z:-S.D-0.25},n:[0,0,-1],Sa:0.02,tau:tau("drain")});
+    return c;}
+  return [];
+}
+function cpPoint(cp,m){
+  if(cp.ap) return cp.p;
+  const cl=(v,a,b)=>Math.min(b,Math.max(a,v));
+  if(cp.plane==="y") return {x:cl(m.x,cp.e[0],cp.e[1]),y:cp.v,z:cl(m.z,cp.z[0],cp.z[1])};
+  if(cp.plane==="x") return {x:cp.v,y:cl(m.y,cp.e[0],cp.e[1]),z:cl(m.z,cp.z[0],cp.z[1])};
+  return {x:cl(m.x,cp.e[0],cp.e[1]),y:cl(m.y,cp.ey[0],cp.ey[1]),z:cp.v};
+}
+
+/* ---------- image sources ---------- */
+const ic=(s,L,i)=> (i%2===0)? s+i*L : (i+1)*L-s;
+const hits=i=> i>0? [Math.floor(i/2),Math.ceil(i/2)] : [Math.ceil(-i/2),Math.floor(-i/2)];
+function imgList(P,box,walls,order,skip0){
+  const out=[], Lx=box.x1-box.x0, Ly=box.y1-box.y0, Lz=box.z1-box.z0;
+  const rf=walls.map(a=>a.map(v=>Math.sqrt(Math.max(0,1-v))));
+  for(let i=-order;i<=order;i++)for(let j=-order;j<=order;j++)for(let k=-order;k<=order;k++){
+    const n=Math.abs(i)+Math.abs(j)+Math.abs(k); if(n>order||(skip0&&n===0))continue;
+    const hx=hits(i),hy=hits(j),hz=hits(k), r=[]; let mx=0;
+    for(let b=0;b<NB;b++){const v=Math.pow(rf[0][b],hx[0])*Math.pow(rf[1][b],hx[1])*Math.pow(rf[2][b],hy[0])*Math.pow(rf[3][b],hy[1])*Math.pow(rf[4][b],hz[0])*Math.pow(rf[5][b],hz[1]);r.push(v);mx=Math.max(mx,v);}
+    if(mx<1e-4)continue;
+    out.push({x:box.x0+ic(P.x-box.x0,Lx,i),y:box.y0+ic(P.y-box.y0,Ly,j),z:box.z0+ic(P.z-box.z0,Lz,k),r,n});
+  }
+  return out;
+}
+function basinImgs(P){
+  const g=geo(), out=[], rf=ST.hall.bwall.map(v=>Math.sqrt(1-v)), Lx=S.BX, Ly=S.BY;
+  for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){
+    const n=Math.abs(i)+Math.abs(j); if(n<1||n>3)continue;
+    out.push({x:g.bx0+ic(P.x-g.bx0,Lx,i),y:g.by0+ic(P.y-g.by0,Ly,j),z:P.z,r:rf.map(v=>Math.pow(v,n)),n,basin:true});
+  }
+  return out;
+}
+function basinValid(img,cap){
+  const g=geo();
+  const chk=(a0,a1,org,step)=>{const lo=Math.min(a0,a1),hi=Math.max(a0,a1);
+    for(let n=Math.ceil((lo-org)/step);org+n*step<hi;n++){const p=org+n*step; if(p<=lo)continue;
+      const t=(p-a0)/(a1-a0), z=img.z+(cap.z-img.z)*t; if(z>-0.02||z<-S.D)return false;} return true;};
+  return chk(img.x,cap.x,g.bx0,S.BX)&&chk(img.y,cap.y,g.by0,S.BY);
+}
+// 槽の縁で直接音が遮られるか
+function edgeBlocked(A,B){
+  if(S.filled) return false;
+  const ia=inBasin(A.x,A.y), ib=inBasin(B.x,B.y); if(ia===ib) return false;
+  const P=ia?A:B, Q=ia?B:A; if(P.z>=0) return false;
+  const g=geo(); let tExit=1;
+  const dx=Q.x-P.x, dy=Q.y-P.y;
+  if(dx>0) tExit=Math.min(tExit,(g.bx1-P.x)/dx); if(dx<0) tExit=Math.min(tExit,(g.bx0-P.x)/dx);
+  if(dy>0) tExit=Math.min(tExit,(g.by1-P.y)/dy); if(dy<0) tExit=Math.min(tExit,(g.by0-P.y)/dy);
+  return P.z+(Q.z-P.z)*tExit<0;
+}
+const BLOCK=[0.85,0.7,0.5,0.32,0.2,0.12];
+
+/* ---------- IR synthesis ---------- */
+function rng(seed){let s=seed>>>0||1;return()=>{s^=s<<13;s>>>=0;s^=s>>17;s^=s<<5;s>>>=0;return s/4294967296;};}
+function biq(type,f,fs){const w=2*Math.PI*f/fs,cs=Math.cos(w),al=Math.sin(w)/(2*Math.SQRT1_2);let b0,b1;
+  if(type==="lp"){b0=(1-cs)/2;b1=1-cs;}else{b0=(1+cs)/2;b1=-(1+cs);} const a0=1+al; return [b0/a0,b1/a0,b0/a0,(-2*cs)/a0,(1-al)/a0];}
+function runF(x,c){let x1=0,x2=0,y1=0,y2=0;const b0=c[0],b1=c[1],b2=c[2],a1=c[3],a2=c[4];
+  for(let n=0;n<x.length;n++){const v=x[n],y=b0*v+b1*x1+b2*x2-a1*y1-a2*y2;x2=x1;x1=v;y2=y1;y1=y;x[n]=y;}}
+function bandFilter(x,b,fs){
+  if(b>0){const c=biq("hp",EDGES[b-1],fs);runF(x,c);runF(x,c);}
+  if(b<NB-1){const c=biq("lp",EDGES[b],fs);runF(x,c);runF(x,c);}
+}
+function pgain(m,phi,ax){const p=MTYPE[m.type].pat, c=Math.cos(phi-ax);
+  return p==="card"?Math.max(0.03,0.5+0.5*c):p==="fig8"?c:1;}
+function capsules(m,dist){
+  const cfg=MTYPE[m.type].cfg, th=m.face;
+  let sp=0.17, half=0.96;
+  if(cfg==="ortf"){sp=Math.min(0.17,0.35*dist);}
+  else if(cfg==="bl"){sp=0;half=Math.PI/4;}
+  else if(cfg==="ab"){sp=Math.min(0.4,0.5*dist);half=0;}
+  else {sp=0;half=0;}
+  const ox=Math.cos(th-Math.PI/2)*sp/2, oy=Math.sin(th-Math.PI/2)*sp/2;
+  return [{x:m.x+ox,y:m.y+oy,z:m.z,ax:th-half},{x:m.x-ox,y:m.y-oy,z:m.z,ax:th+half}];
+}
+function setFacing(m,room){
+  if(m.id==="wk"){ m.face=HEADING; return; }
+  if(room==="hall"){ m.face=Math.atan2(SRC.y-m.y,SRC.x-m.x); return; }
+  const cp=couplings(room)[0], p=cpPoint(cp,m);
+  m.face=(room==="basement")?Math.atan2(SRC.y-m.y,SRC.x-m.x):Math.atan2(p.y-m.y,p.x-m.x);
+}
+let HALL_IMGS=null;
+function hallImages(){
+  const g=geo(), sIn=inBasin(SRC.x,SRC.y);
+  const box={...g.hall,z0:floorAt(SRC.x,SRC.y)};
+  const w=ST.hall.walls.slice(); w[4]=sIn?ST.hall.bfloor:ST.hall.deck;
+  let list=imgList(SRC,box,w,5,false);
+  if(sIn&&!S.filled) list=list.concat(basinImgs(SRC));
+  return list;
+}
+
+function computeIR(m,fs){
+  const room=micRoom(m); setFacing(m,room);
+  const arr=[[],[]]; const tails=[]; let tEnd;
+  const H1=ST.hall, T1=Math.max(...H1.T), d1=H1.T.map(t=>13.82/t);
+  if(room==="hall"){
+    const dist=Math.max(0.05,d3(SRC,m)), caps=capsules(m,dist);
+    const tdir=dist/C, tmix=Math.max(0.04,Math.sqrt(H1.V)/1000*1.5), fa=tdir+0.008;
+    const fade=t=>{const u=(t-fa)/tmix;return u<=0?0:u>=1?1:u*u*(3-2*u);};
+    caps.forEach((cp,ci)=>{
+      for(const im of HALL_IMGS){
+        if(im.basin&&!basinValid(im,cp))continue;
+        const d=Math.max(0.03,d3(im,cp)), t=d/C, w=1-fade(t); if(w<=0.001)continue;
+        const phi=Math.atan2(im.y-cp.y,im.x-cp.x), cg=pgain(m,phi,cp.ax), a=new Float32Array(NB);
+        const direct=im.n===0&&!im.basin, blk=direct&&edgeBlocked(SRC,cp);
+        const pe=direct&&d<0.6?Math.min(2.2,0.32/d-0.3):0;
+        for(let b=0;b<NB;b++){let v=im.r[b]/d*Math.exp(-AIR[b]*d/2)*cg*w;
+          if(blk)v*=BLOCK[b]; if(pe>0)v*=1+pe*[1.4,0.8,0.3,0,0,0][b]; a[b]=v;}
+        arr[ci].push({t,a});
+      }
+    });
+    tails.push({t0:tdir,E:H1.R.map(R=>16*Math.PI/R*DRE[MTYPE[m.type].pat]),d1,fade});
+    tEnd=tdir+1.15*T1+0.15; m._t0=tdir;
+  } else {
+    const R2=room==="outside"?null:ST[room], cps=couplings(room), caps=capsules(m,1);
+    let t0=Infinity; const E=[0,0,0,0,0,0];
+    const box=geo()[room], walls=ST[room].walls;
+    for(const cp of cps){
+      const P=cpPoint(cp,m), dSP=Math.max(0.3,d3(SRC,P)), blk=edgeBlocked(SRC,P);
+      const aR=Math.sqrt(cp.Sa)/2;
+      t0=Math.min(t0,(dSP+d3(P,m))/C);
+      caps.forEach((cap,ci)=>{
+        const ims=cp.ap? imgList(P,box,walls,room==="outside"?1:3,false) : [{x:P.x,y:P.y,z:P.z,r:[1,1,1,1,1,1],n:0}];
+        for(const im of ims){
+          const d=Math.max(0.05,d3(im,cap)), t=(dSP+d)/C, phi=Math.atan2(im.y-cap.y,im.x-cap.x), cg=pgain(m,phi,cap.ax), a=new Float32Array(NB);
+          let dirf=null;
+          if(cp.ap&&im.n===0){const vx=cap.x-P.x,vy=cap.y-P.y,vz=cap.z-P.z,len=Math.hypot(vx,vy,vz)||1;
+            const cs=(vx*cp.n[0]+vy*cp.n[1]+vz*cp.n[2])/len; dirf=[0.3,0.5,0.8,1.2,1.8,2.5].map(p=>Math.pow(Math.max(0.02,(1+cs)/2),p));}
+          for(let b=0;b<NB;b++){
+            let v=Math.sqrt(cp.tau[b])*im.r[b]*cg*Math.exp(-AIR[b]*(dSP+d)/2);
+            v*= cp.ap? (1/dSP)*(aR/(aR+d))*(dirf?dirf[b]:0.6) : 1/(dSP+d);
+            if(blk)v*=BLOCK[b]; a[b]=v;}
+          arr[ci].push({t,a});
+        }
+      });
+      for(let b=0;b<NB;b++){
+        if(R2) E[b]+=16*Math.PI/H1.R[b]*cp.tau[b]*cp.Sa/R2.A[b];
+        else E[b]+=2*cp.tau[b]*cp.Sa/(H1.R[b]*Math.max(1,d3(P,m))**2);
+      }
+    }
+    const d2=R2?R2.T.map(t=>13.82/t):null, dre=DRE[MTYPE[m.type].pat];
+    tails.push({t0,E:E.map(v=>v*dre),d1,d2}); m._t0=t0;
+    tEnd=t0+1.3*Math.max(T1,R2?Math.max(...R2.T):0)+0.25;
+  }
+  tEnd=Math.min(tEnd,9);
+  const len=Math.ceil(tEnd*fs), out=[new Float32Array(len),new Float32Array(len)];
+  const R=rng(([...m.id].reduce((s,c)=>s*31+c.charCodeAt(0),7))^0x9e3779b9);
+  const noise=[0,1].map(()=>{const n=new Float32Array(len);for(let i=0;i<len;i++)n[i]=(R()+R()+R()-1.5)*2;return n;});
+  if(MTYPE[m.type].cfg==="mono") noise[1]=noise[0];
+  const tone=MTYPE[m.type].tone.map(db=>Math.pow(10,db/20));
+  const buf=new Float32Array(len);
+  for(let b=0;b<NB;b++){
+    for(let ch=0;ch<2;ch++){
+      buf.fill(0);
+      for(const e of arr[ch]){const p=e.t*fs,i=Math.floor(p),f=p-i;if(i+1>=len)continue;buf[i]+=e.a[b]*(1-f);buf[i+1]+=e.a[b]*f;}
+      for(const tl of tails){
+        const n0=Math.max(0,Math.floor(tl.t0*fs)), dd1=tl.d1[b], nz=noise[ch];
+        if(tl.d2){const dd2=tl.d2[b], same=Math.abs(dd1-dd2)<1e-3;
+          const sum=same? fs/(dd1*dd1) : fs*Math.abs(1/dd1-1/dd2), sc=Math.sqrt(tl.E[b]/sum);
+          for(let n=n0;n<len;n++){const t=(n-n0)/fs;const e=same? t*Math.exp(-dd1*t) : Math.abs(Math.exp(-dd1*t)-Math.exp(-dd2*t));buf[n]+=sc*Math.sqrt(e)*nz[n];}
+        } else {
+          const k=Math.exp(-dd1/fs), sum=1/(1-k), sc=Math.sqrt(tl.E[b]/sum);
+          let env=1;
+          for(let n=n0;n<len;n++){const fw=tl.fade?tl.fade(n/fs):1; if(fw>0) buf[n]+=sc*Math.sqrt(env*fw)*nz[n]; env*=k;}
+        }
+      }
+      bandFilter(buf,b,fs);
+      const o=out[ch], tg=tone[b]; for(let n=0;n<len;n++)o[n]+=buf[n]*tg;
+    }
+  }
+  let E=0; for(let ch=0;ch<2;ch++){const o=out[ch];for(let n=0;n<len;n++)E+=o[n]*o[n];}
+  const env=new Float32Array(400), blk=Math.floor(fs*0.01);
+  for(let i=0;i<400;i++){let mx=0;const s=i*blk;for(let n=s;n<s+blk&&n<len;n++){const v=Math.abs(out[0][n])+Math.abs(out[1][n]);if(v>mx)mx=v;}env[i]=mx;}
+  m.ir={L:out[0],R:out[1],len,E,env,room,fs,t0:m._t0||0};
+}
+
+/* ---------- audio ---------- */
+const ctx=new (window.AudioContext||window.webkitAudioContext)();
+const FS=ctx.sampleRate;
+const master=ctx.createGain(), lim=ctx.createDynamicsCompressor(), inBus=ctx.createGain(), dryG=ctx.createGain();
+lim.threshold.value=-3;lim.knee.value=2;lim.ratio.value=20;lim.attack.value=0.002;lim.release.value=0.12;
+/* バス：各マイク → グループ → 泥カットEQ → エアシェルフ → グルーコンプ → テープ → マスター */
+const busIn=ctx.createGain(), mud=ctx.createBiquadFilter(), air=ctx.createBiquadFilter();
+const glue=ctx.createDynamicsCompressor(), glueOut=ctx.createGain(), glueBy=ctx.createGain(), tapeIn=ctx.createGain();
+const tape=ctx.createWaveShaper(), tapeDC=ctx.createBiquadFilter(), tapeLP=ctx.createBiquadFilter(), tapeOut=ctx.createGain(), tapeDry=ctx.createGain(), limOut=ctx.createGain();
+mud.type="peaking";mud.frequency.value=200;mud.Q.value=0.8;air.type="highshelf";air.frequency.value=12000;
+glue.threshold.value=-18;glue.ratio.value=2;glue.knee.value=8;glue.attack.value=0.03;glue.release.value=0.3;
+/* テープ：小信号で利得 1、偶数次のための非対称分は DC ブロッカーで除去 */
+const TK=1.8, TB=0.06, TSLOPE=1-Math.tanh(TK*TB)**2;
+tape.oversample="2x";tapeDC.type="highpass";tapeDC.frequency.value=8;tapeDC.Q.value=0.7;tapeLP.type="lowpass";tapeLP.frequency.value=16000;tapeLP.Q.value=0.5;
+(function(){const n=4096,c=new Float32Array(n);for(let i=0;i<n;i++){const x=i/(n-1)*2-1;c[i]=(Math.tanh(TK*(x+TB))-Math.tanh(TK*TB))/TK/TSLOPE;}tape.curve=c;})();
+busIn.connect(mud);mud.connect(air);
+air.connect(glue);glue.connect(glueOut);glueOut.connect(tapeIn); air.connect(glueBy);glueBy.connect(tapeIn);
+tapeIn.connect(tape);tape.connect(tapeDC);tapeDC.connect(tapeLP);tapeLP.connect(tapeOut);tapeOut.connect(master);
+tapeIn.connect(tapeDry);tapeDry.connect(master);
+inBus.connect(dryG);dryG.connect(busIn);master.connect(lim);lim.connect(limOut);limOut.connect(ctx.destination);
+const BUS={eq:true,glue:true,tape:false}, MAKEUP={glue:1,lim:1};
+function applyBus(){const t=ctx.currentTime;
+  mud.gain.setTargetAtTime(BUS.eq?-1.5:0,t,0.02); air.gain.setTargetAtTime(BUS.eq?1.5:0,t,0.02);
+  glueOut.gain.setTargetAtTime(BUS.glue?1/MAKEUP.glue:0,t,0.03); glueBy.gain.setTargetAtTime(BUS.glue?0:1,t,0.03);
+  tapeOut.gain.setTargetAtTime(BUS.tape?1:0,t,0.03); tapeDry.gain.setTargetAtTime(BUS.tape?0:1,t,0.03);
+  limOut.gain.setTargetAtTime(1/MAKEUP.lim,t,0.03);}
+applyBus();
+/* DynamicsCompressor は自動メイクアップゲインを持つので、小信号での利得を実測して打ち消す */
+async function measureMakeup(){
+  const OAC=window.OfflineAudioContext||window.webkitOfflineAudioContext; if(!OAC)return;
+  const one=async(setup)=>{const oc=new OAC(1,Math.round(FS*0.4),FS), o=oc.createOscillator(), g=oc.createGain(), c=oc.createDynamicsCompressor();
+    o.frequency.value=1000; g.gain.value=0.01; setup(c); o.connect(g); g.connect(c); c.connect(oc.destination); o.start();
+    const d=(await oc.startRendering()).getChannelData(0); let s=0,n=0; for(let i=Math.round(FS*0.2);i<d.length;i++){s+=d[i]*d[i];n++;}
+    return Math.sqrt(s/n)/(0.01/Math.SQRT2);};
+  try{
+    MAKEUP.lim=await one(c=>{c.threshold.value=lim.threshold.value;c.knee.value=lim.knee.value;c.ratio.value=lim.ratio.value;c.attack.value=lim.attack.value;c.release.value=lim.release.value;});
+    MAKEUP.glue=await one(c=>{c.threshold.value=glue.threshold.value;c.knee.value=glue.knee.value;c.ratio.value=glue.ratio.value;c.attack.value=glue.attack.value;c.release.value=glue.release.value;});
+    // 先読み遅延（サンプル数）
+    const oc=new OAC(1,Math.round(FS*0.1),FS), b=oc.createBuffer(1,8,FS); b.getChannelData(0)[0]=0.01;
+    const s=oc.createBufferSource(), c=oc.createDynamicsCompressor(); s.buffer=b; s.connect(c); c.connect(oc.destination); s.start();
+    const d=(await oc.startRendering()).getChannelData(0); let k=0; for(let i=1;i<d.length;i++) if(Math.abs(d[i])>Math.abs(d[k])) k=i; MAKEUP.lat=k;
+  }catch(e){}
+  applyBus();
+}
+const dbg=db=>db<=-59.9?0:Math.pow(10,db/20);
+let player=null, playing=false, srcBuf=null, fileBuf=null;
+for(const k in GROUPS){GROUPS[k].db=0;GROUPS[k].g=ctx.createGain();GROUPS[k].g.connect(busIn);}
+for(const m of MICS){m.g=ctx.createGain();m.hp=ctx.createBiquadFilter();m.hp.type="highpass";m.hp.Q.value=0.7;m.hp.frequency.value=10;
+  m.hp.connect(m.g);m.conv=null;m.connected=false;}
+function wireGroup(m){try{m.g.disconnect();}catch(e){} m.g.connect(GROUPS[m.grp].g);}
+
+function irScale(m){return S.gm?Math.sqrt(0.5/m.ir.E):Math.sqrt(0.5/1.5);}
+/* IR の差し替え：入力だけを 30 ms で新しい畳み込みへ移し、古い畳み込みの残響は自然に鳴り切らせてから外す */
+function installIR(m,at){
+  if(!m.ir)return;
+  const now=Math.max(ctx.currentTime,at??ctx.currentTime);
+  m.hp.frequency.setTargetAtTime(m.hpf>0?m.hpf:10,ctx.currentTime,0.02);
+  const sh=m.align?Math.max(0,Math.floor((m.ir.t0-0.002)*FS)):0, n=m.ir.len-sh;
+  const sc=irScale(m)*(m.pol?-1:1), w=m.width;
+  const b=ctx.createBuffer(2,n,FS), L=new Float32Array(n), R=new Float32Array(n);
+  for(let i=0;i<n;i++){const l=m.ir.L[i+sh],r=m.ir.R[i+sh],M=(l+r)/2,Sd=(l-r)/2*w;L[i]=(M+Sd)*sc;R[i]=(M-Sd)*sc;}
+  b.copyToChannel(L,0);b.copyToChannel(R,1);
+  const c=ctx.createConvolver(); c.normalize=false; c.channelCount=1; c.channelCountMode="explicit"; c.buffer=b;
+  const ig=ctx.createGain(); ig.connect(c); c.connect(m.hp);
+  const old=m.conv, live=old&&old.on;
+  ig.gain.setValueAtTime(live?0:1,ctx.currentTime);
+  m.conv={c,ig,on:false}; route();
+  if(live){
+    ig.gain.setValueAtTime(0,now); ig.gain.linearRampToValueAtTime(1,now+0.03);
+    old.ig.gain.setValueAtTime(1,now); old.ig.gain.linearRampToValueAtTime(0,now+0.03);
+    const ring=(now-ctx.currentTime)+old.c.buffer.duration+0.3;
+    setTimeout(()=>{try{inBus.disconnect(old.ig);}catch(e){} try{old.c.disconnect();}catch(e){}},ring*1000);
+  } else if(old){ try{inBus.disconnect(old.ig);}catch(e){} try{old.c.disconnect();}catch(e){} }
+}
+let DRY_DB=-60;
+function route(){
+  const anySolo=MICS.some(m=>m.solo);
+  for(const m of MICS){
+    if(!m.conv)continue;
+    const want=!m.mute&&(!anySolo||m.solo)&&m.db>-59.9;
+    if(want&&!m.conv.on){inBus.connect(m.conv.ig);m.conv.on=true;}
+    if(!want&&m.conv.on){try{inBus.disconnect(m.conv.ig);}catch(e){}m.conv.on=false;}
+    m.g.gain.setTargetAtTime(want?dbg(m.db):0,ctx.currentTime,0.02);
+  }
+  dryG.gain.setTargetAtTime(anySolo?0:dbg(DRY_DB),ctx.currentTime,0.02);
+}
+
+function synth(kind){
+  const bpm=76,beat=60/bpm,dur=16*beat+2.5,n=Math.ceil(dur*FS),x=new Float32Array(n),R=rng(1234);
+  const add=(t0,len,fn)=>{const i0=Math.floor(t0*FS),N=Math.floor(len*FS);for(let i=0;i<N&&i0+i<n;i++)x[i0+i]+=fn(i/FS);};
+  if(kind==="click"){for(let t=0.3;t<dur-2;t+=3){const i=Math.floor(t*FS);x[i]=1;x[i+1]=-0.6;x[i+2]=0.2;}return x;}
+  if(kind!=="keys"){
+    for(let bar=0;bar<4;bar++){const t=bar*4*beat;
+      for(const k of [0,2,2.5]) add(t+k*beat,0.6,u=>Math.sin(2*Math.PI*(45*u+65*(1-Math.exp(-30*u))/30))*Math.exp(-u*7)*0.9);
+      for(const k of [1,3]) add(t+k*beat,0.4,u=>((R()*2-1)*Math.exp(-u*16)*0.5+Math.sin(2*Math.PI*190*u)*Math.exp(-u*25)*0.3));
+      for(let k=0;k<8;k++) add(t+k*beat/2,0.08,u=>(R()*2-1)*Math.exp(-u*60)*0.12*(k%2?0.6:1));
+    }
+  }
+  if(kind!=="drums"){
+    const chords=[[57,60,64,69],[53,57,60,65],[48,55,60,64],[50,55,59,62]], pat=[0,1,2,3,2,1,2,3];
+    for(let bar=0;bar<4;bar++)for(let s=0;s<8;s++){const midi=chords[bar][pat[s]]+12,f=440*Math.pow(2,(midi-69)/12);
+      add(bar*4*beat+s*beat/2,1.8,u=>{let v=0;for(let h=1;h<=6;h++)v+=Math.sin(2*Math.PI*f*h*u)/Math.pow(h,1.5)*Math.exp(-u*(1.5+h*0.9));return v*Math.min(1,u/0.003)*0.2;});}
+  }
+  let pk=0;for(let i=0;i<n;i++)pk=Math.max(pk,Math.abs(x[i]));for(let i=0;i<n;i++)x[i]*=0.8/(pk||1);
+  return x;
+}
+function sourceBuffer(){
+  const k=$("srcSel").value;
+  if(k==="file"&&fileBuf)return fileBuf;
+  const x=synth(k==="file"?"mix":k), b=ctx.createBuffer(1,x.length,FS); b.copyToChannel(x,0); return b;
+}
+function startPlay(){
+  stopPlay(); srcBuf=sourceBuffer();
+  player=ctx.createBufferSource(); player.buffer=srcBuf; player.loop=true;
+  const mono=ctx.createGain(); mono.channelCount=1; mono.channelCountMode="explicit";
+  player.connect(mono); mono.connect(inBus); player.start(); player._m=mono; playing=true;
+}
+function stopPlay(){ if(player){try{player.stop();}catch(e){} player.disconnect(); player._m.disconnect(); player=null;} playing=false; }
+
+/* ---------- compute scheduling ---------- */
+const $=id=>document.getElementById(id);
+let busy=false, pending=new Set();
+function setStatus(t){$("status").textContent=t;}
+function schedule(ids){ for(const i of ids)pending.add(i); if(!busy) runQueue(); }
+async function runQueue(){
+  busy=true;
+  while(pending.size){
+    computeStats(); updateZ(); HALL_IMGS=hallImages();
+    const ids=[...pending]; pending.clear(); let k=0;
+    for(const id of ids){ const m=MICS.find(x=>x.id===id);
+      setStatus(`IR 計算中 ${++k}/${ids.length}（${m.name}）`); await new Promise(r=>setTimeout(r,0));
+      computeIR(m,FS); installIR(m); drawThumb(m); updateStripInfo(m);
+      if(pending.size&&ids.length>1&&pending.size>=MICS.length)break;
+    }
+  }
+  busy=false; setStatus(`IR ${MICS.length}/${MICS.length} 計算済み · ${FS/1000} kHz`); draw();
+}
+const ALL=()=>MICS.map(m=>m.id);
+let debT=null; function debounceAll(ms=280){clearTimeout(debT);debT=setTimeout(()=>schedule(ALL()),ms);}
+let walkT=0; function walkRecalc(){const now=performance.now(); if(now-walkT>260){walkT=now;schedule(["wk"]);} else {clearTimeout(walkRecalc._t);walkRecalc._t=setTimeout(()=>schedule(["wk"]),270);}}
+
+/* ---------- UI: strips ---------- */
+const COLORS={hall:"--pool",neighbor:"--deep",corridor:"--mute",outside:"--grass-ink",basement:"--concrete",walk:"--ink"};
+function tok(n){return getComputedStyle(document.documentElement).getPropertyValue(n).trim();}
+function micColor(m){
+  const r=m.room; if(r==="hall")return tok("--pool"); if(r==="walk")return tok("--ink"); if(r==="neighbor")return tok("--deep");
+  if(r==="corridor")return tok("--mute"); if(r==="outside")return "#6f8a4f"; return tok("--rope")==="#e2664f"?"#8c979a":"#7a8285";
+}
+function buildStrips(){
+  const box=$("strips"); box.innerHTML="";
+  for(const m of MICS){
+    const row=document.createElement("div"); row.className="strip";
+    row.innerHTML=`<div class="dot" id="dot_${m.id}">${m.k}</div>
+      <div class="nm">${m.name}<small id="info_${m.id}">—</small></div>
+      <div class="fd"><input type="range" id="f_${m.id}" min="-60" max="6" step="0.5" value="${m.db}" aria-label="${m.name}のレベル"></div>
+      <div class="db" id="v_${m.id}"></div>
+      <div class="ms"><button type="button" id="mu_${m.id}">M</button><button type="button" class="solo" id="so_${m.id}">S</button></div>
+      <canvas id="th_${m.id}" width="240" height="56"></canvas>
+      <div class="opts">
+        <select id="ty_${m.id}" aria-label="${m.name}のマイク">${Object.entries(MTYPE).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join("")}</select>
+        <label>幅 <input type="range" id="w_${m.id}" min="0" max="1.6" step="0.05" style="width:70px"><output id="wo_${m.id}"></output></label>
+        <select id="hp_${m.id}" aria-label="${m.name}のローカット"><option value="0">HPF off</option><option value="60">HPF 60</option><option value="80">HPF 80</option><option value="100">HPF 100</option><option value="120">HPF 120</option></select>
+        <select id="gr_${m.id}" aria-label="${m.name}のグループ">${Object.entries(GROUPS).map(([k,v])=>`<option value="${k}">→ ${v.n}</option>`).join("")}</select>
+        <button type="button" id="po_${m.id}" title="極性反転">Ø</button>
+        <button type="button" id="al_${m.id}" title="直接音の到達時間を揃える">ALIGN</button>
+      </div>`;
+    box.appendChild(row);
+    const f=row.querySelector("#f_"+m.id);
+    f.addEventListener("input",()=>{m.db=+f.value;syncStrip(m);route();});
+    row.querySelector("#mu_"+m.id).onclick=()=>{m.mute=!m.mute;syncStrip(m);route();};
+    row.querySelector("#so_"+m.id).onclick=()=>{m.solo=!m.solo;syncStrip(m);route();};
+    row.querySelector(".dot").onclick=()=>{SEL=m;syncSel();draw();};
+    $("ty_"+m.id).onchange=e=>{m.type=e.target.value;if(MTYPE[m.type].cfg==="mono")m.width=0;else if(m.width===0)m.width=1;syncStrip(m);schedule([m.id]);};
+    $("w_"+m.id).oninput=e=>{m.width=+e.target.value;syncStrip(m);clearTimeout(m._wt);m._wt=setTimeout(()=>installIR(m),120);};
+    $("hp_"+m.id).onchange=e=>{m.hpf=+e.target.value;m.hp.frequency.setTargetAtTime(m.hpf>0?m.hpf:10,ctx.currentTime,0.02);};
+    $("gr_"+m.id).onchange=e=>{m.grp=e.target.value;wireGroup(m);};
+    $("po_"+m.id).onclick=()=>{m.pol=!m.pol;syncStrip(m);installIR(m);};
+    $("al_"+m.id).onclick=()=>{m.align=!m.align;syncStrip(m);installIR(m);};
+    syncStrip(m);
+  }
+  paintDots();
+}
+function syncStrip(m){
+  $("f_"+m.id).value=m.db; $("v_"+m.id).textContent=m.db<=-59.9?"OFF":(m.db>0?"+":"")+m.db.toFixed(1);
+  $("mu_"+m.id).classList.toggle("on",m.mute); $("so_"+m.id).classList.toggle("on",m.solo);
+  $("ty_"+m.id).value=m.type; const mono=MTYPE[m.type].cfg==="mono";
+  $("w_"+m.id).value=m.width; $("w_"+m.id).disabled=mono; $("wo_"+m.id).textContent=mono?"MONO":Math.round(m.width*100)+"%";
+  $("hp_"+m.id).value=String(m.hpf); $("gr_"+m.id).value=m.grp;
+  $("po_"+m.id).classList.toggle("on",m.pol); $("al_"+m.id).classList.toggle("on",m.align);
+}
+function buildGroups(){
+  const box=$("groups"); box.innerHTML="";
+  for(const [k,gp] of Object.entries(GROUPS)){
+    const d=document.createElement("label"); d.className="grp";
+    d.innerHTML=`<span>${gp.n}</span><input type="range" id="g_${k}" min="-30" max="6" step="0.5" value="0"><output id="go_${k}">0.0 dB</output>`;
+    box.appendChild(d);
+    d.querySelector("input").oninput=e=>{gp.db=+e.target.value;$("go_"+k).textContent=(gp.db>0?"+":"")+gp.db.toFixed(1)+" dB";gp.g.gain.setTargetAtTime(dbg(gp.db),ctx.currentTime,0.02);};
+  }
+}
+function applyPreset(key){
+  const p=PRESETS[key]; let retype=[];
+  for(const m of MICS){const v=p.m[m.id]; if(!v)continue; m.db=v[0]; m.mute=false; m.solo=false;
+    if(v.length>1){ if(m.type!==v[1])retype.push(m.id); m.type=v[1]; m.width=v[2]; m.hpf=v[3];
+      m.grp=m.room==="hall"?(m.rel&&!m.abs?"close":m.id==="pl"||m.id==="wk"?"room":"mid"):"far"; wireGroup(m); }
+    m.pol=false; m.align=false; syncStrip(m);
+    m.hp.frequency.setTargetAtTime(m.hpf>0?m.hpf:10,ctx.currentTime,0.02);
+  }
+  $("dry").value=p.dry; $("dry").dispatchEvent(new Event("input"));
+  route();
+  for(const m of MICS) if(!retype.includes(m.id)) installIR(m);
+  if(retype.length) schedule(retype);
+}
+function paintDots(){for(const m of MICS){const d=$("dot_"+m.id);if(d){d.style.background=micColor(m);d.style.color=m.room==="walk"?tok("--panel"):"#fff";}}}
+function updateStripInfo(m){
+  const el=$("info_"+m.id); if(!el)return;
+  const d=d3(SRC,m), phys=m.ir?10*Math.log10(m.ir.E):0, rn={hall:"ホール",corridor:"廊下",neighbor:"隣室",outside:"屋外",basement:"地下"}[micRoom(m)];
+  el.textContent=`${rn} · ${d.toFixed(1)} m · 物理 ${phys>=0?"+":""}${phys.toFixed(1)} dB`;
+}
+function drawThumb(m){
+  const cv=$("th_"+m.id); if(!cv||!m.ir)return; const g=cv.getContext("2d"), w=cv.width, h=cv.height;
+  g.clearRect(0,0,w,h); g.fillStyle=tok("--tile"); g.fillRect(0,0,w,h);
+  const env=m.ir.env, sc=irScale(m); g.beginPath(); g.moveTo(0,h);
+  for(let i=0;i<400;i++){const db=20*Math.log10(env[i]*sc+1e-9), y=h-Math.max(0,Math.min(1,(db+66)/66))*h; g.lineTo(i/400*w,y);}
+  g.lineTo(w,h); g.closePath(); g.fillStyle=micColor(m); g.globalAlpha=0.75; g.fill(); g.globalAlpha=1;
+  g.fillStyle=tok("--mute"); for(let s=1;s<4;s++){g.fillRect(s/4*w,h-6,1,6);}
+}
+
+/* ---------- UI: space panel ---------- */
+function buildSpace(){
+  for(const sel of document.querySelectorAll("select[data-k]")){
+    sel.innerHTML=Object.entries(MAT).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join("");
+    sel.addEventListener("change",()=>{S.mat[sel.dataset.k]=sel.value;debounceAll(50);});
+  }
+  $("contents").innerHTML=Object.entries(CONTENTS).map(([k,v])=>`<option value="${k}">${v.n}</option>`).join("");
+  $("contents").onchange=e=>{S.contents=e.target.value;debounceAll(50);};
+  $("filled").onchange=e=>{S.filled=e.target.value==="1";updateZ();debounceAll(50);draw();};
+  $("era").onchange=e=>{const p=ERA[e.target.value];S.filled=p.filled;S.contents=p.contents;S.win=p.win;S.mat={...p.mat};syncSpace();updateZ();debounceAll(50);draw();};
+  const rng2=(id,key,fmt,dims)=>{const el=$(id);el.addEventListener("input",()=>{S[key]=+el.value;$(id+"o").textContent=fmt(S[key]);
+    if(dims){if(key==="L"&&S.BX>S.L-4)S.BX=S.L-4; if(key==="W"&&S.BY>S.W-3)S.BY=S.W-3; clampAll();updateZ();}
+    draw();debounceAll(300);});};
+  rng2("win","win",v=>Math.round(v*100)+"%");
+  rng2("dL","L",v=>v.toFixed(1)+" m",true); rng2("dW","W",v=>v.toFixed(1)+" m",true);
+  rng2("dH","H",v=>v.toFixed(2)+" m",true); rng2("dD","D",v=>v.toFixed(2)+" m",true);
+  for(const [id,k] of [["d_corr","corr"],["d_nb","nb"],["d_win","win"],["d_drain","drain"]]){
+    $(id).onchange=e=>{S.doors[k]=e.target.checked;draw();debounceAll(50);};
+  }
+  syncSpace();
+}
+function syncSpace(){
+  for(const sel of document.querySelectorAll("select[data-k]")) sel.value=S.mat[sel.dataset.k];
+  $("contents").value=S.contents; $("filled").value=S.filled?"1":"0";
+  for(const [id,key,fmt] of [["win","win",v=>Math.round(v*100)+"%"],["dL","L",v=>v.toFixed(1)+" m"],["dW","W",v=>v.toFixed(1)+" m"],["dH","H",v=>v.toFixed(2)+" m"],["dD","D",v=>v.toFixed(2)+" m"]]){$(id).value=S[key];$(id+"o").textContent=fmt(S[key]);}
+  $("d_corr").checked=S.doors.corr;$("d_nb").checked=S.doors.nb;$("d_win").checked=S.doors.win;$("d_drain").checked=S.doors.drain;
+}
+function renderStats(){
+  const rows=[["ホール（プール）",ST.hall],["廊下",ST.corridor],["隣の部屋",ST.neighbor],["地下機械室",ST.basement]];
+  const mx=Math.max(...rows.flatMap(r=>r[1].T));
+  $("rt").innerHTML=`<tr><th>T60（秒）</th>${BANDS.map(b=>`<th>${b>=1000?b/1000+"k":b} Hz</th>`).join("")}<th>V m³</th></tr>`+
+    rows.map(([n,r])=>`<tr><td>${n}</td>${r.T.map(t=>`<td class="rt">${t.toFixed(2)}<i style="width:${(t/mx*100).toFixed(0)}%"></i></td>`).join("")}<td>${Math.round(r.V)}</td></tr>`).join("");
+  const h=ST.hall, T5=h.T[2], rc=0.057*Math.sqrt(h.V/T5), fsch=2000*Math.sqrt(T5/h.V), tm=Math.sqrt(h.V);
+  $("facts").innerHTML=`<span>臨界距離 @500 Hz <b>${rc.toFixed(2)} m</b></span><span>シュレーダー周波数 <b>${Math.round(fsch)} Hz</b></span><span>混合時間 <b>${Math.round(tm)} ms</b></span><span>平均吸音率 @500 Hz <b>${h.ab[2].toFixed(3)}</b></span><span>内表面積 <b>${Math.round(h.S)} m²</b></span>`;
+}
+
+/* ---------- plan canvas ---------- */
+const cv=$("plan"); let VW=null;
+function view(){const g=geo();const x0=-2.5,x1=S.L+8.8,y0=-5.2,y1=S.W+4.2;const w=cv.clientWidth;const sc=w/(x1-x0);return {x0,y0,sc,w,h:(y1-y0)*sc};}
+const tx=x=>(x-VW.x0)*VW.sc, ty=y=>(y-VW.y0)*VW.sc, fx=px=>px/VW.sc+VW.x0, fy=py=>py/VW.sc+VW.y0;
+function draw(){
+  VW=view(); const dpr=window.devicePixelRatio||1;
+  cv.style.height=VW.h+"px"; cv.width=Math.round(VW.w*dpr); cv.height=Math.round(VW.h*dpr);
+  const g=cv.getContext("2d"); g.setTransform(dpr,0,0,dpr,0,0);
+  const t={bg:tok("--bg"),ink:tok("--ink"),mute:tok("--mute"),line:tok("--line"),pool:tok("--pool"),deep:tok("--deep"),rope:tok("--rope"),grass:tok("--grass"),con:tok("--concrete"),tile:tok("--tile"),panel:tok("--panel")};
+  const G=geo(), sc=VW.sc;
+  g.fillStyle=t.grass; g.fillRect(0,0,VW.w,VW.h);
+  // creek hint
+  g.strokeStyle=t.pool; g.globalAlpha=.35; g.lineWidth=2; g.beginPath();
+  for(let x=-2.5;x<=S.L+8.8;x+=0.5){const y=-4.4+Math.sin(x*0.7)*0.25; x===-2.5?g.moveTo(tx(x),ty(y)):g.lineTo(tx(x),ty(y));} g.stroke(); g.globalAlpha=1;
+  g.fillStyle=t.mute; g.font=`500 11px ${tok("--f-mono")}`; g.fillText("小川・池側（北）",tx(-2),ty(-3.6));
+  const room=(b,fill)=>{g.fillStyle=fill;g.fillRect(tx(b.x0),ty(b.y0),(b.x1-b.x0)*sc,(b.y1-b.y0)*sc);};
+  room(G.hall,t.tile); room(G.corridor,t.panel); room(G.neighbor,t.panel);
+  // tile grid on deck
+  g.strokeStyle=t.line; g.lineWidth=0.5; g.beginPath();
+  for(let x=1;x<S.L;x+=1){g.moveTo(tx(x),ty(0));g.lineTo(tx(x),ty(S.W));} for(let y=1;y<S.W;y+=1){g.moveTo(tx(0),ty(y));g.lineTo(tx(S.L),ty(y));} g.stroke();
+  // basin
+  g.fillStyle=S.filled?t.pool:t.deep; g.globalAlpha=S.filled?.55:.22; g.fillRect(tx(G.bx0),ty(G.by0),S.BX*sc,S.BY*sc); g.globalAlpha=1;
+  g.strokeStyle=t.pool; g.lineWidth=2; g.strokeRect(tx(G.bx0),ty(G.by0),S.BX*sc,S.BY*sc);
+  const lanes=Math.max(3,Math.round(S.BY/2)); g.setLineDash([6,4]); g.strokeStyle=t.rope; g.globalAlpha=.5; g.lineWidth=1.2;
+  for(let i=1;i<lanes;i++){const y=G.by0+S.BY*i/lanes;g.beginPath();g.moveTo(tx(G.bx0+0.4),ty(y));g.lineTo(tx(G.bx1-0.4),ty(y));g.stroke();} g.setLineDash([]); g.globalAlpha=1;
+  // steps into the pool
+  g.strokeStyle=t.mute; g.lineWidth=1; for(let i=0;i<4;i++){const x=G.bx0+0.2+i*0.3;g.beginPath();g.moveTo(tx(x),ty(G.by0+0.2));g.lineTo(tx(x),ty(G.by0+1.3));g.stroke();}
+  g.fillStyle=t.mute; g.fillText(S.filled?"満水":`槽 −${S.D.toFixed(1)} m`,tx(G.bx1)-70,ty(G.by1)-6);
+  // basement outline
+  g.setLineDash([3,4]); g.strokeStyle=t.mute; g.lineWidth=1; g.strokeRect(tx(G.bx0)+5,ty(G.by0)+5,S.BX*sc-10,S.BY*sc-10); g.setLineDash([]);
+  g.fillText("B1 地下機械室（槽の下）",tx(G.bx0)+10,ty(G.by1)-10);
+  if(S.doors.drain){g.beginPath();g.arc(tx(G.bx0+S.BX/2),ty(G.by0+S.BY/2),4,0,7);g.strokeStyle=t.mute;g.stroke();}
+  // walls
+  g.strokeStyle=t.ink; g.lineWidth=Math.max(3,0.3*sc);
+  const wall=(b)=>g.strokeRect(tx(b.x0),ty(b.y0),(b.x1-b.x0)*sc,(b.y1-b.y0)*sc);
+  wall(G.hall); g.lineWidth=Math.max(2,0.2*sc); wall(G.corridor); wall(G.neighbor);
+  // windows on north wall
+  const nwin=8, seg=S.L/nwin, wl=seg*Math.min(0.9,S.win/0.6*0.9);
+  g.strokeStyle=t.pool; g.lineWidth=Math.max(3,0.3*sc)-1;
+  for(let i=0;i<nwin;i++){const cx=seg*(i+0.5);g.beginPath();g.moveTo(tx(cx-wl/2),ty(0));g.lineTo(tx(cx+wl/2),ty(0));g.stroke();}
+  if(S.doors.win){g.strokeStyle=t.rope;g.lineWidth=3;g.beginPath();g.moveTo(tx(S.L/2-0.6),ty(-0.05));g.lineTo(tx(S.L/2+0.6),ty(-0.05));g.stroke();}
+  // doors
+  const door=(x,y,horiz,open)=>{g.fillStyle=t.tile; if(horiz)g.fillRect(tx(x-0.6),ty(y-0.2),1.2*sc,0.7*sc); else g.fillRect(tx(x-0.2),ty(y-0.6),0.7*sc,1.2*sc);
+    g.strokeStyle=open?t.pool:t.ink;g.lineWidth=2;g.beginPath();
+    if(open){ if(horiz){g.moveTo(tx(x-0.6),ty(y+0.15));g.lineTo(tx(x-0.6),ty(y+1.3));g.arc(tx(x-0.6),ty(y+0.15),1.15*sc,Math.PI/2,0,true);} else {g.moveTo(tx(x+0.15),ty(y-0.6));g.lineTo(tx(x+1.3),ty(y-0.6));g.arc(tx(x+0.15),ty(y-0.6),1.15*sc,0,Math.PI/2);} g.globalAlpha=.6; g.stroke(); g.globalAlpha=1;}
+    else { if(horiz){g.moveTo(tx(x-0.6),ty(y+0.15));g.lineTo(tx(x+0.6),ty(y+0.15));} else {g.moveTo(tx(x+0.15),ty(y-0.6));g.lineTo(tx(x+0.15),ty(y+0.6));} g.stroke(); }};
+  door(S.L*0.22,S.W,true,S.doors.corr); door(S.L,G.nbW/2,false,S.doors.nb);
+  // labels
+  g.fillStyle=t.mute; g.fillText("廊下",tx(1),ty(S.W+1.7)); g.fillText("隣の部屋（ブース／ラウンジ）",tx(S.L+0.6),ty(1)); g.fillText("ホール＝旧プール",tx(0.5),ty(0.9));
+  // rings
+  g.setLineDash([2,5]); g.strokeStyle=t.rope; g.globalAlpha=.4; g.lineWidth=1;
+  for(const r of [1,4,10]){g.beginPath();g.arc(tx(SRC.x),ty(SRC.y),r*sc,0,7);g.stroke();g.fillStyle=t.rope;g.fillText(r+"m",tx(SRC.x+r*0.71)+2,ty(SRC.y-r*0.71));}
+  g.setLineDash([]); g.globalAlpha=1;
+  // scale bar
+  g.fillStyle=t.ink; g.fillRect(tx(S.L+1),ty(S.W+3.6),5*sc,3); g.fillText("5 m",tx(S.L+1),ty(S.W+3.4));
+  // source
+  g.fillStyle=t.rope; const s=8; g.fillRect(tx(SRC.x)-s,ty(SRC.y)-s,2*s,2*s);
+  g.fillStyle="#fff"; g.font=`700 10px ${tok("--f-body")}`; g.fillText("音",tx(SRC.x)-5,ty(SRC.y)+4);
+  // mics
+  for(const m of MICS){
+    const X=tx(m.x),Y=ty(m.y), col=micColor(m), r=m.room==="walk"?11:9;
+    if(m.face!==undefined){g.strokeStyle=col;g.lineWidth=1.5;for(const o of [-0.96,0.96]){g.beginPath();g.moveTo(X,Y);g.lineTo(X+Math.cos(m.face+o)*18,Y+Math.sin(m.face+o)*18);g.stroke();}}
+    g.beginPath();
+    if(m.room==="walk"){const a=HEADING;g.moveTo(X+Math.cos(a)*r*1.3,Y+Math.sin(a)*r*1.3);g.lineTo(X+Math.cos(a+2.4)*r,Y+Math.sin(a+2.4)*r);g.lineTo(X+Math.cos(a-2.4)*r,Y+Math.sin(a-2.4)*r);g.closePath();}
+    else g.arc(X,Y,r,0,7);
+    g.fillStyle=col; g.fill();
+    if(m.room==="basement"){g.setLineDash([2,2]);g.strokeStyle=t.ink;g.lineWidth=1;g.stroke();g.setLineDash([]);}
+    if(SEL===m){g.strokeStyle=t.rope;g.lineWidth=2;g.beginPath();g.arc(X,Y,r+4,0,7);g.stroke();}
+    if(m.room!=="walk"){g.fillStyle="#fff";g.font=`700 10px ${tok("--f-body")}`;g.fillText(m.k,X-5,Y+4);}
+  }
+  if(SEL===SRC){g.strokeStyle=t.ink;g.lineWidth=2;g.strokeRect(tx(SRC.x)-12,ty(SRC.y)-12,24,24);}
+  syncSel(true);
+}
+function syncSel(noDraw){
+  const o=SEL; if(!o)return;
+  const isSrc=o===SRC; $("selName").textContent=isSrc?"音源":o.name;
+  const r=isSrc?"hall":micRoom(o); const fl=r==="hall"?floorAt(o.x,o.y):r==="basement"?geo().basement.z0:0;
+  $("selInfo").textContent=`x ${o.x.toFixed(1)} · y ${o.y.toFixed(1)} · z ${o.z!==undefined?o.z.toFixed(2):"-"} m`+(isSrc?"":` · 音源から ${d3(SRC,o).toFixed(2)} m`);
+  const hs=$("selH"); const fixedRel=o.rel&&!o.abs;
+  hs.disabled=fixedRel; hs.max=(r==="hall"?S.H-fl-0.3:r==="basement"?2.2:r==="outside"?8:2.4).toFixed(2);
+  hs.value=fixedRel?(o.h0||0):o.h; $("selHo").textContent=fixedRel?"音源の高さに連動":(+o.h).toFixed(2)+" m";
+}
+function hit(px,py){
+  let best=null,bd=18;
+  const c=[SRC,...MICS];
+  for(const o of c){const d=Math.hypot(tx(o.x)-px,ty(o.y)-py);if(d<bd){bd=d;best=o;}}
+  return best;
+}
+let drag=null;
+cv.addEventListener("pointerdown",e=>{const r=cv.getBoundingClientRect();const o=hit(e.clientX-r.left,e.clientY-r.top);cv.focus();
+  if(o){drag=o;SEL=o;cv.setPointerCapture(e.pointerId);cv.style.cursor="grabbing";draw();}});
+cv.addEventListener("pointermove",e=>{if(!drag)return;const r=cv.getBoundingClientRect();let x=fx(e.clientX-r.left),y=fy(e.clientY-r.top);const G=geo();
+  if(drag===SRC){SRC.x=x;SRC.y=y;clampTo(SRC,G.hall,0.3);
+    if(S.follow)for(const m of MICS)if(m.rel){m.x=SRC.x+m.dx;m.y=SRC.y+m.dy;clampTo(m,G.hall);}
+    updateZ();draw();debounceAll(220);return;}
+  const m=drag;
+  if(m.room==="walk"){const rr=roomAt(x,y);if(!rr)return;const pdx=x-m.x,pdy=y-m.y;if(Math.hypot(pdx,pdy)>0.05)HEADING=Math.atan2(pdy,pdx);m.x=x;m.y=y;updateZ();draw();walkRecalc();return;}
+  m.x=x;m.y=y;clampTo(m,G[m.room]); if(m.rel){m.dx=m.x-SRC.x;m.dy=m.y-SRC.y;}
+  updateZ();draw();clearTimeout(m._t);m._t=setTimeout(()=>schedule([m.id]),160);});
+const endDrag=()=>{drag=null;cv.style.cursor="grab";};
+cv.addEventListener("pointerup",endDrag);cv.addEventListener("pointercancel",endDrag);
+$("selH").addEventListener("input",e=>{const o=SEL;if(!o)return;
+  if(o===SRC){SRC.h=+e.target.value;updateZ();draw();debounceAll(250);return;}
+  o.h=+e.target.value;updateZ();syncSel();clearTimeout(o._t);o._t=setTimeout(()=>schedule([o.id]),160);});
+$("follow").onchange=e=>{S.follow=e.target.checked;};
+
+// keyboard walk
+const keys=new Set();
+cv.addEventListener("keydown",e=>{const k=e.key.toLowerCase();if(["w","a","s","d","arrowup","arrowdown","arrowleft","arrowright"].includes(k)){keys.add(k);e.preventDefault();if(!walking){walking=true;lastT=performance.now();requestAnimationFrame(step);}}});
+cv.addEventListener("keyup",e=>keys.delete(e.key.toLowerCase()));
+cv.addEventListener("blur",()=>keys.clear());
+let walking=false,lastT=0;
+function step(now){
+  const dt=Math.min(0.05,(now-lastT)/1000);lastT=now;
+  let vx=0,vy=0; if(keys.has("w")||keys.has("arrowup"))vy--; if(keys.has("s")||keys.has("arrowdown"))vy++; if(keys.has("a")||keys.has("arrowleft"))vx--; if(keys.has("d")||keys.has("arrowright"))vx++;
+  if(!vx&&!vy){walking=false;return;}
+  const m=MICS.find(x=>x.id==="wk"), l=Math.hypot(vx,vy), sp=1.4;
+  const nx=m.x+vx/l*sp*dt, ny=m.y+vy/l*sp*dt; HEADING=Math.atan2(vy,vx);
+  const ok=roomAt(nx,ny)||doorGaps().some(d=>d.open&&nx>d.x0&&nx<d.x1&&ny>d.y0&&ny<d.y1);
+  if(ok){m.x=nx;m.y=ny;}
+  SEL=m;updateZ();draw();walkRecalc();
+  requestAnimationFrame(step);
+}
+
+/* ---------- transport ---------- */
+$("play").onclick=async()=>{
+  await ctx.resume();
+  if(playing){stopPlay();$("play").textContent="▶ PLAY";$("play").classList.remove("on");}
+  else{startPlay();$("play").textContent="■ STOP";$("play").classList.add("on");}
+};
+$("srcSel").onchange=()=>{if(playing)startPlay();};
+$("file").onchange=async e=>{
+  const f=e.target.files[0];if(!f)return;setStatus("音声を読み込み中…");
+  try{const ab=await f.arrayBuffer();const b=await ctx.decodeAudioData(ab);
+    const n=b.length,x=new Float32Array(n);for(let c=0;c<b.numberOfChannels;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)x[i]+=d[i]/b.numberOfChannels;}
+    fileBuf=ctx.createBuffer(1,n,FS);fileBuf.copyToChannel(x,0);$("srcSel").value="file";setStatus(`読み込み完了：${f.name}`);if(playing)startPlay();}
+  catch(err){setStatus("この形式は読み込めませんでした。WAV / MP3 / M4A を試してください。");}
+};
+const lvl=(id,node)=>{const el=$(id),o=$(id+"o");const u=()=>{const v=+el.value;o.textContent=v<=-59.9?"OFF":v.toFixed(1)+" dB";node.gain.setTargetAtTime(dbg(v),ctx.currentTime,0.02);};el.addEventListener("input",u);u();};
+{const el=$("dry"),o=$("dryo");const u=()=>{DRY_DB=+el.value;o.textContent=DRY_DB<=-59.9?"OFF":DRY_DB.toFixed(1)+" dB";route();};el.addEventListener("input",u);u();}
+lvl("mst",master); measureMakeup();
+
+/* ---------- export ---------- */
+const SLUG={xc:"01_contact",nr:"02_near",md:"03_mid",fr:"04_far",pl:"05_pool",nb:"06_neighbor",co:"07_corridor",ou:"08_outside",bs:"09_basement",wk:"10_walker"};
+const micWanted=m=>{const anySolo=MICS.some(x=>x.solo);return !!m.conv&&!m.mute&&(!anySolo||m.solo)&&m.db>-59.9;};
+const OAC=()=>window.OfflineAudioContext||window.webkitOfflineAudioContext;
+function feedOffline(oc,srcB){
+  const s=oc.createBufferSource(); s.buffer=srcB;
+  const mono=oc.createGain(); mono.channelCount=1; mono.channelCountMode="explicit"; s.connect(mono); s.start(0); return mono;
+}
+function convOffline(oc,m){
+  const c=oc.createConvolver(); c.normalize=false; c.channelCount=1; c.channelCountMode="explicit"; c.buffer=m.conv.c.buffer;
+  const hp=oc.createBiquadFilter(); hp.type="highpass"; hp.Q.value=0.7; hp.frequency.value=m.hpf>0?m.hpf:10; c.connect(hp); return {c,hp};
+}
+/* ライブと同じ経路をオフラインで組み直してレンダリング */
+async function renderMix(srcB){
+  const act=MICS.filter(micWanted), tail=Math.max(0.3,...act.map(m=>m.conv.c.buffer.duration));
+  const oc=new (OAC())(2,srcB.length+Math.ceil((tail+0.3)*FS),FS), inB=feedOffline(oc,srcB);
+  const bus=oc.createGain(), anySolo=MICS.some(x=>x.solo);
+  const dG=oc.createGain(); dG.gain.value=anySolo?0:dbg(DRY_DB); inB.connect(dG); dG.connect(bus);
+  const gr={}; for(const k in GROUPS){gr[k]=oc.createGain();gr[k].gain.value=dbg(GROUPS[k].db);gr[k].connect(bus);}
+  for(const m of act){const {c,hp}=convOffline(oc,m), g=oc.createGain(); g.gain.value=dbg(m.db); inB.connect(c); hp.connect(g); g.connect(gr[m.grp]);}
+  const md=oc.createBiquadFilter(), ar=oc.createBiquadFilter();
+  md.type="peaking";md.frequency.value=200;md.Q.value=0.8;md.gain.value=BUS.eq?-1.5:0; ar.type="highshelf";ar.frequency.value=12000;ar.gain.value=BUS.eq?1.5:0;
+  bus.connect(md); md.connect(ar); let node=ar;
+  if(BUS.glue){const cp=oc.createDynamicsCompressor();for(const p of ["threshold","knee","ratio","attack","release"])cp[p].value=glue[p].value;
+    const mk=oc.createGain(); mk.gain.value=1/MAKEUP.glue; node.connect(cp); cp.connect(mk); node=mk;}
+  if(BUS.tape){const ws=oc.createWaveShaper(); ws.curve=tape.curve; ws.oversample="2x";
+    const dc=oc.createBiquadFilter(); dc.type="highpass"; dc.frequency.value=8; dc.Q.value=0.7;
+    const lp=oc.createBiquadFilter(); lp.type="lowpass"; lp.frequency.value=16000; lp.Q.value=0.5;
+    node.connect(ws); ws.connect(dc); dc.connect(lp); node=lp;}
+  const mst=oc.createGain(); mst.gain.value=dbg(+$("mst").value); node.connect(mst);
+  const lm=oc.createDynamicsCompressor(); for(const p of ["threshold","knee","ratio","attack","release"])lm[p].value=lim[p].value;
+  const lo=oc.createGain(); lo.gain.value=1/MAKEUP.lim; mst.connect(lm); lm.connect(lo); lo.connect(oc.destination);
+  const out=await oc.startRendering();
+  // コンプ／リミッターの先読み分を詰めて、ステムと同じ時刻に揃える
+  const sh=(MAKEUP.lat||0)*(BUS.glue?2:1), n=out.length-sh;
+  return {length:n,getChannelData:ch=>out.getChannelData(ch).subarray(sh)};
+}
+async function renderStem(srcB,m){
+  const oc=new (OAC())(2,srcB.length+Math.ceil((m.conv.c.buffer.duration+0.3)*FS),FS), inB=feedOffline(oc,srcB);
+  const {c,hp}=convOffline(oc,m); inB.connect(c); hp.connect(oc.destination);
+  return oc.startRendering();
+}
+function wav(chs,bits){
+  const n=chs[0].length, nc=chs.length, fl=bits===32, bps=bits/8, data=n*nc*bps, hdr=fl?58:44;
+  const buf=new ArrayBuffer(hdr+data), v=new DataView(buf); let p=0;
+  const str=s=>{for(const ch of s)v.setUint8(p++,ch.charCodeAt(0));}, u32=x=>{v.setUint32(p,x,true);p+=4;}, u16=x=>{v.setUint16(p,x,true);p+=2;};
+  str("RIFF");u32(hdr-8+data);str("WAVE");str("fmt ");
+  if(fl){u32(18);u16(3);u16(nc);u32(FS);u32(FS*nc*bps);u16(nc*bps);u16(32);u16(0);str("fact");u32(4);u32(n);}
+  else {u32(16);u16(1);u16(nc);u32(FS);u32(FS*nc*bps);u16(nc*bps);u16(24);}
+  str("data");u32(data);
+  let pk=0;
+  for(let i=0;i<n;i++)for(let c=0;c<nc;c++){const x=chs[c][i]; const a=Math.abs(x); if(a>pk)pk=a;
+    if(fl){v.setFloat32(p,x,true);p+=4;}
+    else {let s=Math.round(Math.max(-1,Math.min(1,x))*8388607); if(s<0)s+=16777216; v.setUint8(p++,s&255);v.setUint8(p++,(s>>8)&255);v.setUint8(p++,(s>>16)&255);}}
+  return {bytes:new Uint8Array(buf),peak:pk};
+}
+const CRC=(()=>{const t=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;t[n]=c>>>0;}return t;})();
+function crc32(u){let c=0xFFFFFFFF;for(let i=0;i<u.length;i++)c=CRC[(c^u[i])&255]^(c>>>8);return (c^0xFFFFFFFF)>>>0;}
+function zipBlob(files){ // 無圧縮（store）の zip
+  const enc=new TextEncoder(), parts=[], cen=[]; let off=0;
+  const d=new Date(), dt=((d.getHours()<<11)|(d.getMinutes()<<5)|(d.getSeconds()>>1)), dd=(((d.getFullYear()-1980)<<9)|((d.getMonth()+1)<<5)|d.getDate());
+  for(const f of files){
+    const name=enc.encode(f.name), crc=crc32(f.data), sz=f.data.length;
+    const h=new DataView(new ArrayBuffer(30));
+    h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(6,0x0800,true);h.setUint16(8,0,true);h.setUint16(10,dt,true);h.setUint16(12,dd,true);
+    h.setUint32(14,crc,true);h.setUint32(18,sz,true);h.setUint32(22,sz,true);h.setUint16(26,name.length,true);h.setUint16(28,0,true);
+    parts.push(new Uint8Array(h.buffer),name,f.data);
+    const c=new DataView(new ArrayBuffer(46));
+    c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(8,0x0800,true);c.setUint16(10,0,true);c.setUint16(12,dt,true);c.setUint16(14,dd,true);
+    c.setUint32(16,crc,true);c.setUint32(20,sz,true);c.setUint32(24,sz,true);c.setUint16(28,name.length,true);c.setUint32(42,off,true);
+    cen.push(new Uint8Array(c.buffer),name);
+    off+=30+name.length+sz;
+  }
+  const cs=cen.reduce((s,u)=>s+u.length,0), e=new DataView(new ArrayBuffer(22));
+  e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cs,true);e.setUint32(16,off,true);
+  return new Blob([...parts,...cen,new Uint8Array(e.buffer)],{type:"application/zip"});
+}
+function settingsJSON(){
+  const r=v=>Math.round(v*1000)/1000;
+  return {app:"SUNDLAUGIN ROOM",version:"0.1",sampleRate:FS,source:{kind:$("srcSel").value,x:r(SRC.x),y:r(SRC.y),height:SRC.h},
+    space:{era:$("era").value,hall:{length:S.L,width:S.W,height:S.H},basin:{length:S.BX,width:S.BY,depth:S.D,filled:S.filled},
+      materials:{...S.mat},windowRatio:S.win,contents:S.contents,openings:{...S.doors},
+      T60:Object.fromEntries(["hall","corridor","neighbor","basement"].map(k=>[k,Object.fromEntries(BANDS.map((b,i)=>[b,r(ST[k].T[i])]))]))},
+    mix:{gainMatch:S.gm,dry_dB:DRY_DB,master_dB:+$("mst").value,bus:{...BUS},groups:Object.fromEntries(Object.entries(GROUPS).map(([k,g])=>[k,g.db])),
+      mics:MICS.map(m=>({id:m.id,name:m.name,room:micRoom(m),x:r(m.x),y:r(m.y),z:r(m.z),mic:m.type,width:m.width,hpf:m.hpf,polarityInvert:m.pol,align:m.align,group:m.grp,fader_dB:m.db,mute:m.mute,solo:m.solo,distanceFromSource_m:r(d3(SRC,m))}))}};
+}
+let DL=null;
+(async()=>{ try{ DL=await window.claude?.use?.("downloads"); }catch(e){ DL=null; }
+  if(!DL){$("x_go").disabled=true;$("x_status").textContent="このビューでは保存できません（共有リンクや一部のアプリでは無効です）";} })();
+const xs=t=>$("x_status").textContent=t;
+$("x_go").onclick=async()=>{
+  if(!DL)return; const btn=$("x_go"); btn.disabled=true;
+  try{
+    while(busy){xs("IR の計算が終わるのを待っています…");await new Promise(r=>setTimeout(r,150));}
+    const bits=+$("x_fmt").value, files=[], stamp=(d=>`${d.getFullYear()}${String(d.getMonth()+1).padStart(2,"0")}${String(d.getDate()).padStart(2,"0")}-${String(d.getHours()).padStart(2,"0")}${String(d.getMinutes()).padStart(2,"0")}`)(new Date());
+    const srcB=sourceBuffer(), act=MICS.filter(micWanted), notes=[];
+    if($("x_mix").checked){
+      if(!act.length&&DRY_DB<=-59.9) notes.push("ミックス：鳴っているマイクも DRY も無いため省略");
+      else {xs("ミックスをレンダリング中…"); const b=await renderMix(srcB); const w=wav([b.getChannelData(0),b.getChannelData(1)],bits);
+        files.push({name:"mix.wav",data:w.bytes}); notes.push(`ミックス ピーク ${(20*Math.log10(w.peak+1e-12)).toFixed(1)} dBFS`);}
+    }
+    if($("x_stems").checked){ let k=0;
+      for(const m of act){xs(`ステムをレンダリング中 ${++k}/${act.length}（${m.name}）`); const b=await renderStem(srcB,m);
+        files.push({name:`stems/${SLUG[m.id]}.wav`,data:wav([b.getChannelData(0),b.getChannelData(1)],bits).bytes});}
+      if(!act.length) notes.push("ステム：鳴っているマイクが無いため省略");
+    }
+    if($("x_ir").checked){ for(const m of MICS){ if(!m.conv)continue; const b=m.conv.c.buffer;
+      files.push({name:`IR/${SLUG[m.id]}_IR.wav`,data:wav([b.getChannelData(0),b.getChannelData(1)],bits).bytes}); } }
+    if($("x_json").checked) files.push({name:"settings.json",data:new TextEncoder().encode(JSON.stringify(settingsJSON(),null,2))});
+    if(!files.length){xs("書き出す項目を選んでください");return;}
+    xs("zip にまとめています…");
+    const blob=zipBlob(files), mb=(blob.size/1048576).toFixed(1);
+    xs(`保存の確認を待っています（${mb} MB）…`);
+    await DL.save({filename:`sundlaugin_${stamp}.zip`,data:blob});
+    xs(`保存しました：${files.length} ファイル · ${mb} MB`+(notes.length?" · "+notes.join(" · "):""));
+  }catch(e){
+    const c=e&&e.code;
+    xs(c==="declined"?"保存をキャンセルしました":c==="rate_limited"?"別の保存確認が開いています。閉じてからもう一度どうぞ":c==="too_large"?"大きすぎて保存できませんでした。ステムか IR を外してください":"書き出しに失敗しました"+(e&&e.message?"："+e.message:""));
+  }finally{ btn.disabled=!DL; }
+};
+$("gm").onchange=e=>{S.gm=e.target.checked;for(const m of MICS){installIR(m);drawThumb(m);}};
+
+/* ---------- theme & resize ---------- */
+const redrawAll=()=>{paintDots();draw();for(const m of MICS)drawThumb(m);};
+window.matchMedia("(prefers-color-scheme: dark)").addEventListener("change",redrawAll);
+new MutationObserver(redrawAll).observe(document.documentElement,{attributes:true,attributeFilter:["data-theme"]});
+window.addEventListener("resize",()=>draw());
+
+/* ---------- boot ---------- */
+initPositions(); for(const m of MICS) wireGroup(m);
+buildSpace(); computeStats(); buildStrips(); buildGroups(); draw();
+$("preset").onchange=e=>{if(e.target.value)applyPreset(e.target.value);};
+for(const [id,k] of [["b_eq","eq"],["b_glue","glue"],["b_tape","tape"]]) $(id).onchange=e=>{BUS[k]=e.target.checked;applyBus();};
+schedule(ALL());
+</script>
+
+</body></html>

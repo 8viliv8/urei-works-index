@@ -42,8 +42,8 @@
     const internal=w.url&&w.url.startsWith('#');
     let title;
     if(w.url){
-      const attrs=internal?'':' target="_blank" rel="noopener"';
-      const hint=internal?'（このページ内へ移動）':'（新しいタブで開く）';
+      const attrs=internal?'':w.download?' download':' target="_blank" rel="noopener"';
+      const hint=internal?'（このページ内へ移動）':w.download?'（zipをダウンロード）':'（新しいタブで開く）';
       title=`<a class="work-link" href="${esc(w.url)}"${attrs}>${esc(w.title)}<span class="sr-only">${hint}</span></a>`;
     }else{
       title=`${esc(w.title)}<span class="sr-only">（公開URL未登録）</span>`;
