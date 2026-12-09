@@ -1,0 +1,642 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no" />
+<title>GRAINLAB v0.2.1 — Physical Grain Darkroom</title>
+<style>
+:root{
+  --bg:#0b0b0c;--panel:#141416;--panel2:#1b1b1e;--line:#2b2b30;
+  --text:#f4f4f5;--muted:#a7a7ad;--accent:#f2f2f2;--danger:#ff6b6b;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue",Arial,sans-serif}
+body{min-height:100svh;overflow:hidden}
+button,input,select{font:inherit}
+.app{display:grid;grid-template-columns:minmax(280px,360px) 1fr;height:100svh}
+.sidebar{background:var(--panel);border-right:1px solid var(--line);overflow:auto;padding:18px 16px 28px}
+.brand{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:18px}
+.brand h1{font-size:20px;letter-spacing:.12em;margin:0}
+.brand small{display:block;color:var(--muted);margin-top:4px}
+.pill{border:1px solid var(--line);border-radius:999px;padding:6px 10px;color:var(--muted);font-size:12px;white-space:nowrap}
+.section{padding:14px 0;border-top:1px solid var(--line)}
+.section:first-of-type{border-top:none}
+.section h2{font-size:12px;letter-spacing:.14em;color:#cfcfd3;margin:0 0 12px}
+.row{display:grid;grid-template-columns:1fr auto;gap:10px;align-items:center;margin:10px 0}
+.row label{font-size:13px;color:#dedee1}
+.value{font-variant-numeric:tabular-nums;color:var(--muted);font-size:12px;min-width:72px;text-align:right}
+input[type="range"]{width:100%;accent-color:#fff}
+select,.btn,.seg button,.input{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+.btn{cursor:pointer}
+.btn.primary{background:#f3f3f3;color:#0b0b0c;border-color:#f3f3f3;font-weight:700}
+.btn.danger{color:#ffd4d4;border-color:#5a2c2c}
+.stack{display:grid;gap:8px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.seg button{cursor:pointer}
+.seg button.active{background:#f2f2f2;color:#111;border-color:#f2f2f2}
+.canvasWrap{position:relative;min-width:0;background:#050505;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#canvas{max-width:100%;max-height:100%;touch-action:none;display:block;background:#111}
+.hud{position:absolute;top:14px;left:14px;display:flex;gap:8px;flex-wrap:wrap;pointer-events:none}
+.hud span{background:rgba(0,0,0,.58);backdrop-filter:blur(10px);border:1px solid rgba(255,255,255,.12);padding:7px 9px;border-radius:9px;font-size:12px;color:#eee}
+.bottomBar{position:absolute;left:50%;bottom:16px;transform:translateX(-50%);display:flex;gap:8px;background:rgba(15,15,17,.74);backdrop-filter:blur(14px);border:1px solid rgba(255,255,255,.12);padding:8px;border-radius:14px}
+.bottomBar button{border:1px solid rgba(255,255,255,.13);background:#1a1a1d;color:white;padding:9px 12px;border-radius:10px}
+.dropHint{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;color:#777;font-size:15px;pointer-events:none;text-align:center;padding:24px}
+.help{font-size:11px;line-height:1.55;color:var(--muted)}
+.checkbox{display:flex;gap:8px;align-items:center;font-size:13px;color:#ddd;margin:10px 0}
+@media(max-width:860px){
+  body{overflow:auto}
+  .app{grid-template-columns:1fr;grid-template-rows:minmax(52svh,62svh) auto;height:auto;min-height:100svh}
+  .canvasWrap{grid-row:1;min-height:52svh;position:sticky;top:0;z-index:2}
+  .sidebar{grid-row:2;border-right:none;border-top:1px solid var(--line);overflow:visible;padding-bottom:calc(28px + env(safe-area-inset-bottom))}
+  #canvas{width:100%;height:auto;max-height:62svh}
+  .bottomBar{bottom:10px}
+}
+
+.nativePick{position:relative;display:block}
+.nativePick .pickFace{display:block;width:100%;text-align:center;pointer-events:none}
+.nativePick input[type="file"]{
+  position:absolute;inset:0;width:100%;height:100%;
+  opacity:0;cursor:pointer;display:block;z-index:3;
+}
+.statusBox{
+  margin-top:10px;padding:10px 11px;border:1px solid var(--line);
+  border-radius:10px;background:#101012;color:var(--muted);
+  font-size:12px;line-height:1.45;min-height:40px
+}
+.statusBox.ok{color:#d8f7dc;border-color:#29482d}
+.statusBox.err{color:#ffd1d1;border-color:#5c2c2c}
+.statusBox.busy{color:#fff1bd;border-color:#5a4c21}
+
+</style>
+</head>
+<body>
+<div class="app">
+  <aside class="sidebar">
+    <div class="brand">
+      <div>
+        <h1>GRAINLAB</h1>
+        <small>Physical Grain Darkroom v0.2.1</small>
+      </div>
+      <div class="pill">100 µm ↔ 1 mm</div>
+    </div>
+
+    <section class="section">
+      <h2>01 INPUT</h2>
+      <div class="stack">
+        <label class="nativePick">
+          <span class="btn primary pickFace">iPhoneの写真ライブラリから選ぶ</span>
+          <input id="file" type="file" accept="image/*">
+        </label>
+
+        <label class="nativePick">
+          <span class="btn pickFace">カメラで撮って読み込む</span>
+          <input id="cameraFile" type="file" accept="image/*" capture="environment">
+        </label>
+
+        <div class="two">
+          <button class="btn" id="fitBtn">Fit</button>
+          <button class="btn" id="resetBtn">Reset</button>
+        </div>
+      </div>
+
+      <div id="inputStatus" class="statusBox">
+        Safariでこのページを開き、上の「写真ライブラリから選ぶ」を直接タップしてください。
+      </div>
+
+      <div class="help" style="margin-top:10px">
+        Photo Library用の入力はSafariが直接受け取る本物の&lt;input type="file"&gt;です。
+        JavaScriptの疑似クリックは使っていません。HEIC/HEIFもまずSafari自身にデコードさせます。
+      </div>
+    </section>
+
+    <section class="section">
+      <h2>02 EMULSION</h2>
+      <div class="seg">
+        <button id="monoBtn" class="active">MONO</button>
+        <button id="colorBtn">COLOR</button>
+      </div>
+
+      <div class="row" style="margin-top:14px"><label>画像生成方式</label><span class="value" id="engineVal">PARTICLE</span></div>
+      <div class="seg">
+        <button id="classicBtn">CLASSIC</button>
+        <button id="particleBtn" class="active">PARTICLE</button>
+      </div>
+
+      <div class="row"><label>粒子サイズ</label><span class="value" id="grainVal"></span></div>
+      <input id="grainSize" type="range" min="100" max="1000" step="10" value="320">
+
+      <div class="row"><label>粒子量</label><span class="value" id="amountVal"></span></div>
+      <input id="grainAmount" type="range" min="0" max="100" step="1" value="45">
+
+      <div class="row"><label>凝集</label><span class="value" id="clumpVal"></span></div>
+      <input id="clump" type="range" min="0" max="100" step="1" value="28">
+
+      <div class="row"><label>不規則性</label><span class="value" id="irregularVal"></span></div>
+      <input id="irregular" type="range" min="0" max="100" step="1" value="54">
+
+      <div class="row"><label>粒子エッジ</label><span class="value" id="edgeVal"></span></div>
+      <input id="particleEdge" type="range" min="0" max="100" step="1" value="68">
+
+      <div class="row"><label>粒子密度</label><span class="value" id="densityVal"></span></div>
+      <input id="particleDensity" type="range" min="25" max="180" step="1" value="100">
+
+      <label class="checkbox"><input id="lumaAware" type="checkbox" checked> 暗部ほど粒子を強くする</label>
+    </section>
+
+    <section class="section">
+      <h2>03 PRINT / TONAL</h2>
+      <div class="row"><label>Exposure</label><span class="value" id="expVal"></span></div>
+      <input id="exposure" type="range" min="-200" max="200" step="1" value="0">
+
+      <div class="row"><label>Contrast</label><span class="value" id="contrastVal"></span></div>
+      <input id="contrast" type="range" min="-100" max="100" step="1" value="10">
+
+      <div class="row"><label>Blacks</label><span class="value" id="blackVal"></span></div>
+      <input id="blacks" type="range" min="-100" max="100" step="1" value="0">
+
+      <div class="row"><label>Highlights</label><span class="value" id="hiVal"></span></div>
+      <input id="highlights" type="range" min="-100" max="100" step="1" value="0">
+    </section>
+
+    <section class="section">
+      <h2>04 DODGE / BURN</h2>
+      <div class="seg">
+        <button id="dodgeBtn" class="active">DODGE</button>
+        <button id="burnBtn">BURN</button>
+      </div>
+
+      <div class="row"><label>Brush</label><span class="value" id="brushVal"></span></div>
+      <input id="brushSize" type="range" min="10" max="420" step="1" value="120">
+
+      <div class="row"><label>Strength</label><span class="value" id="strengthVal"></span></div>
+      <input id="strength" type="range" min="1" max="100" step="1" value="24">
+
+      <div class="row"><label>Feather</label><span class="value" id="featherVal"></span></div>
+      <input id="feather" type="range" min="0" max="100" step="1" value="72">
+
+      <div class="two">
+        <button class="btn" id="undoMask">1つ戻す</button>
+        <button class="btn danger" id="clearMask">焼込を消す</button>
+      </div>
+      <div class="help" style="margin-top:10px">画像上を指/マウスでなぞると部分補正。DODGE＝明るく、BURN＝暗く。</div>
+    </section>
+
+    <section class="section">
+      <h2>05 PHYSICAL CALIBRATION</h2>
+      <div class="row"><label>出力幅</label><span class="value" id="printVal"></span></div>
+      <input id="printWidth" type="range" min="50" max="600" step="1" value="210">
+      <div class="help">「粒子サイズ」は実寸想定。出力幅(mm)から画面上の粒子径(px)へ換算します。A4横幅なら210mm。</div>
+    </section>
+
+    <section class="section">
+      <h2>06 EXPORT</h2>
+      <div class="two">
+        <button class="btn" id="previewBtn">再描画</button>
+        <button class="btn primary" id="exportBtn">PNG保存</button>
+      </div>
+      <div class="help" style="margin-top:10px">書き出しは読み込んだ画像の長辺を最大4096pxに保持して処理します。</div>
+    </section>
+  </aside>
+
+  <main class="canvasWrap" id="dropZone">
+    <canvas id="canvas"></canvas>
+    <div class="dropHint" id="dropHint">写真をここへドロップ<br>または「写真を読み込む」</div>
+    <div class="hud">
+      <span id="hudSize">grain 320 µm</span>
+      <span id="hudPx">— px</span>
+      <span id="hudMode">MONO</span>
+    </div>
+    <div class="bottomBar">
+      <button id="zoomOut">−</button>
+      <button id="zoomReset">100%</button>
+      <button id="zoomIn">＋</button>
+    </div>
+  </main>
+</div>
+
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const canvas = $('canvas'), ctx = canvas.getContext('2d', {alpha:false});
+  const srcCanvas = document.createElement('canvas'), sctx = srcCanvas.getContext('2d', {willReadFrequently:true});
+  const maskCanvas = document.createElement('canvas'), mctx = maskCanvas.getContext('2d', {willReadFrequently:true});
+  const workCanvas = document.createElement('canvas'), wctx = workCanvas.getContext('2d', {willReadFrequently:true});
+  function setInputStatus(msg, kind=''){
+    const el=$('inputStatus');
+    if(!el) return;
+    el.textContent=msg;
+    el.className='statusBox'+(kind?' '+kind:'');
+  }
+
+
+  let img = null, mode='mono', engine='particle', tool='dodge', zoom=1, painting=false, lastPt=null;
+  let maskHistory = [];
+  let imageW=0,imageH=0;
+  const MAX_SIDE=4096;
+
+  function setVal(id, text){ $(id).textContent = text; }
+  function syncLabels(){
+    const g=+$('grainSize').value;
+    setVal('grainVal', g<1000?`${g} µm`:`${(g/1000).toFixed(2)} mm`);
+    setVal('amountVal', $('grainAmount').value+'%');
+    setVal('clumpVal', $('clump').value+'%');
+    setVal('irregularVal', $('irregular').value+'%');
+    setVal('edgeVal', $('particleEdge').value+'%');
+    setVal('densityVal', $('particleDensity').value+'%');
+    $('engineVal').textContent=engine.toUpperCase();
+    setVal('expVal', ((+$('exposure').value)/100).toFixed(2)+' EV');
+    setVal('contrastVal', $('contrast').value);
+    setVal('blackVal', $('blacks').value);
+    setVal('hiVal', $('highlights').value);
+    setVal('brushVal', $('brushSize').value+' px');
+    setVal('strengthVal', $('strength').value+'%');
+    setVal('featherVal', $('feather').value+'%');
+    setVal('printVal', $('printWidth').value+' mm');
+    $('hudSize').textContent='grain '+(g<1000?g+' µm':(g/1000).toFixed(2)+' mm');
+    $('hudMode').textContent=mode.toUpperCase();
+    if(imageW){
+      const px = (g/1000) * (imageW / +$('printWidth').value);
+      $('hudPx').textContent=px.toFixed(1)+' px';
+    }
+  }
+
+  function fitDisplay(){
+    if(!img) return;
+    const wrap=$('dropZone');
+    const r=wrap.getBoundingClientRect();
+    const scale=Math.min(r.width/imageW, r.height/imageH);
+    canvas.style.width=Math.floor(imageW*scale*zoom)+'px';
+    canvas.style.height=Math.floor(imageH*scale*zoom)+'px';
+  }
+
+  function setupImage(bitmap){
+    const ratio=Math.min(1, MAX_SIDE/Math.max(bitmap.width,bitmap.height));
+    imageW=Math.max(1,Math.round(bitmap.width*ratio));
+    imageH=Math.max(1,Math.round(bitmap.height*ratio));
+    for(const c of [srcCanvas,maskCanvas,workCanvas,canvas]){c.width=imageW;c.height=imageH}
+    sctx.clearRect(0,0,imageW,imageH);
+    sctx.drawImage(bitmap,0,0,imageW,imageH);
+    mctx.clearRect(0,0,imageW,imageH);
+    maskHistory=[];
+    $('dropHint').style.display='none';
+    zoom=1;$('zoomReset').textContent='100%';
+    render();fitDisplay();
+  }
+
+  async function loadFile(file, sourceName='写真'){
+    if(!file) return;
+    const sizeMB=(file.size/1024/1024).toFixed(1);
+    setInputStatus(`${sourceName}を準備中… ${sizeMB} MB${file.type ? ' / '+file.type : ''}`, 'busy');
+
+    // Safari/iPhone first path:
+    // File -> Blob URL -> HTMLImageElement -> canvas
+    // This lets WebKit handle HEIC/HEIF/JPEG orientation and decoding natively.
+    const blobURL=URL.createObjectURL(file);
+    try{
+      const im=new Image();
+      im.decoding='async';
+      const loaded = new Promise((resolve,reject)=>{
+        im.onload=()=>resolve(im);
+        im.onerror=()=>reject(new Error('HTMLImageElement decode failed'));
+      });
+      im.src=blobURL;
+
+      // decode() is useful when supported, but on some WebKit builds onload is safer.
+      try{
+        if(im.decode) await Promise.race([
+          im.decode(),
+          new Promise((_,rej)=>setTimeout(()=>rej(new Error('decode timeout')),15000))
+        ]);
+      }catch(_){
+        await loaded;
+      }
+
+      if(!im.naturalWidth || !im.naturalHeight) throw new Error('decoded image has no size');
+      img=im;
+      setupImage(im);
+      setInputStatus(`読み込み完了：${im.naturalWidth}×${im.naturalHeight}px / ${sizeMB} MB`, 'ok');
+      return;
+    }catch(firstErr){
+      // Fallback for browsers where createImageBitmap works better.
+      try{
+        if('createImageBitmap' in window){
+          const bmp=await createImageBitmap(file, {imageOrientation:'from-image'});
+          img=bmp;
+          setupImage(bmp);
+          setInputStatus(`読み込み完了：${bmp.width}×${bmp.height}px / ${sizeMB} MB`, 'ok');
+          return;
+        }
+        throw firstErr;
+      }catch(secondErr){
+        console.error(firstErr, secondErr);
+        setInputStatus('この画像をSafariでデコードできませんでした。iCloud上の写真なら端末へのダウンロード完了後に再試行してください。', 'err');
+        alert('画像の読み込みに失敗しました。iCloud上の写真の場合は「写真」アプリで一度開き、端末へのダウンロードを完了してから再試行してください。');
+      }
+    }finally{
+      setTimeout(()=>URL.revokeObjectURL(blobURL), 1000);
+    }
+  }
+
+  $('file').addEventListener('change', async e=>{
+    const f=e.currentTarget.files && e.currentTarget.files[0];
+    await loadFile(f,'写真ライブラリ');
+    e.currentTarget.value=''; // same photo can be selected again
+  });
+
+  $('cameraFile').addEventListener('change', async e=>{
+    const f=e.currentTarget.files && e.currentTarget.files[0];
+    await loadFile(f,'カメラ');
+    e.currentTarget.value='';
+  });
+  const dz=$('dropZone');
+  ['dragenter','dragover'].forEach(ev=>dz.addEventListener(ev,e=>{e.preventDefault()}));
+  dz.addEventListener('drop',e=>{e.preventDefault();loadFile(e.dataTransfer.files[0])});
+
+  function hash2(x,y,seed=1337){
+    let n=(x*374761393 + y*668265263 + seed*69069)|0;
+    n=(n^(n>>>13))*1274126177;
+    return ((n^(n>>>16))>>>0)/4294967295;
+  }
+  function smoothstep(a,b,x){x=Math.max(0,Math.min(1,(x-a)/(b-a)));return x*x*(3-2*x)}
+  function noise2(x,y,scale,seed=1){
+    const gx=x/scale, gy=y/scale, x0=Math.floor(gx), y0=Math.floor(gy);
+    const tx=gx-x0,ty=gy-y0;
+    const a=hash2(x0,y0,seed),b=hash2(x0+1,y0,seed),c=hash2(x0,y0+1,seed),d=hash2(x0+1,y0+1,seed);
+    const ux=tx*tx*(3-2*tx), uy=ty*ty*(3-2*ty);
+    return (a*(1-ux)+b*ux)*(1-uy)+(c*(1-ux)+d*ux)*uy;
+  }
+
+  function render(){
+    if(!img) return;
+    syncLabels();
+    const src=sctx.getImageData(0,0,imageW,imageH);
+    const mask=mctx.getImageData(0,0,imageW,imageH).data;
+
+    const exp=Math.pow(2,(+$('exposure').value)/100);
+    const contrast=(+$('contrast').value)/100;
+    const blacks=(+$('blacks').value)/100;
+    const highs=(+$('highlights').value)/100;
+    const amount=(+$('grainAmount').value)/100;
+    const clump=(+$('clump').value)/100;
+    const irregular=(+$('irregular').value)/100;
+    const edge=(+$('particleEdge').value)/100;
+    const density=(+$('particleDensity').value)/100;
+    const gMic=+$('grainSize').value;
+    let grainPx=(gMic/1000)*(imageW/(+$('printWidth').value));
+    grainPx=Math.max(0.7,grainPx);
+
+    // First: tonal image. This is also the sampling source for particle reconstruction.
+    const tone=wctx.createImageData(imageW,imageH);
+    for(let y=0;y<imageH;y++){
+      for(let x=0;x<imageW;x++){
+        const i=(y*imageW+x)*4;
+        let r=src.data[i]/255,g=src.data[i+1]/255,b=src.data[i+2]/255;
+        const dodge=mask[i]/255, burn=mask[i+2]/255;
+        const localEV=(dodge-burn)*1.6;
+        const le=Math.pow(2,localEV);
+        r*=exp*le; g*=exp*le; b*=exp*le;
+        let lum=0.2126*r+0.7152*g+0.0722*b;
+        let l2=(lum-0.5)*(1+contrast*1.7)+0.5;
+        if(blacks!==0) l2 += blacks*(1-smoothstep(0,0.55,lum))*0.28;
+        if(highs!==0) l2 += highs*smoothstep(0.45,1,lum)*0.28;
+        const gain=lum>1e-5?l2/lum:1;
+        r*=gain;g*=gain;b*=gain;
+        if(mode==='mono'){
+          const m=Math.max(0,Math.min(1,0.24*r+0.68*g+0.08*b));
+          r=g=b=m;
+        }
+        tone.data[i]=Math.max(0,Math.min(255,r*255));
+        tone.data[i+1]=Math.max(0,Math.min(255,g*255));
+        tone.data[i+2]=Math.max(0,Math.min(255,b*255));
+        tone.data[i+3]=255;
+      }
+    }
+    wctx.putImageData(tone,0,0);
+
+    if(engine==='classic'){
+      const out=wctx.createImageData(imageW,imageH);
+      for(let y=0;y<imageH;y++){
+        for(let x=0;x<imageW;x++){
+          const i=(y*imageW+x)*4;
+          let r=tone.data[i]/255,g=tone.data[i+1]/255,b=tone.data[i+2]/255;
+          const n1=noise2(x,y,grainPx,11)-0.5;
+          const n2=noise2(x+71,y-33,grainPx*(1.8+clump*3.4),29)-0.5;
+          const n3=(hash2(Math.floor(x/Math.max(.6,grainPx*.42)),Math.floor(y/Math.max(.6,grainPx*.42)),47)-0.5);
+          const lumNow=0.2126*r+0.7152*g+0.0722*b;
+          let grain=n1*(0.9+irregular*0.9)+n2*clump*1.25+n3*irregular*.55;
+          let strength=amount*(.10+.36*irregular);
+          if($('lumaAware').checked) strength*=0.55+0.9*(1-lumNow);
+          if(mode==='color'){
+            r+=grain*strength +(noise2(x+13,y,grainPx,101)-.5)*strength*.35;
+            g+=grain*strength*.82 +(noise2(x,y+29,grainPx,103)-.5)*strength*.27;
+            b+=grain*strength*.72 +(noise2(x+47,y+17,grainPx,107)-.5)*strength*.32;
+          }else r+=grain*strength,g+=grain*strength,b+=grain*strength;
+          r=1-Math.exp(-Math.max(0,r)*1.15);
+          g=1-Math.exp(-Math.max(0,g)*1.15);
+          b=1-Math.exp(-Math.max(0,b)*1.15);
+          out.data[i]=Math.max(0,Math.min(255,r*255));
+          out.data[i+1]=Math.max(0,Math.min(255,g*255));
+          out.data[i+2]=Math.max(0,Math.min(255,b*255));
+          out.data[i+3]=255;
+        }
+      }
+      wctx.putImageData(out,0,0);
+    } else {
+      // PARTICLE: rebuild image from discrete physical-grain-like particles.
+      const temp=document.createElement('canvas');
+      temp.width=imageW; temp.height=imageH;
+      const tctx=temp.getContext('2d',{alpha:false});
+      const paper = mode==='mono' ? 238 : 244;
+      tctx.fillStyle=`rgb(${paper},${paper},${paper})`;
+      tctx.fillRect(0,0,imageW,imageH);
+
+      const step=Math.max(1.2, grainPx / Math.max(.35,density));
+      const maxParticles=850000;
+      const est=(imageW/step)*(imageH/step);
+      const perfScale=est>maxParticles ? Math.sqrt(est/maxParticles) : 1;
+      const s=step*perfScale;
+      const jitter=s*(0.08+irregular*.42);
+
+      tctx.globalCompositeOperation='source-over';
+      for(let gy=s*.5; gy<imageH; gy+=s){
+        for(let gx=s*.5; gx<imageW; gx+=s){
+          const ix=Math.floor(gx/s), iy=Math.floor(gy/s);
+          const jx=(hash2(ix,iy,71)-.5)*2*jitter;
+          const jy=(hash2(ix,iy,73)-.5)*2*jitter;
+          const x=Math.max(0,Math.min(imageW-1,gx+jx));
+          const y=Math.max(0,Math.min(imageH-1,gy+jy));
+          const si=(Math.floor(y)*imageW+Math.floor(x))*4;
+          let r=tone.data[si],g=tone.data[si+1],b=tone.data[si+2];
+          const lum=(.2126*r+.7152*g+.0722*b)/255;
+          let localAmount=amount;
+          if($('lumaAware').checked) localAmount*=0.58+0.82*(1-lum);
+
+          const rnd=hash2(ix,iy,79);
+          const cluster=noise2(x,y,s*(2.2+clump*5.0),83);
+          const rad=s*(.36 + irregular*(rnd-.5)*.25 + clump*(cluster-.5)*.22);
+          const rr=Math.max(.45,rad);
+          const opacity=Math.max(.03,Math.min(.98, localAmount*(.52 + (1-lum)*.9)));
+
+          if(mode==='mono'){
+            const base=Math.round(248 - (1-lum)*235);
+            const d=(hash2(ix,iy,89)-.5)*26*irregular;
+            const v=Math.max(0,Math.min(255,base+d));
+            tctx.fillStyle=`rgba(${v},${v},${v},${opacity})`;
+          }else{
+            const n=(hash2(ix,iy,97)-.5)*20*irregular;
+            const cr=Math.max(0,Math.min(255,r+n));
+            const cg=Math.max(0,Math.min(255,g-n*.25));
+            const cb=Math.max(0,Math.min(255,b+n*.35));
+            tctx.fillStyle=`rgba(${cr},${cg},${cb},${opacity})`;
+          }
+
+          tctx.beginPath();
+          const sides = 5 + Math.floor(hash2(ix,iy,101)*3);
+          const rot=hash2(ix,iy,103)*Math.PI*2;
+          for(let k=0;k<sides;k++){
+            const a=rot+k*Math.PI*2/sides;
+            const wob=1+(hash2(ix*13+k,iy*17+k,107)-.5)*irregular*.55;
+            const px=x+Math.cos(a)*rr*wob;
+            const py=y+Math.sin(a)*rr*wob;
+            if(k===0)tctx.moveTo(px,py); else tctx.lineTo(px,py);
+          }
+          tctx.closePath(); tctx.fill();
+
+          if(edge>.02 && rr>1.1){
+            tctx.strokeStyle=mode==='mono'
+              ? `rgba(15,15,15,${opacity*edge*.22})`
+              : `rgba(20,20,20,${opacity*edge*.13})`;
+            tctx.lineWidth=Math.max(.35,rr*.07*edge);
+            tctx.stroke();
+          }
+        }
+      }
+      wctx.clearRect(0,0,imageW,imageH);
+      wctx.drawImage(temp,0,0);
+    }
+
+    ctx.clearRect(0,0,imageW,imageH);
+    ctx.drawImage(workCanvas,0,0);
+    fitDisplay();
+  }
+  let timer=null;
+  function schedule(){clearTimeout(timer);timer=setTimeout(render,90)}
+  document.querySelectorAll('input[type="range"],input[type="checkbox"]').forEach(el=>el.addEventListener('input',()=>{syncLabels();schedule()}));
+
+  function setMode(m){
+    mode=m;
+    $('monoBtn').classList.toggle('active',m==='mono');
+    $('colorBtn').classList.toggle('active',m==='color');
+    render();
+  }
+  $('monoBtn').onclick=()=>setMode('mono');
+  $('colorBtn').onclick=()=>setMode('color');
+
+  function setEngine(v){
+    engine=v;
+    $('classicBtn').classList.toggle('active',v==='classic');
+    $('particleBtn').classList.toggle('active',v==='particle');
+    syncLabels();
+    render();
+  }
+  $('classicBtn').onclick=()=>setEngine('classic');
+  $('particleBtn').onclick=()=>setEngine('particle');
+
+  function setTool(t){
+    tool=t;
+    $('dodgeBtn').classList.toggle('active',t==='dodge');
+    $('burnBtn').classList.toggle('active',t==='burn');
+  }
+  $('dodgeBtn').onclick=()=>setTool('dodge');
+  $('burnBtn').onclick=()=>setTool('burn');
+
+  function canvasPoint(e){
+    const r=canvas.getBoundingClientRect();
+    return {x:(e.clientX-r.left)*imageW/r.width,y:(e.clientY-r.top)*imageH/r.height};
+  }
+  function saveMaskState(){
+    try{
+      maskHistory.push(mctx.getImageData(0,0,imageW,imageH));
+      if(maskHistory.length>8) maskHistory.shift();
+    }catch{}
+  }
+  function dab(p){
+    const radius=+$('brushSize').value/2;
+    const strength=(+$('strength').value)/100;
+    const feather=(+$('feather').value)/100;
+    const grd=mctx.createRadialGradient(p.x,p.y,radius*Math.max(0,.1+feather*.65),p.x,p.y,radius);
+    const alpha=Math.max(.02,strength*.22);
+    if(tool==='dodge'){
+      grd.addColorStop(0,`rgba(255,0,0,${alpha})`);
+      grd.addColorStop(1,'rgba(255,0,0,0)');
+      mctx.globalCompositeOperation='lighter';
+    }else{
+      grd.addColorStop(0,`rgba(0,0,255,${alpha})`);
+      grd.addColorStop(1,'rgba(0,0,255,0)');
+      mctx.globalCompositeOperation='lighter';
+    }
+    mctx.fillStyle=grd;
+    mctx.beginPath();mctx.arc(p.x,p.y,radius,0,Math.PI*2);mctx.fill();
+    mctx.globalCompositeOperation='source-over';
+  }
+  canvas.addEventListener('pointerdown',e=>{
+    if(!img)return;
+    painting=true; canvas.setPointerCapture(e.pointerId); saveMaskState();
+    lastPt=canvasPoint(e); dab(lastPt); schedule();
+  });
+  canvas.addEventListener('pointermove',e=>{
+    if(!painting)return;
+    const p=canvasPoint(e), dx=p.x-lastPt.x,dy=p.y-lastPt.y;
+    const dist=Math.hypot(dx,dy), step=Math.max(2,(+$('brushSize').value)*.12);
+    for(let d=0;d<=dist;d+=step){const t=dist?d/dist:0;dab({x:lastPt.x+dx*t,y:lastPt.y+dy*t})}
+    lastPt=p; schedule();
+  });
+  ['pointerup','pointercancel','pointerleave'].forEach(ev=>canvas.addEventListener(ev,()=>{painting=false;lastPt=null}));
+
+  $('undoMask').onclick=()=>{ if(!maskHistory.length)return; mctx.putImageData(maskHistory.pop(),0,0); render() };
+  $('clearMask').onclick=()=>{ if(!img)return; saveMaskState(); mctx.clearRect(0,0,imageW,imageH); render() };
+
+  $('fitBtn').onclick=()=>{zoom=1;$('zoomReset').textContent='100%';fitDisplay()};
+  $('resetBtn').onclick=()=>{
+    if(!img)return;
+    $('grainSize').value=320;$('grainAmount').value=45;$('clump').value=28;$('irregular').value=54;$('particleEdge').value=68;$('particleDensity').value=100;
+    $('exposure').value=0;$('contrast').value=10;$('blacks').value=0;$('highlights').value=0;
+    $('brushSize').value=120;$('strength').value=24;$('feather').value=72;$('printWidth').value=210;
+    $('lumaAware').checked=true; mode='mono'; engine='particle'; setTool('dodge'); mctx.clearRect(0,0,imageW,imageH);
+    $('monoBtn').classList.add('active');$('colorBtn').classList.remove('active');$('classicBtn').classList.remove('active');$('particleBtn').classList.add('active');
+    render();
+  };
+  $('previewBtn').onclick=render;
+
+  $('zoomIn').onclick=()=>{zoom=Math.min(3,zoom*1.25);$('zoomReset').textContent=Math.round(zoom*100)+'%';fitDisplay()};
+  $('zoomOut').onclick=()=>{zoom=Math.max(.35,zoom/1.25);$('zoomReset').textContent=Math.round(zoom*100)+'%';fitDisplay()};
+  $('zoomReset').onclick=()=>{zoom=1;$('zoomReset').textContent='100%';fitDisplay()};
+
+  $('exportBtn').onclick=()=>{
+    if(!img)return;
+    render();
+    canvas.toBlob(blob=>{
+      const a=document.createElement('a');
+      a.href=URL.createObjectURL(blob);
+      a.download=`GRAINLAB_v021_${engine}_${mode}_${$('grainSize').value}um.png`;
+      a.click();
+      setTimeout(()=>URL.revokeObjectURL(a.href),2000);
+    },'image/png');
+  };
+
+  window.addEventListener('resize',fitDisplay);
+
+  // In-app browsers / embedded WebViews sometimes intercept Photo Library.
+  // We do not block them, but surface the intended execution environment.
+  const ua=navigator.userAgent || '';
+  const isIOS=/iPhone|iPad|iPod/i.test(ua);
+  const isStandalone=window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+  if(isIOS && !isStandalone){
+    setInputStatus('iPhoneではSafariで開くのが最も安定します。写真ボタンを直接タップしてください。');
+  }
+  syncLabels();
+})();
+</script>
+</body>
+</html>
