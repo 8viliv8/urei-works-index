@@ -565,7 +565,7 @@ window.UREI_INDEX = {
     {"id":"perspective-rebuild","no":66,"title":"Perspective Rebuild","description":"v0.1 画像の遠近再構成実験。","status":"development","statusLabel":"RECOVERED","origin":"GITHUB PAGES","url":"https://8viliv8.github.io/urei-works-index/perspective-rebuild/","genres":["photo"],"added":"2026-12-09","ink":"#254762"},
     {"id":"cubase-bridge","no":67,"title":"Cubase Bridge","description":"v0.5 ZIP確認。","status":"development","statusLabel":"SOURCE FOUND","origin":"CHATGPT LIBRARY","genres":["music"],"added":"2026-12-09","ink":"#254762"},
     {"id":"k-studio","no":68,"title":"K-STUDIO","description":"v0.1 ZIP確認。Kontakt関連の重複確認待ち。","status":"development","statusLabel":"SOURCE FOUND","origin":"CHATGPT LIBRARY","genres":["music"],"added":"2026-12-09","ink":"#254762"},
-    {"id":"koe","no":69,"title":"KOE","description":"v0.1 ZIP確認。","status":"development","statusLabel":"SOURCE FOUND","origin":"CHATGPT LIBRARY","genres":["music"],"added":"2026-12-09","ink":"#254762"},
+    {"id":"koe","no":69,"title":"KOE","description":"声 — koe。単一HTMLの試作版を回収。","status":"development","statusLabel":"RECOVERED","origin":"GITHUB PAGES","genres":["music"],"added":"2026-12-09","ink":"#254762","url":"https://8viliv8.github.io/urei-works-index/koe/"},
     {"id":"sample-library","no":70,"title":"Sample Library PC","description":"v0.2 ZIP確認。","status":"development","statusLabel":"SOURCE FOUND","origin":"CHATGPT LIBRARY","genres":["music"],"added":"2026-12-09","ink":"#254762"},
     {"id":"yokohama-shashin","no":71,"title":"横濱寫眞","description":"GitHub公開用ZIP確認。","status":"development","statusLabel":"SOURCE FOUND","origin":"CHATGPT LIBRARY","genres":["photo"],"added":"2026-12-09","ink":"#254762"},
     {"id":"pzp","no":72,"title":"PZP","description":"v0.6 ZIP確認。","status":"development","statusLabel":"SOURCE FOUND","origin":"CHATGPT LIBRARY","genres":["share"],"added":"2026-12-09","ink":"#254762"},
@@ -573,7 +573,7 @@ window.UREI_INDEX = {
     {"id":"aiqr","no":74,"title":"AIQR","description":"v0.1 TEST A ZIP確認。","status":"development","statusLabel":"SOURCE FOUND","origin":"CHATGPT LIBRARY","genres":["share"],"added":"2026-12-09","ink":"#254762"},
     {"id":"imaengine","no":75,"title":"IMAENGINE","description":"Pythonデコーダー・設計資料確認。","status":"development","statusLabel":"SOURCE FOUND","origin":"CHATGPT LIBRARY","genres":["photo"],"added":"2026-12-09","ink":"#254762"},
     {"id":"independent-maps","no":76,"title":"Independent Maps","description":"env3 8051 診断版ZIP確認。","status":"development","statusLabel":"SOURCE FOUND","origin":"CHATGPT LIBRARY","genres":["web"],"added":"2026-12-09","ink":"#254762"},
-    {"id":"project-mines","no":77,"title":"Project MINES","description":"v0.1 HTML確認。公開用ソース検証待ち。","status":"development","statusLabel":"SOURCE FOUND","origin":"CHATGPT LIBRARY","genres":["web"],"added":"2026-12-09","ink":"#254762"}
+    {"id":"project-mines","no":77,"title":"Project MINES","description":"v0.1。画面遷移の試作版。採掘機能は未実装。","status":"development","statusLabel":"RECOVERED","origin":"GITHUB PAGES","genres":["web"],"added":"2026-12-09","ink":"#254762","url":"https://8viliv8.github.io/urei-works-index/project-mines/"}
     // @@WORKS_END — 管理画面はこの行の直前に作品を追加する。この行は消さない。
   ],
   references: [
