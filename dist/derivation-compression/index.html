@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Derivation Compression Lab v0.1</title>
+<style>
+:root{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color-scheme:light dark}
+body{max-width:980px;margin:0 auto;padding:20px;line-height:1.5}
+h1{font-size:1.6rem;margin-bottom:.2rem}
+.sub{opacity:.7;margin-top:0}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:760px){.grid{grid-template-columns:1fr}}
+.card{border:1px solid #9996;border-radius:14px;padding:14px}
+textarea,input{width:100%;box-sizing:border-box;border:1px solid #9997;border-radius:10px;padding:10px;font:inherit}
+textarea{min-height:160px;resize:vertical}
+label{display:block;font-weight:650;margin-bottom:6px}
+button{font:inherit;padding:10px 14px;border-radius:999px;border:1px solid #9997;cursor:pointer;margin:4px 6px 4px 0}
+.metrics{display:grid;grid-template-columns:repeat(2,1fr);gap:10px}
+.metric{border:1px solid #9995;border-radius:12px;padding:10px}
+.metric b{display:block;font-size:1.25rem}
+.good{font-weight:700}
+pre{white-space:pre-wrap;word-break:break-word;border:1px solid #9994;border-radius:10px;padding:10px;min-height:80px}
+.small{font-size:.9rem;opacity:.75}
+</style>
+</head>
+<body>
+<h1>Derivation Compression Lab <small>v0.1</small></h1>
+<p class="sub">結果を保存するのではなく、結果を再発生させる「起点」と、AIが導けなかった差分だけを保存する実験器。</p>
+
+<div class="grid">
+  <section class="card">
+    <label for="original">1. 元データ D</label>
+    <textarea id="original" placeholder="圧縮したい元の文章を貼り付け"></textarea>
+  </section>
+  <section class="card">
+    <label for="seed">2. 起点 Q（問い / seed / 指示）</label>
+    <textarea id="seed" placeholder="AIが元データを再生成できる、できるだけ短い問いを書く"></textarea>
+  </section>
+  <section class="card">
+    <label for="recon">3. AIがQから再構成したデータ D′</label>
+    <textarea id="recon" placeholder="別セッション/別モデルでQだけから生成した結果を貼り付け"></textarea>
+  </section>
+  <section class="card">
+    <label for="model">Decoder / Model ID</label>
+    <input id="model" placeholder="例: model-name / version / temperature=0">
+    <p class="small">v0.1ではAI APIを接続せず、復号結果を手動で貼ります。これで原理だけを先に検証します。</p>
+  </section>
+</div>
+
+<p>
+<button id="analyze">解析・差分生成</button>
+<button id="export">Capsule JSONを書き出す</button>
+<button id="clear">クリア</button>
+</p>
+
+<section class="card">
+  <h2>圧縮結果</h2>
+  <div class="metrics">
+    <div class="metric">元データ<b id="origBytes">0 B</b></div>
+    <div class="metric">問い Q<b id="seedBytes">0 B</b></div>
+    <div class="metric">補正差分<b id="patchBytes">0 B</b></div>
+    <div class="metric">Q + 差分<b id="totalBytes">0 B</b></div>
+    <div class="metric">見かけの圧縮率<b id="ratio">—</b></div>
+    <div class="metric">再構成一致率<b id="similarity">—</b></div>
+  </div>
+  <p id="verdict" class="good"></p>
+</section>
+
+<section class="card">
+  <h2>Correction Patch</h2>
+  <p class="small">v0.1では最長共通prefix/suffixを保持し、中間差分だけを置換する簡易patchです。</p>
+  <pre id="patchOut"></pre>
+</section>
+
+<section class="card">
+  <h2>考え方</h2>
+  <pre>保存物 = Q + Decoder指定 + Correction bits
+
+復元:
+Q
+ ↓
+大規模モデル / 推論
+ ↓
+D′
+ ↓
+Correction Patch
+ ↓
+D
+
+目標:
+「AIが必然的に導ける部分」は保存しない。
+「AIでも導けない部分」だけを保存する。</pre>
+</section>
+
+<script>
+const $ = id => document.getElementById(id);
+const enc = new TextEncoder();
+const bytes = s => enc.encode(s).length;
+
+function prefixLen(a,b){
+  let i=0, n=Math.min(a.length,b.length);
+  while(i<n && a[i]===b[i]) i++;
+  return i;
+}
+function suffixLen(a,b,prefix){
+  let i=0;
+  const max=Math.min(a.length,b.length)-prefix;
+  while(i<max && a[a.length-1-i]===b[b.length-1-i]) i++;
+  return i;
+}
+function makePatch(original,recon){
+  const p=prefixLen(original,recon);
+  const s=suffixLen(original,recon,p);
+  const originalMid=original.slice(p, original.length-s);
+  const reconMid=recon.slice(p, recon.length-s);
+  return {prefix:p, suffix:s, replace_from:reconMid, replace_with:originalMid};
+}
+function levenshtein(a,b){
+  if(a===b) return 0;
+  if(!a.length) return b.length;
+  if(!b.length) return a.length;
+  let prev=Array.from({length:b.length+1},(_,i)=>i);
+  for(let i=1;i<=a.length;i++){
+    let cur=[i];
+    for(let j=1;j<=b.length;j++){
+      cur[j]=Math.min(
+        cur[j-1]+1,
+        prev[j]+1,
+        prev[j-1]+(a[i-1]===b[j-1]?0:1)
+      );
+    }
+    prev=cur;
+  }
+  return prev[b.length];
+}
+
+function analyze(){
+  const original=$('original').value;
+  const seed=$('seed').value;
+  const recon=$('recon').value;
+  const patch=makePatch(original,recon);
+  const patchJson=JSON.stringify(patch);
+  const ob=bytes(original), sb=bytes(seed), pb=bytes(patchJson), total=sb+pb;
+  const dist=levenshtein(original,recon);
+  const sim=Math.max(0,1-dist/Math.max(1,original.length,recon.length));
+
+  $('origBytes').textContent=ob+' B';
+  $('seedBytes').textContent=sb+' B';
+  $('patchBytes').textContent=pb+' B';
+  $('totalBytes').textContent=total+' B';
+  $('ratio').textContent=ob ? (total/ob*100).toFixed(1)+'%' : '—';
+  $('similarity').textContent=(sim*100).toFixed(1)+'%';
+  $('patchOut').textContent=JSON.stringify(patch,null,2);
+
+  if(!ob) $('verdict').textContent='元データを入力してください。';
+  else if(total<ob) $('verdict').textContent='成立：Q + 補正差分の方が元データより小さいです。';
+  else $('verdict').textContent='今回は未成立：Q + 補正差分が元データ以上です。Qの改善または復号モデルの改善余地があります。';
+
+  return {original,seed,recon,patch,ob,sb,pb,total,sim};
+}
+
+$('analyze').onclick=analyze;
+$('export').onclick=()=>{
+  const r=analyze();
+  const capsule={
+    format:"DCL-Capsule",
+    version:"0.1",
+    decoder:{model:$('model').value || null},
+    seed:r.seed,
+    correction:r.patch,
+    metrics:{
+      original_bytes:r.ob,
+      seed_bytes:r.sb,
+      correction_bytes:r.pb,
+      package_bytes:r.total,
+      apparent_ratio:r.ob ? r.total/r.ob : null,
+      reconstruction_similarity:r.sim
+    }
+  };
+  const blob=new Blob([JSON.stringify(capsule,null,2)],{type:"application/json"});
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);
+  a.download='derivation-capsule-v0.1.json';
+  a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),500);
+};
+$('clear').onclick=()=>{
+  ['original','seed','recon','model'].forEach(id=>$(id).value='');
+  ['origBytes','seedBytes','patchBytes','totalBytes'].forEach(id=>$(id).textContent='0 B');
+  $('ratio').textContent='—'; $('similarity').textContent='—';
+  $('patchOut').textContent=''; $('verdict').textContent='';
+};
+</script>
+</body>
+</html>
