@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Project MINES v0.1</title>
+<style>
+body{margin:0;background:#0b1020;color:#fff;font-family:-apple-system,BlinkMacSystemFont,sans-serif}
+.screen{max-width:430px;margin:0 auto;min-height:100vh;padding:20px;box-sizing:border-box}
+.card{background:#151c33;border-radius:18px;padding:18px;margin:14px 0}
+h1{font-size:28px;margin:10px 0}
+button{width:100%;padding:16px;border:none;border-radius:14px;
+background:#4b6bff;color:white;font-size:18px;margin-top:10px}
+.small{display:flex;gap:10px}
+.small button{flex:1;background:#222b49}
+.hidden{display:none}
+.badge{display:inline-block;padding:6px 10px;border-radius:999px;background:#27345c;margin:4px}
+</style>
+</head>
+<body>
+<div class="screen">
+
+<div id="home">
+<h1>Project MINES</h1>
+<p>今日は何が湧きましたか？</p>
+
+<div class="card">
+<button onclick="show('capture')">🎤 泉を開く</button>
+<div class="small">
+<button onclick="alert('Quick Noteは次版')">⌨ 書く</button>
+<button onclick="alert('Cameraは次版')">📷 撮る</button>
+</div>
+</div>
+
+<div class="card">
+<b>今日の状況</b><br><br>
+未採掘 12<br>
+今日の発見 4<br>
+接続候補 18
+</div>
+</div>
+
+<div id="capture" class="hidden">
+<h1>泉</h1>
+<div class="card">
+<p id="status">Listening...</p>
+<textarea id="idea" style="width:100%;height:180px;border-radius:10px;">Cubaseでドラッグできるサンプラーが欲しい。</textarea>
+<button onclick="mine()">採掘する</button>
+</div>
+</div>
+
+<div id="result" class="hidden">
+<h1>採掘結果</h1>
+<div class="card">
+<b>願い</b><br>制作へ集中したい
+</div>
+<div class="card">
+<b>困り事</b><br>サンプル管理 / UI / 操作速度
+</div>
+<div class="card">
+<b>接続候補</b><br>
+<span class="badge">余白学</span>
+<span class="badge">VST Memo</span>
+<span class="badge">配信モニター</span>
+</div>
+<button onclick="show('network')">ネットワークを見る</button>
+</div>
+
+<div id="network" class="hidden">
+<h1>ネットワーク</h1>
+<div class="card">
+<pre>
+        余白学
+          ●
+          │
+VST ●── Cubase ──● 配信
+          │
+      EchoReel
+</pre>
+</div>
+<button onclick="show('home')">ホームへ戻る</button>
+</div>
+
+</div>
+<script>
+function show(id){
+["home","capture","result","network"].forEach(x=>document.getElementById(x).classList.add("hidden"));
+document.getElementById(id).classList.remove("hidden");
+}
+function mine(){ show("result");}
+</script>
+</body>
+</html>
