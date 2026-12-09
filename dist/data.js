@@ -24,7 +24,7 @@ window.UREI_INDEX = {
       status: "live",
       statusLabel: "LIVE",
       origin: "GITHUB PAGES",
-      url: "https://8viliv8.github.io/Lens/noir-camera-v7/?v=75",
+      url: "https://8viliv8.github.io/Lens/noir-camera-v7/?v=77",
       genres: ["photo"],
       ink: "#254762"
     },
@@ -535,7 +535,9 @@ window.UREI_INDEX = {
       tags: ["PLUGIN"],
       added: "2026-12-09",
       ink: "#2f5e4c"
-    }
+    },
+    {"id":"poncut","no":40,"title":"PON / CUT","description":"音源の波形を操作し、スクラブ・スライス・TAKE録音で素材を組み立てるツール。確認版 v0.5.2。","status":"live","statusLabel":"LIVE","origin":"GITHUB / v0.5.2","url":"https://raw.githack.com/8viliv8/meloly/main/poncut/minimal-v052.html","genres":["music"],"tags":["DTM TOOL"],"added":"2026-12-09","ink":"#6d5369"},
+    {"id":"project-mirai-post-web","no":41,"title":"H°me / Project Mirai Post Web","description":"Project Mirai Post のWeb・PWA版。現行ソースのタイトルは H°me。","status":"archived","statusLabel":"ARCHIVED","origin":"GITHUB","url":"https://github.com/8viliv8/ProjectMiraiPostWeb","genres":["web"],"added":"2026-12-09","ink":"#254762"}
     // @@WORKS_END — 管理画面はこの行の直前に作品を追加する。この行は消さない。
   ],
   references: [
