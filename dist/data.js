@@ -546,8 +546,15 @@ window.UREI_INDEX = {
     {"id":"riser","no":47,"title":"Riser 音源プラグイン","description":"BPM・BARS・可変フィルターを備えるライザー音源の試作。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT","genres":["music"],"added":"2026-12-09","ink":"#254762"},
     {"id":"iwrt","no":48,"title":"IWRT","description":"CLI・プラグイン基盤の試作。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT","genres":["web"],"added":"2026-12-09","ink":"#254762"},
     {"id":"consentinel","no":49,"title":"ConSentinel","description":"単一HTMLのWebページ制作。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT","genres":["web"],"added":"2026-12-09","ink":"#254762"},
-    {"id":"threshold-line","no":50,"title":"THRESHOLD / LINE","description":"過去の制作履歴あり。ソース確認待ち。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT","genres":["web"],"added":"2026-12-09","ink":"#254762"},
-    {"id":"project-mirai-post-wpf","no":51,"title":"ProjectMiraiPost — WPF","description":"Windows版投函ツール。入力・Markdown保存・簡易分類の動作確認履歴あり。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT","genres":["web"],"added":"2026-12-09","ink":"#254762"}
+    {"id":"threshold-line","no":50,"title":"THRESHOLD / LINE","description":"v0.2。画像・カメラから輪郭や階調を抽出するCanvasツール。保存ファイル index(3).html の記録あり。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT","genres":["web"],"added":"2026-12-09","ink":"#254762"},
+    {"id":"project-mirai-post-wpf","no":51,"title":"ProjectMiraiPost — WPF","description":"Windows版投函ツール。入力・Markdown保存・簡易分類の動作確認履歴あり。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT","genres":["web"],"added":"2026-12-09","ink":"#254762"},
+    {"id":"app-deck","no":52,"title":"APP DECK","description":"Windows v0.1。VST3・Standaloneのビルド成功記録あり。Cubase実機未検証。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT","url":"https://github.com/8viliv8/Lens/actions/runs/38854917584","genres":["music"],"added":"2026-12-09","ink":"#254762"},
+    {"id":"ableton-ai-controller","no":53,"title":"Ableton AI Controller","description":"v0.4。自然言語によるDAW操作・MIDIクリップ生成。ableton-ai-controller-v04.zip。実機未検証。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT","genres":["music"],"added":"2026-12-09","ink":"#254762"},
+    {"id":"alpha-instrument","no":54,"title":"α INSTRUMENT","description":"v0.1。立方体UIの楽器試作。alpha_instrument_v01.html。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT","genres":["music"],"added":"2026-12-09","ink":"#254762"},
+    {"id":"alpha-drone","no":55,"title":"α DRONE","description":"v0.1。ドローン生成器。alpha_drone_v01.html。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT","genres":["music"],"added":"2026-12-09","ink":"#254762"},
+    {"id":"alpha-field","no":56,"title":"α FIELD","description":"透明立方体内のノードと信号の視覚実験。alpha_field_decoder_v01 (1).html。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT","genres":["web"],"added":"2026-12-09","ink":"#254762"},
+    {"id":"saimuroku","no":57,"title":"採夢録","description":"Next.jsのWebプロジェクト。ローカルフォルダ saimuroku の制作記録あり。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT","genres":["web"],"added":"2026-12-09","ink":"#254762"},
+    {"id":"nurture-archive","no":58,"title":"Nurture Archive Toolkit","description":"HARから資産を抽出しWebサイトをローカル復元する自作Pythonツール。fetch_assets.py。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT","genres":["save"],"added":"2026-12-09","ink":"#254762"}
     // @@WORKS_END — 管理画面はこの行の直前に作品を追加する。この行は消さない。
   ],
   references: [
