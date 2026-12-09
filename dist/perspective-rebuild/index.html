@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Perspective Rebuild v0.1</title>
+<style>
+:root{
+  --bg:#f6f7f9;
+  --card:#ffffff;
+  --text:#17191c;
+  --muted:#757b85;
+  --line:#e7e9ee;
+  --accent:#20242a;
+  --soft:#eef0f4;
+  --radius:20px;
+}
+*{box-sizing:border-box}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","Hiragino Sans","Yu Gothic",sans-serif;
+}
+.wrap{max-width:760px;margin:0 auto;padding:18px 14px 72px}
+.header{padding:14px 4px 18px}
+.kicker{font-size:12px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+h1{font-size:26px;margin:6px 0 6px}
+.sub{color:var(--muted);font-size:14px;line-height:1.6}
+.card{
+  background:var(--card);
+  border:1px solid var(--line);
+  border-radius:var(--radius);
+  padding:16px;
+  margin:12px 0;
+  box-shadow:0 8px 24px rgba(0,0,0,.035);
+}
+.label{font-size:13px;font-weight:700;margin-bottom:9px}
+textarea{
+  width:100%;min-height:130px;resize:vertical;border:1px solid var(--line);
+  border-radius:14px;padding:13px 14px;font-size:16px;line-height:1.6;
+  outline:none;background:#fff;color:var(--text);
+}
+textarea:focus{border-color:#b7bcc5}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+button{
+  appearance:none;border:0;border-radius:999px;padding:11px 15px;
+  font-size:14px;font-weight:700;cursor:pointer;
+}
+.primary{background:var(--accent);color:white}
+.secondary{background:var(--soft);color:var(--text)}
+.chip{
+  background:#fff;border:1px solid var(--line);color:var(--text);
+}
+.chip.active{background:var(--accent);color:#fff;border-color:var(--accent)}
+.grid{
+  display:grid;grid-template-columns:1fr 1fr;gap:10px;
+}
+.info{
+  border:1px solid var(--line);border-radius:14px;padding:12px;background:#fafbfc;
+}
+.info b{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}
+.info span{font-size:14px;line-height:1.5}
+.output{
+  border:1px solid var(--line);border-radius:16px;padding:14px;margin-top:10px;background:#fff;
+}
+.output .tag{font-size:11px;color:var(--muted);margin-bottom:7px}
+.output .text{font-size:16px;line-height:1.7;white-space:pre-wrap}
+.toolbar{display:flex;gap:8px;margin-top:10px}
+.small{font-size:12px;padding:8px 11px}
+.hidden{display:none}
+.footerNote{font-size:12px;color:var(--muted);line-height:1.6;padding:10px 2px}
+@media (max-width:520px){
+  .grid{grid-template-columns:1fr}
+  h1{font-size:23px}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header">
+    <div class="kicker">Perspective Rebuild / v0.1</div>
+    <h1>お気に入り投稿を、別の視点で生まれ変わらせる。</h1>
+    <div class="sub">まずは「情報の核」を抽出し、視点を動かして、再投稿できる形へ。</div>
+  </div>
+
+  <section class="card">
+    <div class="label">1. 元投稿</div>
+    <textarea id="source" placeholder="お気に入りした投稿や文章を貼り付けてください。">営業成績が伸びた</textarea>
+    <div class="row" style="margin-top:12px">
+      <button class="primary" id="analyzeBtn">核を抽出する</button>
+      <button class="secondary" id="sampleBtn">子育て例に切替</button>
+    </div>
+  </section>
+
+  <section class="card" id="coreCard">
+    <div class="label">2. この投稿の核</div>
+    <div class="grid">
+      <div class="info"><b>事実</b><span id="fact">営業成績が伸びた</span></div>
+      <div class="info"><b>感情</b><span id="emotion">達成感 / 驚き / 自信</span></div>
+      <div class="info"><b>主語候補</b><span id="subjects">自分 / 顧客 / 上司 / 過去の自分</span></div>
+      <div class="info"><b>時間軸</b><span id="time">過去の失敗 / 現在 / 未来の振り返り</span></div>
+      <div class="info" style="grid-column:1/-1"><b>面白さの種</b><span id="hook">結果ではなく「断られた後の信頼」「身体反応」「成功の再定義」に展開できる</span></div>
+    </div>
+  </section>
+
+  <section class="card">
+    <div class="label">3. 視点を動かす</div>
+    <div class="row" id="chips">
+      <button class="chip active" data-mode="concrete">具体化</button>
+      <button class="chip" data-mode="emotion">感情化</button>
+      <button class="chip" data-mode="subject">主語変更</button>
+      <button class="chip" data-mode="time">時間移動</button>
+      <button class="chip" data-mode="abstract">再定義</button>
+      <button class="chip" data-mode="contrast">対比</button>
+      <button class="chip" data-mode="mixed">おまかせ</button>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button class="primary" id="generateBtn">3案つくる</button>
+    </div>
+  </section>
+
+  <section class="card" id="resultsCard">
+    <div class="label">4. 再構築案</div>
+    <div id="results"></div>
+  </section>
+
+  <div class="footerNote">
+    v0.1はUIと変換体験の確認用です。次段階でAI API接続、URL共有、履歴保存、SNS投稿連携を足せます。
+  </div>
+</div>
+
+<script>
+const source = document.getElementById('source');
+const chips = [...document.querySelectorAll('.chip')];
+let mode = 'concrete';
+
+chips.forEach(c => c.addEventListener('click', () => {
+  chips.forEach(x => x.classList.remove('active'));
+  c.classList.add('active');
+  mode = c.dataset.mode;
+}));
+
+function isParenting(t){
+  return /子育て|育児|寝かしつけ|ママ|パパ|子供|こども/.test(t);
+}
+
+function analyze(){
+  const t = source.value.trim() || '投稿内容がありません';
+  if(isParenting(t)){
+    setCore(
+      '子育てには負担がある',
+      '疲労 / 愛情 / 罪悪感 / 安堵',
+      '親 / 子供 / 未来の自分 / 第三者',
+      '今日 / 子供時代 / 10年後',
+      '親目線から子供目線へ、疲労から愛情への反転、未来から現在を振り返る'
+    );
+  } else {
+    setCore(
+      t,
+      '達成感 / 驚き / 自信',
+      '自分 / 顧客 / 上司 / 過去の自分',
+      '過去の失敗 / 現在 / 未来の振り返り',
+      '結果を場面・身体反応・相手目線・再定義に変換できる'
+    );
+  }
+}
+function setCore(a,b,c,d,e){
+  fact.textContent=a; emotion.textContent=b; subjects.textContent=c; time.textContent=d; hook.textContent=e;
+}
+
+function outputsFor(t,m){
+  const p = isParenting(t);
+  if(p){
+    const sets = {
+      concrete:[
+        '寝かしつけを始めて2時間。部屋を出ようとした瞬間、また小さな手に袖をつかまれた。',
+        '朝ごはんを作っている横で、子供が昨日と同じ話を3回している。それでも全部「うん」と聞いてしまう。',
+        'スマホを閉じた瞬間、「ママ、やっとこっち見た」と言われた。'
+      ],
+      emotion:[
+        '寝かしつけに2時間。でも寝顔を見たら、さっきまでの苛立ちが少しだけ消えた。',
+        '「もう無理」と思った5分後に、抱きつかれて笑っている。子育ては感情の振れ幅が大きすぎる。',
+        '疲れているのに、離れると寂しい。子育ては矛盾した感情を同時に抱える時間なのかもしれない。'
+      ],
+      subject:[
+        'ママがスマホを見てる。ぼくのことは見ていない。',
+        '子供から見たら、親が忙しい理由なんて関係ない。ただ「今、見てほしい」だけなのかもしれない。',
+        '10年後の子供は、今の私をどんな親として覚えているんだろう。'
+      ],
+      time:[
+        '10年後、この大変さを「懐かしい」と言う自分がきっといる。',
+        'もし今の自分を、子育て前の自分が見たら驚くだろう。こんなに誰か中心で生きているなんて。',
+        '今日の寝不足も、いつか思い出せなくなる日が来る。'
+      ],
+      abstract:[
+        '子育ては、時間を奪われることではなく、誰かの時間に自分の人生を重ねることなのかもしれない。',
+        '愛情は、余裕があるときだけ優しくすることではない。',
+        '子育ての大変さは、失いたくないものが増えた証拠でもある。'
+      ],
+      contrast:[
+        '寝不足でつらい。でも、朝いちばんに名前を呼ばれるのは少しうれしい。',
+        '一人になりたいと思うのに、離れると気になる。',
+        '毎日は長い。でも、成長は早すぎる。'
+      ]
+    };
+    return m==='mixed' ? [sets.subject[0],sets.emotion[0],sets.time[0]] : sets[m];
+  }
+  const sets = {
+    concrete:[
+      '先月断られた会社から、「次もあなたにお願いしたい」と電話が来た。',
+      '提案書を出した翌朝、先方から直接連絡が来た。',
+      '数字が伸びた実感より、以前断られた相手から戻ってきたことの方がうれしかった。'
+    ],
+    emotion:[
+      '朝礼で名前を呼ばれた瞬間、握っていたペンが少し震えた。',
+      '「やっと届いた」と思ったら、嬉しさより先に力が抜けた。',
+      '結果が出た日より、初めて指名で電話が来た日の方をたぶん忘れない。'
+    ],
+    subject:[
+      '「前回は断ったけど、やっぱりあの人に頼みたい」——顧客側にはそんな瞬間がある。',
+      '上司から見れば数字。でも自分にとっては、断られても続けた時間の答えだった。',
+      '3か月前の自分は、今の数字を見てもたぶん信じない。'
+    ],
+    time:[
+      '3年前の自分に、「断られた会社から指名される日が来る」と言っても、きっと信じなかった。',
+      '今の数字より、半年後も選ばれているかの方が大事だと思っている。',
+      '未来から振り返れば、今日の成功より、断られた日の方が転機だったのかもしれない。'
+    ],
+    abstract:[
+      '営業は数字じゃなくて、信頼の積立貯金だと思う。',
+      '成果は、急に出たように見えて、実は断られた後の行動が表面化しただけなのかもしれない。',
+      '売れた数ではなく、「また頼みたい」と思われた回数が営業力なのかもしれない。'
+    ],
+    contrast:[
+      '数字は伸びた。でも一番うれしかったのは、昔断られた相手からの一本の電話だった。',
+      '売上は結果。信頼は、その前に積み上がっていたもの。',
+      '成績は上がった。でもやったことは、派手な営業ではなく、断られた後も丁寧に返し続けただけだった。'
+    ]
+  };
+  return m==='mixed' ? [sets.concrete[0],sets.emotion[0],sets.abstract[0]] : sets[m];
+}
+
+function generate(){
+  const t = source.value.trim();
+  const arr = outputsFor(t,mode);
+  const names = {concrete:'具体化',emotion:'感情化',subject:'主語変更',time:'時間移動',abstract:'再定義',contrast:'対比',mixed:'おまかせ'};
+  results.innerHTML = '';
+  arr.forEach((x,i)=>{
+    const div=document.createElement('div');
+    div.className='output';
+    div.innerHTML=`<div class="tag">${names[mode]} / 案${String.fromCharCode(65+i)}</div>
+      <div class="text">${x}</div>
+      <div class="toolbar">
+        <button class="secondary small" onclick="navigator.clipboard.writeText(${JSON.stringify(x)})">コピー</button>
+        <button class="secondary small" onclick="alert('次版でこの案をさらに変換できるようにします')">さらに変換</button>
+      </div>`;
+    results.appendChild(div);
+  });
+}
+
+document.getElementById('analyzeBtn').addEventListener('click',()=>{analyze();generate();});
+document.getElementById('generateBtn').addEventListener('click',generate);
+document.getElementById('sampleBtn').addEventListener('click',()=>{
+  source.value='子育ては大変だ';
+  analyze(); generate();
+});
+analyze(); generate();
+</script>
+</body>
+</html>
