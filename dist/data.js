@@ -537,7 +537,17 @@ window.UREI_INDEX = {
       ink: "#2f5e4c"
     },
     {"id":"poncut","no":40,"title":"PON / CUT","description":"音源の波形を操作し、スクラブ・スライス・TAKE録音で素材を組み立てるツール。確認版 v0.5.2。","status":"live","statusLabel":"LIVE","origin":"GITHUB / v0.5.2","url":"https://raw.githack.com/8viliv8/meloly/main/poncut/minimal-v052.html","genres":["music"],"tags":["DTM TOOL"],"added":"2026-12-09","ink":"#6d5369"},
-    {"id":"project-mirai-post-web","no":41,"title":"H°me / Project Mirai Post Web","description":"Project Mirai Post のWeb・PWA版。現行ソースのタイトルは H°me。","status":"archived","statusLabel":"ARCHIVED","origin":"GITHUB","url":"https://github.com/8viliv8/ProjectMiraiPostWeb","genres":["web"],"added":"2026-12-09","ink":"#254762"}
+    {"id":"project-mirai-post-web","no":41,"title":"H°me / Project Mirai Post Web","description":"Project Mirai Post のWeb・PWA版。現行ソースのタイトルは H°me。","status":"archived","statusLabel":"ARCHIVED","origin":"GITHUB","url":"https://github.com/8viliv8/ProjectMiraiPostWeb","genres":["web"],"added":"2026-12-09","ink":"#254762"},
+    {"id":"memo","no":42,"title":"memo","description":"iPhone向けメモPWA。端末内保存・ホーム画面追加に対応。","status":"live","statusLabel":"LIVE","origin":"GITHUB PAGES","url":"https://8viliv8.github.io/ProjectMiraiPostWeb/memo/","genres":["web"],"added":"2026-12-09","ink":"#254762"},
+    {"id":"sample-playground","no":43,"title":"Sample Playground","description":"音素材の実験ツール。過去の確認版 v0.3。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT","genres":["music"],"added":"2026-12-09","ink":"#254762"},
+    {"id":"sns-archiver","no":44,"title":"SNS ARCHIVER","description":"SNS保存ツール。過去の確認版 v0.1。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT","genres":["save"],"added":"2026-12-09","ink":"#254762"},
+    {"id":"kontakt-tile-browser","no":45,"title":"Kontakt Tile Browser","description":"Kontakt音源の検索・タグ・お気に入り管理。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT","genres":["music"],"added":"2026-12-09","ink":"#254762"},
+    {"id":"kontakt-mini-daw","no":46,"title":"Kontakt ミニDAW","description":"Kontakt音源を扱うトラック機能の試作。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT","genres":["music"],"added":"2026-12-09","ink":"#254762"},
+    {"id":"riser","no":47,"title":"Riser 音源プラグイン","description":"BPM・BARS・可変フィルターを備えるライザー音源の試作。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT","genres":["music"],"added":"2026-12-09","ink":"#254762"},
+    {"id":"iwrt","no":48,"title":"IWRT","description":"CLI・プラグイン基盤の試作。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT","genres":["web"],"added":"2026-12-09","ink":"#254762"},
+    {"id":"consentinel","no":49,"title":"ConSentinel","description":"単一HTMLのWebページ制作。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT","genres":["web"],"added":"2026-12-09","ink":"#254762"},
+    {"id":"threshold-line","no":50,"title":"THRESHOLD / LINE","description":"過去の制作履歴あり。ソース確認待ち。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT","genres":["web"],"added":"2026-12-09","ink":"#254762"},
+    {"id":"project-mirai-post-wpf","no":51,"title":"ProjectMiraiPost — WPF","description":"Windows版投函ツール。入力・Markdown保存・簡易分類の動作確認履歴あり。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT","genres":["web"],"added":"2026-12-09","ink":"#254762"}
     // @@WORKS_END — 管理画面はこの行の直前に作品を追加する。この行は消さない。
   ],
   references: [
