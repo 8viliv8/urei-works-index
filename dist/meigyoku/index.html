@@ -12,7 +12,7 @@
 <link rel="icon" href="icon-180.png">
 <title>Gyokuren &amp; Romaku</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@1,500;1,600&family=IBM+Plex+Mono:wght@400;500&family=Jost:wght@400;500;600&family=Zen+Kaku+Gothic+New:wght@400;500&display=swap" rel="stylesheet">
 <style>
 /* VOICE: quiet, exact, like handling a precious old lens
    IDEA: the front ring of a lens — engraved names, an aperture ring that clicks
@@ -195,31 +195,78 @@ header .ico{width:44px;padding:0;justify-content:center;font-size:20px}
 .shut i{display:block;width:56px;height:56px;border-radius:50%;background:var(--ink);transition:transform .1s,background .1s}
 .shut.paint i{background:var(--red);transform:scale(.8)}
 .lpRow .btn,.lpRow button:not(.shut){justify-content:center;font-size:14px}
+/* ===== design layer: darkroom black, warm paper ink, lens-engraving mono, one red index ===== */
+:root{--bg:#0a0a09;--ink:#ece6da;--dim:#8a847a;--line:#262420;--panel:#11100e;--red:#d9412f;--mono:"IBM Plex Mono",ui-monospace,monospace;--serif:"Cormorant Garamond",Georgia,serif}
+html{-webkit-text-size-adjust:100%;touch-action:manipulation}
+body{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;letter-spacing:.01em}
+button,label,canvas,img,.dock,.lp{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+input{-webkit-user-select:auto;user-select:auto}
+header{padding:8px 14px 6px;gap:8px}
+.brand{font-family:var(--serif);font-style:italic;font-weight:500;font-size:23px;letter-spacing:0;line-height:1;gap:6px;align-items:baseline}
+.brand .r{font-size:inherit;color:var(--dim);font-weight:500}.brand .amp{color:var(--red);font-weight:500}
+header .hb,header label.hb{min-height:34px;padding:0 14px;border-radius:17px;font-family:var(--mono);font-size:11.5px;letter-spacing:.12em;text-transform:uppercase;border-color:#34312b}
+header .ico{width:34px;min-height:34px;border-color:#34312b;font-size:16px}
+.pri.hb{background:var(--ink);color:#0a0a09;border-color:var(--ink)}
+.tabs{padding:4px 16px 6px;gap:18px}
+.tabs button{font-family:var(--mono);font-size:11px;letter-spacing:.16em;text-transform:uppercase;padding:0;min-height:30px;color:var(--dim)}
+.tabs button[aria-selected=true]{color:var(--ink);box-shadow:none;position:relative}
+.tabs button[aria-selected=true]:after{content:"";position:absolute;left:50%;bottom:2px;width:4px;height:4px;margin-left:-2px;border-radius:50%;background:var(--red)}
+#gNow{font-family:var(--mono);font-size:10.5px;letter-spacing:.08em;text-transform:uppercase}
+.dock{background:var(--panel);border-top:1px solid var(--line)}
+.now b{font-family:var(--serif);font-style:italic;font-weight:500;font-size:19px}
+.now .small,#lSpec{font-family:var(--mono);font-size:11.5px;letter-spacing:.06em}
+.ring div{font-family:var(--mono);font-size:14px;letter-spacing:.02em}
+.ring div.on{color:var(--ink);font-weight:500}
+.ringwrap:before{background:var(--red);width:5px;height:5px;margin-left:-2.5px}
+.look{border-radius:14px;border-color:#2c2a25;background:#151412}
+.look i{border-radius:10px 10px 0 0}
+.look span{font-family:var(--mono);font-size:10px;letter-spacing:.08em;text-transform:uppercase;color:var(--dim);padding:6px 4px}
+.look[aria-pressed=true]{outline:none;border-color:var(--ink)}.look[aria-pressed=true] span{color:var(--ink)}
+.scenes .look span{font-family:var(--mono);font-size:10px;letter-spacing:.06em}
+.chips button,.opt .seg button,.ord{font-size:12px;border-color:#2c2a25;background:#151412}
+.chips button[aria-pressed=true],.opt .seg button[aria-pressed=true]{background:var(--ink);color:#0a0a09;border-color:var(--ink)}
+.slot{background:#151412;border-color:#2c2a25}.slot b{font-family:var(--mono);font-size:10px;letter-spacing:.14em}
+.mini{background:#151412;border-color:#2c2a25;font-family:var(--mono);font-size:10.5px;letter-spacing:.06em}
+.dlab{font-size:11.5px}.dlab output{font-family:var(--mono);font-size:12px;letter-spacing:.04em}
+.dtr{background:repeating-linear-gradient(90deg,#5d5850 0 1px,transparent 1px 10px) 0 60%/100% 10px no-repeat,repeating-linear-gradient(90deg,var(--ink) 0 1px,transparent 1px 100px) 0 40%/100% 20px no-repeat}
+.dwrap:after{background:var(--red);width:1.5px}
+.osd{position:absolute;left:0;right:0;bottom:56px;text-align:center;font-family:var(--mono);font-size:10px;letter-spacing:.16em;color:rgba(236,230,218,.78);text-shadow:0 1px 3px rgba(0,0,0,.7);pointer-events:none;white-space:nowrap;overflow:hidden}
+.tag,.vchip,.zoom{font-family:var(--mono);font-size:10.5px;letter-spacing:.06em;background:rgba(10,10,9,.6)}
+.fab button,.lpbtn{font-family:var(--mono);font-size:11px;letter-spacing:.1em;text-transform:none;min-height:32px;background:rgba(10,10,9,.55);border-color:rgba(236,230,218,.18);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.hud{font-size:12.5px;background:rgba(10,10,9,.7);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);border:1px solid rgba(236,230,218,.08)}
+.msg{background:rgba(10,10,9,.8);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.sheet>div{background:var(--panel)}
+.sheet h2,.lpTop b{font-family:var(--serif);font-style:italic;font-weight:500;font-size:22px;letter-spacing:0}
+.lpTop span{font-family:var(--mono);font-size:11px;letter-spacing:.08em}
+.shut{border-color:var(--ink)}.shut i{background:var(--ink)}
+.brand{flex-direction:column;align-items:flex-start;gap:0;line-height:.92;white-space:nowrap}.brand .r{font-size:15px;margin-left:22px;color:var(--dim)}
+@media (min-width:600px){.brand{flex-direction:row;align-items:baseline;gap:7px}.brand .r{font-size:inherit;margin-left:0}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
 <header>
-  <div class="brand"><span>Gyokuren</span><span class="r"><span class="amp">&amp;</span> Romaku</span><small>玉蓮と露膜</small></div>
-  <label class="btn" for="fileImg">写真・動画</label>
+  <div class="brand"><span>Gyokuren</span><span class="r"><span class="amp">&amp;</span> Romaku</span></div>
+  <label class="btn hb" for="fileImg" aria-label="写真・動画を開く">Open</label>
   <input id="fileImg" type="file" accept="image/*,video/*">
-  <button id="bSave" type="button" class="pri">保存</button>
+  <button id="bSave" type="button" class="pri hb">Save</button>
   <button id="bSet" type="button" aria-label="設定" class="ico">⋯</button>
 </header>
 <main class="stage" id="stage">
   <canvas id="cv"></canvas>
   <div class="ret" id="ret"><span id="retT"></span></div>
   <div class="tag" id="tag">サンプル（合成シーン）</div>
+  <div class="osd" id="osd" aria-hidden="true"></div>
   <div class="zoom" id="zoomT"></div>
   <div class="hud" id="hud" aria-live="polite"></div>
   <div class="vchip" id="vchip"></div>
-  <button id="bLP" class="lpbtn" type="button">✦ 光で描く</button>
+  <button id="bLP" class="lpbtn" type="button" aria-label="光で描く">✦ Light Paint</button>
   <div class="fab"><button id="bPlay" type="button" hidden>▶ 再生</button><button id="bDepth" type="button" aria-pressed="false">深度</button><button id="bOrig" type="button">比較</button></div>
   <div class="vp" id="vp" role="status"><div class="vpp"><b id="vpP">0%</b><span id="vpT">書き出し中</span></div><div class="bar"><i id="vpB"></i></div><div class="row"><span class="small" id="vpE"></span><button id="vpX" type="button" style="margin-left:auto">中止</button></div></div>
   <div class="msg" id="msg" role="status"></div>
 </main>
 <section class="dock">
-  <div class="tabs" role="tablist"><button id="tScene" role="tab" aria-selected="false" type="button">シーン</button><button id="tLens" role="tab" aria-selected="true" type="button">レンズ</button><button id="tFilm" role="tab" aria-selected="false" type="button">フィルム</button><button id="tFx" role="tab" aria-selected="false" type="button">フィルター</button><button id="tGrade" role="tab" aria-selected="false" type="button">グレード</button><span class="small" id="gNow"></span></div>
+  <div class="tabs" role="tablist"><button id="tScene" role="tab" aria-selected="false" type="button" aria-label="シーン">Scene</button><button id="tLens" role="tab" aria-selected="true" type="button" aria-label="レンズ">Lens</button><button id="tFilm" role="tab" aria-selected="false" type="button" aria-label="フィルム">Film</button><button id="tFx" role="tab" aria-selected="false" type="button" aria-label="フィルター">Filter</button><button id="tGrade" role="tab" aria-selected="false" type="button" aria-label="グレード">Grade</button><span class="small" id="gNow"></span></div>
   <div class="panel" id="pScene" hidden>
     <div class="looks scenes" id="scenes" aria-label="シーン"></div>
     <div id="macro"></div>
@@ -573,7 +620,7 @@ U(p,'gShH',G.shH);U(p,'gShA',G.shA);U(p,'gHiH',G.hiH);U(p,'gHiA',G.hiA);U(p,'gMo
 draw(p,fb,W,H)}
 function gEff(){const m=S.macro,G={};for(const k in S.grade){const v=S.grade[k];G[k]=(k==='shH'||k==='hiH'||k==='gsize'||k==='halr')?v:G0[k]+(v-G0[k])*m}G.film=Math.min(1,G.film);G.mono=Math.min(1,G.mono);return G}
 function filmU(p){const F=FILMS.find(x=>x.id===S.film.id);if(!F||F.id==='none'){U(p,'fsAmt',0);U(p,'fsGr',0);U(p,'fsGs',1);U(p,'fsHal',0);return}
-const r=Math.log2(S.film.iso/F.iso),iso=S.film.iso,amt=S.film.amt*Math.min(1,S.macro);const k=F.k.map(v=>v*(1-.035*r)),lift=Math.max(0,Math.log2(iso/800))*.012;
+const r=Math.log2(S.film.iso/F.iso),iso=S.film.iso,amt=S.film.amt*(S.scene?Math.min(1,S.macro):1);const k=F.k.map(v=>v*(1-.035*r)),lift=Math.max(0,Math.log2(iso/800))*.012;
 let M;if(F.mono){const w=F.mono;M=[w[0],w[0],w[0],w[1],w[1],w[1],w[2],w[2],w[2]]}else{const e=F.x;M=[1+e,-e/2,-e/2,-e/2,1+e,-e/2,-e/2,-e/2,1+e]}
 U(p,'fsAmt',amt);U(p,'fsK',k);U(p,'fsOff',F.off);U(p,'fsLo',F.lo.map(v=>v+lift));U(p,'fsHi',F.hi);U(p,'fsMat',M);U(p,'fsSat',F.sat);U(p,'fsCG',F.cg);
 U(p,'fsGr',amt*F.gr*Math.sqrt(iso/F.iso));U(p,'fsGs',Math.pow(iso/100,.17));U(p,'fsHal',amt*F.hal)}
@@ -581,7 +628,9 @@ function fxU(){const T=new Float32Array(3),A=new Float32Array(3),Pp=new Float32A
 const Zz=new Float32Array(3),mac=S.macro;S.flt.forEach((f,i)=>{T[i]=f.t;A[i]=Math.min(1.5,f.a*mac);Pp[i]=f.p;M[i]=f.m;Zz[i]=f.z||0;if(f.t&&f.p===2)mast=true});return{T,A,P:Pp,M,Z:Zz,mast}}
 function fxSet(p,F,L){U(p,'fT',F.T);U(p,'fA',F.A);U(p,'fP',F.P);U(p,'fM',F.M);U(p,'fZ',F.Z);U(p,'fL',L);U(p,'fThr',p===P.fin&&0?0:1.)}
 
-let raf=0;function req(){if(S.exporting)return;if(!raf)raf=requestAnimationFrame(()=>{raf=0;fit();render('view',cv.width,cv.height,null,false)});if(typeof refDirty==='function'&&!req.noRef)refDirty()}
+function osd(){const ln=LENSES[S.lens],F=FILMS.find(x=>x.id===S.film.id);const el=$('osd');if(!el)return;
+el.textContent=[ln.ring.split(' ')[0],ln.f+'mm',fmt(S.N),F&&F.id!=='none'?F.name.toUpperCase():null,'ISO '+S.film.iso].filter(Boolean).join('  ·  ')}
+let raf=0;function req(){if(S.exporting)return;osd();if(!raf)raf=requestAnimationFrame(()=>{raf=0;fit();render('view',cv.width,cv.height,null,false)});if(typeof refDirty==='function'&&!req.noRef)refDirty()}
 function fit(){if(!S.imgW)return;const st=$('stage').getBoundingClientRect();const dpr=Math.min(devicePixelRatio||1,2);
 const sc=Math.min(st.width/S.imgW,st.height/S.imgH);let cw=S.imgW*sc,ch=S.imgH*sc;const zf=Math.min(typeof Z!=='undefined'?Z.z:1,4);const cap=Z.z>1.01?(MOBILE?2400:3200):1600;const lim=cap/Math.max(cw*dpr*zf,ch*dpr*zf);const k=dpr*zf*Math.min(1,lim);
 const W=Math.max(2,Math.round(cw*k)),H=Math.max(2,Math.round(ch*k));if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}
@@ -634,7 +683,7 @@ if(tag===0x920A){const q=t+g32(e+8);fl=g32(q)/g32(q+4)}}};ifd(g32(t+4));if(ex)if
 if((m&0xFF00)!==0xFF00)break;o+=2+len}}catch(e){}return 0}
 
 /* ---------- photo ---------- */
-async function loadPhoto(file){S.depthSrc=null;stopPreview();$('bPlay').hidden=true;S.file=file;$('vchip').textContent='';say('写真を読み込み中…');if(S.video){try{URL.revokeObjectURL(S.video.url)}catch(e){}S.video=null}$('bSave').textContent='保存';$('tag').textContent='サンプル（合成シーン）';
+async function loadPhoto(file){S.depthSrc=null;stopPreview();$('bPlay').hidden=true;S.file=file;$('vchip').textContent='';say('写真を読み込み中…');if(S.video){try{URL.revokeObjectURL(S.video.url)}catch(e){}S.video=null}$('bSave').textContent='Save';$('tag').textContent='サンプル（合成シーン）';
 const buf=await file.arrayBuffer();const f=exifF35(buf);S.f35=f||26;S.f35src=f?'EXIFより':'EXIFなし（スマホ標準の26mmを仮定）';
 stage('photo');const url=URL.createObjectURL(file);const bmp=await new Promise((ok,ng)=>{const i=new Image();i.decoding='async';i.onload=()=>ok(i);i.onerror=()=>ng(new Error('画像を開けません'));i.src=url});
 const w0=bmp.naturalWidth,h0=bmp.naturalHeight,lim=Math.min(MOBILE?2400:3200,MAXT),k=Math.min(1,lim/Math.max(w0,h0));const w=Math.round(w0*k),h=Math.round(h0*k);
@@ -675,7 +724,7 @@ const dur=Math.min(isFinite(v.duration)?v.duration:0,S.vmax);if(!(dur>0))throw n
 const vw=v.videoWidth,vh=v.videoHeight,cap=1280,k=Math.min(1,cap/Math.max(vw,vh));const W=Math.round(vw*k/2)*2,H=Math.round(vh*k/2)*2;
 await seek(v,0);const c=document.createElement('canvas');c.width=W;c.height=H;c.getContext('2d').drawImage(v,0,0,W,H);
 S.video={v,url,file,dur,W,H,full:v.duration};S.f35=26;S.f35src='動画（26mmを仮定）';S.demo=false;S.demoCanvas=null;S.photo=c;
-$('tag').hidden=false;$('tag').textContent=`動画 ${dur.toFixed(1)}秒`+(v.duration>S.vmax+.05?`（先頭${S.vmax}秒を使用）`:'');$('bSave').textContent='書き出す';$('bPlay').hidden=false;
+$('tag').hidden=false;$('tag').textContent=`動画 ${dur.toFixed(1)}秒`+(v.duration>S.vmax+.05?`（先頭${S.vmax}秒を使用）`:'');$('bSave').textContent='Export';$('bPlay').hidden=false;
 setImage(c,W,H);setDepth(new Float32Array(64*64),64,64,guideOf(c,64,64));S.focus=1000;req();await depthNow();startVJob()}
 
 async function loadScript(src){await new Promise((ok,ng)=>{const t=document.createElement('script');t.src=src;t.onload=ok;t.onerror=ng;document.head.appendChild(t)})}
@@ -1099,7 +1148,7 @@ const px=new Uint8Array(W*H*4);lg.readPixels(0,0,W,H,lg.RGBA,lg.UNSIGNED_BYTE,px
 const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),im=x.createImageData(W,H);for(let y=0;y<H;y++)im.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);x.putImageData(im,0,0);
 const base=LP.base;closeLP();await loadCanvas(c,base)};
 async function loadCanvas(c,depthSrc){stopPreview();$('bPlay').hidden=true;$('vchip').textContent='';if(S.video){try{URL.revokeObjectURL(S.video.url);S.video.v.remove()}catch(e){}S.video=null}
-$('bSave').textContent='保存';S.f35=26;S.f35src='カメラ（26mmを仮定）';resetZ();S.demo=false;S.demoCanvas=null;$('tag').hidden=true;S.photo=c;S.depthSrc=depthSrc||null;
+$('bSave').textContent='Save';S.f35=26;S.f35src='カメラ（26mmを仮定）';resetZ();S.demo=false;S.demoCanvas=null;$('tag').hidden=true;S.photo=c;S.depthSrc=depthSrc||null;
 setImage(c,c.width,c.height);setDepth(new Float32Array(64*64),64,64,guideOf(c,64,64));S.focus=1000;req();await depthNow()}
 
 /* ---------- save ---------- */
@@ -1124,6 +1173,7 @@ try{if(navigator.canShare&&navigator.canShare({files:[file]})){await navigator.s
 try{const a=document.createElement('a');a.href=URL.createObjectURL(outBlob);a.download=outName;document.body.appendChild(a);a.click();a.remove()}catch(e){$('svInfo').textContent='画像を長押しして保存してください'}};
 
 /* ---------- boot ---------- */
+for(const ev of['contextmenu','selectstart'])document.addEventListener(ev,e=>{if(!e.target.closest('input,textarea'))e.preventDefault()});
 pickLens(S.lens,true);demo();tab('scene');
 if(prevStage&&prevStage!=='done'){const lab={photo:'写真の読み込み',download:'モデルのダウンロード',init:'モデルの起動',depth:'深度推定',render:'描画'}[prevStage]||prevStage;
 say(`前回は「${lab}」の途中で停止しました（メモリ不足の可能性）。深度の解像度を512に下げました。`)}stage('done');
