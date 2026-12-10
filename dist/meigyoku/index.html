@@ -477,7 +477,7 @@ vec2 posN(vec2 uv){return (uv-.5)*vec2(uAsp,1.)/(.5*sqrt(uAsp*uAsp+1.));}
 float cocPx(float D,vec2 uv){float Dp=D/(1.+uDel*D);float c=uK*(1.-uSp*Dp)*uPpm;float rn=length(posN(uv));
 float s=c<0.?-1.:1.;c=s*(abs(c)+uFc*rn*rn);return clamp(c,-uMaxC,uMaxC);}
 uniform float uHB;
-vec3 boost(vec3 s){vec3 l=pow(max(s,0.),vec3(2.2));float y=dot(s,vec3(.2126,.7152,.0722));float h=smoothstep(.8,1.,y);return l*(1.+uHB*(4.*h*h+20.*pow(h,8.)));}
+vec3 boostK(vec3 s,float k){vec3 l=pow(max(s,0.),vec3(2.2));float y=dot(s,vec3(.2126,.7152,.0722));float h=smoothstep(.8,1.,y)*k;return l*(1.+uHB*(4.*h*h+20.*pow(h,8.)));}
 `;
 const FS_JBU=HEAD+`uniform sampler2D uD,uG,uS;uniform vec2 uDs;
 void main(){vec3 c=texture(uS,vUv).rgb;vec2 p=vUv*uDs-.5;vec2 b=floor(p);float a=0.,w=0.;
@@ -532,11 +532,17 @@ st+=(PKc(${src('uv+e1','fL[0]+.5')},${src('uv+e1','fL[0]+2.')})+PKc(${src('uv-e1
 c=applyF(t,fA[i]*dwt(uv,fZ[i]),fM[i],c,b1,b2,b3,sk,st,uv);}return c;}`;
 const COMMON=`const vec3 LW=vec3(.2126,.7152,.0722);`;
 const FS_PRE=HEAD+`const vec3 LW=vec3(.2126,.7152,.0722);uniform sampler2D uS,uDisp;uniform float uLod,uDsc;
-`+FILT+RUNF('preF',(u,l)=>`boost(textureLod(uS,${u},${l}).rgb)`)+`
-void main(){vec3 s=textureLod(uS,vUv,uLod).rgb;float D=texture(uDisp,vUv).r;o=vec4(preF(0.,boost(s),vUv),cocPx(D,vUv)/uDsc);}`;
+/* only small bright spots are treated as light sources: a large clipped white area (a wall, a shirt, the sky) has a bright surrounding average and is not boosted */
+vec3 boostAt(vec2 uv,float l){float ya=dot(textureLod(uS,uv,l+3.5).rgb,vec3(.2126,.7152,.0722));return boostK(textureLod(uS,uv,l).rgb,1.-smoothstep(.5,.85,ya));}
+
+`+FILT+RUNF('preF',(u,l)=>`boostAt(${u},${l})`)+`
+void main(){float D=texture(uDisp,vUv).r;o=vec4(preF(0.,boostAt(vUv,uLod),vUv),cocPx(D,vUv)/uDsc);}`;
 const FS_LENS=HEAD+COMMON+`uniform sampler2D uS,uDisp,uB,uP;uniform float uDsc,uSa,uGl,uWo,uVig,uLat,uL1,uL2,uL3;
-`+FILT+RUNF('preF',(u,l)=>`boost(textureLod(uS,${u},${l}).rgb)`)+`
-vec3 scene(vec2 uv){vec3 s=preF(0.,boost(texture(uS,uv).rgb),uv);float cp=cocPx(texture(uDisp,uv).r,uv);vec4 b=texture(uB,uv);
+/* only small bright spots are treated as light sources: a large clipped white area (a wall, a shirt, the sky) has a bright surrounding average and is not boosted */
+vec3 boostAt(vec2 uv,float l){float ya=dot(textureLod(uS,uv,l+3.5).rgb,vec3(.2126,.7152,.0722));return boostK(textureLod(uS,uv,l).rgb,1.-smoothstep(.5,.85,ya));}
+
+`+FILT+RUNF('preF',(u,l)=>`boostAt(${u},${l})`)+`
+vec3 scene(vec2 uv){vec3 s=preF(0.,boostAt(uv,0.),uv);float cp=cocPx(texture(uDisp,uv).r,uv);vec4 b=texture(uB,uv);
 float m=max(smoothstep(.4,1.2+.6*uDsc,abs(cp)),b.a);vec3 c=mix(s,b.rgb,m);
 vec3 sf=textureLod(uP,uv,uL1).rgb;c=mix(c,sf,uSa*uWo*.55*(1.-m));
 vec3 g=min(textureLod(uP,uv,uL2).rgb*.5+textureLod(uP,uv,uL3).rgb*.5,vec3(1.6));c+=max(g-.3,0.)*uGl*uWo*1.1;c=mix(c,g,uGl*uWo*.1);return c;}
@@ -1057,9 +1063,12 @@ function applyScene(sc){S.scene=sc.id;S.macro=1;const L=LOOKS.find(x=>x.id===sc.
 S.flt=sc.flt.map(f=>Object.assign({},f));if(sc.film){S.film={id:sc.film,iso:sc.iso,amt:1};S.grade.grain=0;S.grade.hal*=.5;persistFi()}S.str=sc.str;pickLens(sc.lens);S.N=sc.N;buildRing();
 const r=$('ring');const it=[...r.children].find(d=>Math.abs(+d.dataset.n-sc.N)<.01);if(it){requestAnimationFrame(()=>it.scrollIntoView({inline:'center',block:'nearest'}))}
 persist();persistF();persistG();persistS();gNow();renderScene();hud(sc.name+'：'+sc.d);req()}
-function renderScene(){$('scenes').innerHTML=SCENES.map(sc=>`<button class="look" type="button" data-sc="${sc.id}" aria-pressed="${sc.id===S.scene}"><i style="background:linear-gradient(135deg,${sc.sw[0]} 0 50%,${sc.sw[1]} 50%)"></i><span>${sc.name}</span></button>`).join('');
+function renderScene(){$('scenes').innerHTML=`<button class="look" type="button" data-sc="none" aria-pressed="${!S.scene}"><i style="background:repeating-linear-gradient(135deg,#26241f 0 6px,#1a1916 6px 12px)"></i><span>none</span></button>`+SCENES.map(sc=>`<button class="look" type="button" data-sc="${sc.id}" aria-pressed="${sc.id===S.scene}"><i style="background:linear-gradient(135deg,${sc.sw[0]} 0 50%,${sc.sw[1]} 50%)"></i><span>${sc.name}</span></button>`).join('');
 dial($('macro'),{label:'マクロ（シーン全体の効き）',min:0,max:1.5,step:.01,value:S.macro,reset:1,fmt:v=>Math.round(v*100)+'%',input:v=>{S.macro=v;persistS();gNow();req()}})}
-$('scenes').addEventListener('click',e=>{const b=e.target.closest('[data-sc]');if(b)applyScene(SCENES.find(x=>x.id===b.dataset.sc))});
+$('scenes').addEventListener('click',e=>{const b=e.target.closest('[data-sc]');if(!b)return;if(b.dataset.sc==='none')clearScene();else applyScene(SCENES.find(x=>x.id===b.dataset.sc))});
+/* none: lens only. Grade, film and filters go back to neutral; the lens and aperture stay as they are */
+function clearScene(){S.scene=null;S.macro=1;S.look='natural';S.lastLook='natural';S.grade=Object.assign({},G0);S.flt=S.flt.map(()=>Object.assign({},NOF));S.film={id:'none',iso:S.film.iso,amt:1};
+persistF();persistG();persistS();persistFi();gNow();renderScene();if(typeof renderFilm==='function')renderFilm();if(typeof buildFx==='function')buildFx();hud('none：レンズの描写だけ');req()}
 
 /* ---------- reference match (like a match-EQ at the end of the grade) ---------- */
 S.refAmt={all:.8,tone:.7,color:.8};S.ref=null;S.refFit=null;
