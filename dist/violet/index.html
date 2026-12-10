@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>(Violet)</title>
+<meta name="claude:search" content="写真や動画を矩形に割り、マスの位置を入れ替え、1列の色を縞に引き伸ばして組み立て直す画像ツール。スライダーで量や距離を変え、マスを指でつかんで入れ替え、拍に合わせて動かし、言葉と番号を重ね、動く物体をブロブトラッキングの枠と座標で追い、PNGや動画で保存できる。白と透明の画面。グリッチ、画像グリッド、ピクセルストレッチ、コラージュ。">
+<meta name="author" content="Ūrēi">
+<meta name="description" content="写真や動画を割り、入れ替え、縞に引き伸ばし、動くものを枠と数字で追う映像ツール。">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500&family=Zen+Old+Mincho&display=swap">
+<style>
+/* VOICE 静かな制作道具
+   IDEA 白い台紙の上で切り貼りする一枚の絵
+   PICTURE 組み替わる絵そのもの
+   COLOUR 白、墨、絵から滲む色だけ
+   TYPE Zen Old Mincho + Zen Kaku Gothic New
+   LAYOUT 左に絵、右に透明な操作板。電話は上に絵、下に操作 */
+:root{color-scheme:light;--ink:#17181c;--soft:#62656e;--line:rgba(23,24,28,.14)}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#fff;color:var(--ink);font:15px/1.5 "Zen Kaku Gothic New","Hiragino Sans","Yu Gothic",sans-serif;overflow:hidden}
+button,input,select{font:inherit;color:inherit}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+#air{position:fixed;inset:-12%;width:124%;height:124%;opacity:.2;filter:blur(40px)}
+main{position:relative;height:100%;display:grid;grid-template-columns:minmax(0,1fr) 316px}
+#stage{position:relative;min-height:0;overflow:hidden}
+#cv{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);background:#fff;touch-action:none;cursor:grab;box-shadow:0 1px 2px rgba(0,0,0,.05),0 18px 50px rgba(0,0,0,.09)}
+#cv.held{cursor:grabbing}
+#msg{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:3px 12px;border-radius:99px;background:rgba(255,255,255,.75);font-size:13px;color:var(--soft);text-align:center}
+#stage.over::after{content:"ここに置く";position:absolute;inset:16px;display:grid;place-items:center;background:rgba(255,255,255,.85);border:1px dashed var(--ink);font-size:20px}
+</style></head><body>
+<canvas id="air" width="24" height="24" aria-hidden="true"></canvas>
+<main>
+<section id="stage"><canvas id="cv" aria-label="組み替わる絵。マスをつかんで別のマスに置くと入れ替わり、軽く押すと縞になる"></canvas><div id="msg" role="status">つかんで置くと入れ替え、軽く押すと縞</div></section>
+<style>
+#side{margin:14px 14px 14px 0;padding:18px 20px;overflow-y:auto;background:rgba(255,255,255,.66);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);border:1px solid rgba(255,255,255,.95);box-shadow:0 0 0 1px rgba(23,24,28,.06);border-radius:20px;overscroll-behavior:contain}
+h1{margin:0 0 12px;font:400 32px/1.05 "Zen Old Mincho","Yu Mincho",serif}
+.row{display:flex;gap:8px;margin-bottom:8px}
+.b{flex:1;min-height:44px;padding:0 10px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.7);cursor:pointer;white-space:nowrap}
+.b:hover{border-color:var(--ink)}.b:active{transform:scale(.98)}.b:disabled{opacity:.4;cursor:default}
+.b.main,.b[aria-pressed=true]{background:var(--ink);color:#fff;border-color:var(--ink)}
+fieldset{border:0;margin:0;padding:14px 0 4px;border-top:1px solid var(--line)}
+legend{float:left;width:100%;font-weight:500;margin-bottom:8px}legend+*{clear:both}
+.sl{display:grid;grid-template-columns:1fr auto;font-size:14px}
+.sl output{color:var(--soft);font-variant-numeric:tabular-nums}
+input[type=range]{grid-column:1/-1;-webkit-appearance:none;appearance:none;width:100%;height:34px;margin:0;background:none;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:1px;background:var(--ink)}
+input[type=range]::-moz-range-track{height:1px;background:var(--ink)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:22px;height:22px;margin-top:-11px;border-radius:50%;background:#fff;border:1px solid var(--ink)}
+input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:#fff;border:1px solid var(--ink)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:6px}
+.seg .b{padding:0 2px;font-size:14px}
+#why{margin:0 0 10px;font-size:13px;color:var(--soft)}
+.ck{display:flex;flex-wrap:wrap;gap:0 18px}.ck label{display:flex;align-items:center;gap:7px;min-height:40px;cursor:pointer}
+.ck input{width:18px;height:18px;accent-color:var(--ink);margin:0}
+select{height:40px;padding:0 10px;font-size:16px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.8)}
+.ck input[type=color]{width:36px;height:28px;padding:0;border:1px solid var(--line);border-radius:8px;background:none}
+#words{width:100%;height:44px;padding:0 12px;font-size:16px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.8);margin-bottom:10px}
+@media(max-width:640px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:46% minmax(0,1fr)}#side{margin:0;border-radius:20px 20px 0 0;padding:16px 18px 32px}h1{font-size:26px}}
+</style>
+<aside id="side">
+<h1>(Violet)</h1>
+<input type="file" id="file" accept="image/*,video/*" hidden>
+<div class="row"><button class="b main" id="open">写真・動画を開く</button></div>
+<div class="row"><button class="b" id="seed">割り直す</button><button class="b" id="undo" disabled>戻す</button><button class="b" id="orig">元の絵</button></div>
+<fieldset><legend>入れ替え</legend>
+<div class="seg" id="modes"><button class="b" data-m="branch">すべらせる</button><button class="b" data-m="swap">交換</button><button class="b" data-m="sort">明暗順</button></div>
+<p id="why"></p>
+<label class="sl">入れ替える量<output></output><input type="range" id="amount" min="0" max="100" value="45"></label>
+<label class="sl">動く距離<output></output><input type="range" id="reach" min="5" max="100" value="42"></label>
+</fieldset>
+<fieldset><legend>縞</legend>
+<label class="sl">縞にする量<output></output><input type="range" id="stripe" min="0" max="100" value="26"></label>
+<label class="sl">伸ばし具合<output></output><input type="range" id="pull" min="0" max="100" value="100"></label>
+<label class="sl">縦方向の割合<output></output><input type="range" id="vert" min="0" max="100" value="20"></label>
+</fieldset>
+<fieldset><legend>割り方</legend>
+<label class="sl">細かさ<output></output><input type="range" id="fine" min="0" max="100" value="58"></label>
+<label class="sl">絵の細部に集める<output></output><input type="range" id="focus" min="0" max="100" value="70"></label>
+</fieldset>
+<fieldset><legend>動き</legend>
+<div class="row"><button class="b" id="play" aria-pressed="false">拍で動かす</button><button class="b" id="rec" aria-pressed="false">録画</button></div>
+<label class="sl">テンポ<output></output><input type="range" id="bpm" min="30" max="200" value="84"></label>
+<div class="ck"><label><input type="checkbox" id="auto" checked>一定の拍で割り直す</label><select id="every" aria-label="割り直す間隔"><option value="1">1拍ごと</option><option value="2">2拍ごと</option><option value="4" selected>4拍ごと</option><option value="8">8拍ごと</option><option value="16">16拍ごと</option><option value="32">32拍ごと</option></select></div>
+<label class="sl">縞の流れ<output></output><input type="range" id="flow" min="0" max="100" value="30"></label>
+</fieldset>
+<fieldset><legend>追跡（ブロブトラッキング）</legend>
+<div class="row"><button class="b" id="track" aria-pressed="true">追跡を止める</button></div>
+<div class="seg" id="tmodes"><button class="b" data-t="move">動き</button><button class="b" data-t="dark">暗い所</button><button class="b" data-t="light">明るい所</button></div>
+<label class="sl">感度<output></output><input type="range" id="tsens" min="0" max="100" value="55"></label>
+<label class="sl">追う数<output></output><input type="range" id="tmax" min="1" max="24" value="9"></label>
+<div class="ck"><label><input type="checkbox" id="tlink" checked>つなぐ線</label><label><input type="checkbox" id="ttrail" checked>軌跡</label><label><input type="checkbox" id="tinv">枠の中を反転</label><label><input type="checkbox" id="tsrc">組み替え前の絵で追う</label></div>
+</fieldset>
+<fieldset><legend>言葉</legend>
+<input id="words" aria-label="マスに置く言葉。空白で区切る" placeholder="空白で区切って入力" maxlength="600">
+<div class="row"><button class="b" id="aiw" hidden>絵から言葉を作る</button></div>
+<label class="sl">言葉の量<output></output><input type="range" id="wamt" min="0" max="100" value="70"></label>
+<label class="sl">文字の大きさ<output></output><input type="range" id="wsize" min="20" max="250" value="100"></label>
+<div class="ck"><label><input type="checkbox" id="marks" checked>番号と矢印</label><label><input type="checkbox" id="lines">枠線</label></div>
+</fieldset>
+<fieldset><legend>余白</legend>
+<label class="sl">余白の広さ<output></output><input type="range" id="margin" min="0" max="60" value="14"></label>
+<div class="ck"><label><input type="checkbox" id="spill" checked>余白にもはみ出す</label><label><input type="color" id="paper" value="#ffffff">余白の色</label></div>
+</fieldset>
+<div class="row"><button class="b main" id="png">PNGで保存</button></div>
+</aside>
+</main>
+<script>
+{
+const $=i=>document.getElementById(i),cv=$('cv'),g=cv.getContext('2d'),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
+const IDS=['amount','reach','stripe','pull','vert','fine','focus','bpm','flow','margin','wamt','wsize','tsens','tmax'],RAW={bpm:' BPM',tmax:'個'};
+const P={},hash=(a,b)=>{let h=Math.imul(a^(b*0x9E3779B1|0),0x85EBCA6B);h^=h>>>13;h=Math.imul(h,0xC2B2AE35);h^=h>>>16;return h>>>0},R=(h,k)=>hash(h,k+101)/4294967296;
+const WHY={branch:'切り口の左右・上下を入れ替える。絵は欠けずに崩れる',swap:'大きさの近いマスどうしが場所を替わる',sort:'暗いマスほど上へ、明るいマスほど下へ並ぶ'};
+let mode='branch',seed=20261210,src=null,isVid=false,W=0,H=0,IW=0,IH=0,MX=0,MY=0,beatN=0,acts=[],leaves=[],cur=new Map(),phase=0,flowT=0,playing=false,hold=false,drag=null,dirty=true,last=0,beatT=0,sum,sq,AW,AH,tracks=[],nid=0,prev=null,acc=null,lastDet=0,needDet=false,trackOn=true,tmode='dark',WORDS=[],wordsMine=false,blobUrl=null,rec=null,lastAir=0;
+const MONO='ui-monospace,Menlo,Consolas,"Courier New",monospace',W_FLOWER='PETAL STAMEN VEIN POLLEN VIOLET CALYX BLOOM STEM DEW LEAF SEED NECTAR SILK DUSK THORN ROOT',W_ANY='FORM EDGE TONE GRAIN SHADE HUE DRIFT FOLD TRACE ECHO SURFACE FRAGMENT SIGNAL RHYTHM SPLIT MEMORY';
+let mt;const say=(t,ms=5000)=>{$('msg').textContent=t;$('msg').hidden=false;clearTimeout(mt);mt=setTimeout(()=>$('msg').hidden=true,ms)};
+
+/* 見本の絵 */
+function flower(){
+ const c=document.createElement('canvas');c.width=1120;c.height=1400;const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,1120,1400);
+ let s=77;const r=()=>(s=s*16807%2147483647)/2147483647;
+ const stem=(x0,y0,cx,cy,x1,y1,w)=>{for(let i=0;i<46;i++){const o=(i/45-.5)*w;x.strokeStyle=`hsl(${98+r()*26} ${38+r()*20}% ${22+i/45*26+r()*8}%)`;x.lineWidth=1.6;x.beginPath();x.moveTo(x0+o,y0);x.quadraticCurveTo(cx+o,cy,x1+o*.6,y1);x.stroke()}};
+ const leaf=(ox,oy,a,L,w)=>{x.save();x.translate(ox,oy);x.rotate(a);for(let i=0;i<260;i++){const u=r()*2-1,t=.75+r()*.25;x.strokeStyle=`hsl(${112+r()*38} ${32+r()*28}% ${18+(u+1)*13+r()*12}% / .8)`;x.lineWidth=1+r()*2.4;x.beginPath();x.moveTo(0,0);x.bezierCurveTo(L*.28,u*w*1.2,L*.7,u*w,L*t+(1-Math.abs(u))*L*.1,u*w*.12);x.stroke()}x.strokeStyle='#b9d49a';x.lineWidth=2;x.beginPath();x.moveTo(0,0);x.lineTo(L*.95,0);x.stroke();x.restore()};
+ const bloom=(ox,oy,rad,n,hue,tilt)=>{for(let ring=0;ring<2;ring++)for(let p=0;p<n;p++){const a=p/n*6.283+ring*.4+r()*.14,L=rad*(ring?.8:1)*(.9+r()*.16),w=L*.46;x.save();x.translate(ox,oy);x.scale(1,tilt);x.rotate(a);
+  x.beginPath();x.moveTo(0,0);x.bezierCurveTo(L*.2,-w,L*.95,-w*1.1,L,0);x.bezierCurveTo(L*.95,w*1.1,L*.2,w,0,0);x.fillStyle=`hsl(${hue} 52% ${ring?62:70}%)`;x.shadowColor='rgba(60,10,70,.3)';x.shadowBlur=18;x.fill();x.shadowBlur=0;x.clip();
+  for(let i=0;i<210;i++){const u=r()*2-1,gr=x.createLinearGradient(0,0,L,0);gr.addColorStop(0,`hsl(${hue+30} 60% ${16+r()*12}%)`);gr.addColorStop(.3,`hsl(${hue+r()*18} 62% ${42+r()*16}%)`);gr.addColorStop(1,`hsl(${hue-18+r()*20} 60% ${70+r()*20+u*6}%)`);x.strokeStyle=gr;x.globalAlpha=.5;x.lineWidth=.8+r()*2;x.beginPath();x.moveTo(0,0);x.quadraticCurveTo(L*.5,u*w*1.15,L,u*w*.75);x.stroke()}x.restore()}
+  for(let i=0;i<150;i++){const a=r()*6.283,d=rad*(.16+r()*.2),X=ox+Math.cos(a)*d,Y=oy+Math.sin(a)*d*tilt;x.strokeStyle='rgba(30,16,50,.7)';x.lineWidth=1.3;x.beginPath();x.moveTo(ox,oy);x.lineTo(X,Y);x.stroke();x.fillStyle=r()<.3?'#e9c65a':'#1d1433';x.beginPath();x.arc(X,Y,rad*.013+r()*2,0,7);x.fill()}
+  const k=x.createRadialGradient(ox-rad*.04,oy-rad*.05,1,ox,oy,rad*.16);k.addColorStop(0,'#5b4b78');k.addColorStop(1,'#150d26');x.fillStyle=k;x.beginPath();x.ellipse(ox,oy,rad*.15,rad*.15*tilt,0,0,7);x.fill()};
+ stem(540,1400,600,900,540,480,26);stem(580,1400,760,1080,850,830,17);stem(520,1400,400,1150,270,960,14);
+ leaf(552,1290,-2.6,400,90);leaf(570,1240,-.5,430,95);leaf(560,1130,-2.35,260,56);leaf(690,1150,-.2,230,48);
+ bloom(270,950,150,7,338,.72);bloom(850,820,190,7,212,.82);bloom(540,470,375,8,286,.92);
+ return c;
+}
+
+/* 読み込み */
+function use(m,w,h,vid){src=m;isVid=vid;src._w=w;src._h=h;acts=[];cur.clear();tracks=[];rebuild();for(const f of leaves)cur.set(f.h,{x:f.x,y:f.y,w:f.w,h:f.hh,k:0});undoState()}
+function rebuild(){if(!src)return;const w=src._w,h=src._h,k=Math.min(1,(isVid?1280:1600)/(Math.max(w,h)*(1+P.margin*2)));IW=w*k;IH=h*k;const M=Math.max(IW,IH)*P.margin;W=Math.max(2,Math.round((IW+M*2)/2)*2);H=Math.max(2,Math.round((IH+M*2)/2)*2);if(M<1){IW=W;IH=H}MX=(W-IW)/2;MY=(H-IH)/2;if(cv.width!==W)cv.width=W;if(cv.height!==H)cv.height=H;prev=null;const m=src;
+ AW=Math.max(1,Math.round(W/Math.max(W,H)*180));AH=Math.max(1,Math.round(H/Math.max(W,H)*180));const c=document.createElement('canvas');c.width=AW;c.height=AH;const x=c.getContext('2d',{willReadFrequently:true});x.fillStyle=$('paper').value;x.fillRect(0,0,AW,AH);x.drawImage(m,MX/W*AW,MY/H*AH,IW/W*AW,IH/H*AH);const d=x.getImageData(0,0,AW,AH).data,s=AW+1;sum=new Float64Array(s*(AH+1));sq=new Float64Array(s*(AH+1));
+ for(let j=1;j<=AH;j++){let a=0,b=0;for(let i=1;i<=AW;i++){const o=((j-1)*AW+i-1)*4,l=d[o]*.3+d[o+1]*.59+d[o+2]*.11;a+=l;b+=l*l;sum[j*s+i]=sum[(j-1)*s+i]+a;sq[j*s+i]=sq[(j-1)*s+i]+b}}
+ layout();fit();dirty=true}
+function stat(x,y,w,h){const s=AW+1,a=Math.floor(x/W*AW),b=Math.min(AW,Math.max(a+1,Math.ceil((x+w)/W*AW))),c=Math.floor(y/H*AH),d=Math.min(AH,Math.max(c+1,Math.ceil((y+h)/H*AH))),n=(b-a)*(d-c)||1,q=t=>t[d*s+b]-t[c*s+b]-t[d*s+a]+t[c*s+a],m=q(sum)/n;return{m,sd:Math.sqrt(Math.max(0,q(sq)/n-m*m))}}
+function load(f){if(!f)return;const vid=f.type.startsWith('video/');if(!vid&&!f.type.startsWith('image/')){say('写真か動画のファイルを選んでください');return}
+ const u=URL.createObjectURL(f),done=()=>{if(!wordsMine)setWords(W_ANY);if(!tPicked)setT(vid?'move':'dark');if(src&&src.pause&&src!==m)src.pause();if(blobUrl)URL.revokeObjectURL(blobUrl);blobUrl=u},fail=()=>{URL.revokeObjectURL(u);say('このファイルは開けませんでした。JPEG・PNG・MP4などでお試しください',8000)};
+ const m=vid?document.createElement('video'):new Image();
+ if(vid){m.muted=m.loop=m.playsInline=true;m.onerror=fail;m.onloadeddata=()=>{m.onloadeddata=null;if(!m.videoWidth)return fail();done();use(m,m.videoWidth,m.videoHeight,true);m.play().catch(()=>say('絵を押すと動画が再生されます'))}}
+ else{m.onerror=fail;m.onload=()=>{done();use(m,m.naturalWidth,m.naturalHeight,false)}}
+ m.src=u}
+
+/* 割る・入れ替える */
+function layout(){
+ if(!src)return;leaves=[];const diag=Math.hypot(W,H),mn=Math.min(W,H)*(.24*Math.pow(.06,P.fine)),maxD=3+Math.round(P.fine*6),pick=(h,k)=>(R(h,k)+phase)%1;
+ const walk=(x,y,w,h,dx,dy,id,dep,grp)=>{const small=Math.hypot(w,h)<=P.reach*diag*1.01;if(small&&!grp)grp=id;
+  const st=stat(x,y,w,h),p=.74*(1-P.focus)+clamp(st.sd/38+.06)*1.1*P.focus;
+  const vertCut=(w>h)!==(R(id,2)<.15);const L=vertCut?w:h;
+  if(L<mn*2||dep>=maxD||(dep>1&&R(id,1)>p)){leaves.push({h:id,x,y,w,hh:h,dx,dy,dw:w,dh:h,m:st.m,sd:st.sd,grp:grp||id,n:leaves.length+1});return}
+  const a=Math.round(L*(.28+R(id,3)*.44)),b=L-a,sw=mode==='branch'&&small&&pick(id,4)<P.amount,l=hash(id,1),r=hash(id,2);
+  if(vertCut){walk(x,y,a,h,dx+(sw?b:0),dy,l,dep+1,grp);walk(x+a,y,b,h,dx+(sw?0:a),dy,r,dep+1,grp)}
+  else{walk(x,y,w,a,dx,dy+(sw?b:0),l,dep+1,grp);walk(x,y+a,w,b,dx,dy+(sw?0:a),r,dep+1,grp)}};
+ if($('spill').checked||MX<1)walk(0,0,W,H,0,0,hash(seed,7),0,0);else walk(MX,MY,IW,IH,MX,MY,hash(seed,7),0,0);
+ const put=(a,b)=>{a.dx=b.x;a.dy=b.y;a.dw=b.w;a.dh=b.hh};
+ if(mode==='swap'){const o=leaves.filter(f=>pick(f.h,5)<P.amount).sort((a,b)=>R(a.h,6)-R(b.h,6)),used=new Set();
+  for(const a of o){if(used.has(a))continue;let best=null,bs=1e9;for(const b of o){if(b===a||used.has(b))continue;const d=Math.hypot(a.x+a.w/2-b.x-b.w/2,a.y+a.hh/2-b.y-b.hh/2)/diag;if(d>P.reach)continue;const sc=Math.abs(Math.log(a.w/b.w))+Math.abs(Math.log(a.hh/b.hh))+Math.abs(d-P.reach*.6)*1.2+(a.sd<4&&b.sd<4?3:0)+R(b.h,8)*.4;if(sc<bs){bs=sc;best=b}}
+   if(best){used.add(a);used.add(best);put(a,best);put(best,a)}}}
+ if(mode==='sort'){const gs=new Map();for(const f of leaves)if(pick(f.h,5)<P.amount){const k=f.grp;gs.has(k)||gs.set(k,[]);gs.get(k).push(f)}
+  for(const v of gs.values()){const to=[...v].sort((a,b)=>(a.y+a.hh/2)-(b.y+b.hh/2)||a.x-b.x);[...v].sort((a,b)=>a.m-b.m).forEach((f,i)=>put(f,to[i]))}}
+ const by=new Map(leaves.map(f=>[f.h,f]));for(const f of leaves)f.st=pick(f.h,9)<P.stripe;
+ for(const a of acts){if(a.t==='st'&&by.has(a.h))by.get(a.h).st=a.v;if(a.t==='sw'&&by.has(a.a)&&by.has(a.b)){const p=by.get(a.a),q=by.get(a.b);for(const k of['dx','dy','dw','dh'])[p[k],q[k]]=[q[k],p[k]]}}
+ const nc=new Map();for(const f of leaves)nc.set(f.h,cur.get(f.h)||{x:f.dx,y:f.dy,w:f.dw,h:f.dh,k:f.st?P.pull:0});cur=nc;dirty=true;
+}
+
+/* 描く */
+function blit(sx,sy,sw,sh,x,y,w,h){const a=Math.max(sx,MX),b=Math.min(sx+sw,MX+IW),c=Math.max(sy,MY),d=Math.min(sy+sh,MY+IH);if(b-a<.01||d-c<.01)return;const kx=src._w/IW,ky=src._h/IH;g.drawImage(src,(a-MX)*kx,(c-MY)*ky,(b-a)*kx,(d-c)*ky,x+(a-sx)/sw*w,y+(c-sy)/sh*h,(b-a)/sw*w,(d-c)/sh*h)}
+function cell(f,c,X,Y){
+ const x=Math.round(X),y=Math.round(Y),w=Math.max(1,Math.round(X+c.w)-x),h=Math.max(1,Math.round(Y+c.h)-y);
+ let sx=f.x,sy=f.y,sw=f.w,sh=f.hh;const ra=w/h,rs=sw/sh;if(Math.abs(Math.log(ra/rs))>.01){if(rs>ra){const n=sh*ra;sx+=(sw-n)/2;sw=n}else{const n=sw/ra;sy+=(sh-n)/2;sh=n}}
+ if(c.k>.002){let pos=(R(f.h,10)+flowT*(R(f.h,12)<.5?1:.6))%2;pos=pos>1?2-pos:pos;pos=.06+pos*.88;if(R(f.h,11)<P.vert){const n=Math.max(IH/src._h,sh*(1-c.k));sy+=(sh-n)*pos;sh=n}else{const n=Math.max(IW/src._w,sw*(1-c.k));sx+=(sw-n)*pos;sw=n}}
+ blit(sx,sy,sw,sh,x,y,w,h);return[x,y,w,h]}
+function mark(f,x,y,w,h,moved){
+ const S=Math.max(W,H)/1000;if($('lines').checked){g.strokeStyle='rgba(23,24,28,.35)';g.lineWidth=Math.max(1,S);g.strokeRect(x+.5,y+.5,w-1,h-1)}
+ const ws=WORDS,num=$('marks').checked,word=ws.length&&R(f.h,13)<P.wamt?ws[R(f.h,14)*ws.length|0]:'',n=num&&(word||moved);
+ if((!word&&!n)||w<16*S||h<9*S)return;
+ const fs=clamp(Math.min(w*.17,h*.5),8*S,17*S)*P.wsize,p=3*S;g.save();g.beginPath();g.rect(x,y,w,h);g.clip();g.fillStyle=f.m<105?'#fff':'#17181c';g.textBaseline='top';
+ if(word){g.font=`700 ${fs}px ${MONO}`;g.fillText(word,x+p,y+p)}
+ if(n){g.font=`400 ${fs*.66}px ${MONO}`;g.fillText(f.n+(moved?'→':''),x+p,y+p+(word?fs*1.05:0))}
+ g.restore()}
+
+/* ブロブトラッキング */
+const tc=document.createElement('canvas'),tx=tc.getContext('2d',{willReadFrequently:true});
+function detect(now){
+ lastDet=now;const L=Math.max(W,H),w=Math.max(8,Math.round(W/L*128)),h=Math.max(8,Math.round(H/L*128));
+ if(tc.width!==w||tc.height!==h){tc.width=w;tc.height=h;prev=null}
+ if($('tsrc').checked){tx.fillStyle=$('paper').value;tx.fillRect(0,0,w,h);tx.drawImage(src,MX/W*w,MY/H*h,IW/W*w,IH/H*h)}else tx.drawImage(cv,0,0,w,h);
+ const d=tx.getImageData(0,0,w,h).data,N=w*h,gr=new Float32Array(N),bin=new Uint8Array(N);for(let i=0;i<N;i++)gr[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;
+ if(tmode==='move'){if(!prev||prev.length!==N){prev=gr;acc=new Float32Array(N);return}const th=70-P.tsens*62;for(let i=0;i<N;i++){acc[i]=Math.max(acc[i]*.4,Math.abs(gr[i]-prev[i]));if(acc[i]>th){bin[i]=1;const x=i%w;if(x)bin[i-1]=1;if(x<w-1)bin[i+1]=1;if(i>=w)bin[i-w]=1;if(i<N-w)bin[i+w]=1}}prev=gr}
+ else{const th=tmode==='dark'?20+P.tsens*150:250-P.tsens*130;for(let i=0;i<N;i++)bin[i]=tmode==='dark'?gr[i]<th:gr[i]>th}
+ const found=[],st=[];for(let i=0;i<N;i++){if(!bin[i])continue;bin[i]=0;st.push(i);let n=0,x0=w,x1=0,y0=h,y1=0,cx=0,cy=0;while(st.length){const q=st.pop(),x=q%w,y=(q-x)/w;n++;cx+=x;cy+=y;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;if(x&&bin[q-1]){bin[q-1]=0;st.push(q-1)}if(x<w-1&&bin[q+1]){bin[q+1]=0;st.push(q+1)}if(y&&bin[q-w]){bin[q-w]=0;st.push(q-w)}if(y<h-1&&bin[q+w]){bin[q+w]=0;st.push(q+w)}}
+  if(n>N*.0012&&n>5&&n<N*.5)found.push({n,x:(x0+x1+1)/2/w,y:(y0+y1+1)/2/h,w:(x1-x0+1)/w,h:(y1-y0+1)/h})}
+ found.sort((a,b)=>b.n-a.n);found.length=Math.min(found.length,P.tmax);
+ const pairs=[];for(const t of tracks)for(const f of found){const q=Math.hypot(t.to.x-f.x,t.to.y-f.y)+Math.abs(t.to.w-f.w)*.3+Math.abs(t.to.h-f.h)*.3;if(q<.25)pairs.push([q,t,f])}
+ pairs.sort((a,b)=>a[0]-b[0]);const ut=new Set(),uf=new Set();for(const[,t,f]of pairs){if(ut.has(t)||uf.has(f))continue;ut.add(t);uf.add(f);t.v=Math.hypot(f.x-t.to.x,f.y-t.to.y)/Math.max(.02,(now-t.at)/1000);t.at=now;t.to=f;t.miss=0}
+ for(const t of tracks)if(!ut.has(t))t.miss++;tracks=tracks.filter(t=>t.miss<7);
+ for(const f of found)if(!uf.has(f)&&tracks.length<P.tmax)tracks.push({id:nid=nid%99+1,x:f.x,y:f.y,w:f.w,h:f.h,to:f,at:now,miss:0,v:0,tr:[]});
+ while(tracks.length>P.tmax)tracks.pop();
+ for(const t of tracks){t.tr.push([t.x,t.y]);if(t.tr.length>22)t.tr.shift()}
+}
+function drawTracks(){
+ const S=Math.max(W,H)/1000,fs=11.5*S,f3=v=>v.toFixed(3);g.save();g.globalCompositeOperation='difference';g.strokeStyle=g.fillStyle='#fff';
+ if($('tinv').checked)for(const t of tracks)g.fillRect((t.x-t.w/2)*W,(t.y-t.h/2)*H,t.w*W,t.h*H);
+ g.globalCompositeOperation='source-over';const tags=[];
+ for(const z of[2.6,1]){const seen=new Set();g.strokeStyle=z>1?'rgba(255,255,255,.75)':'#17181c';
+ if($('tlink').checked){g.lineWidth=S*z;for(const t of tracks){const o=tracks.filter(q=>q!==t).sort((a,b)=>Math.hypot(a.x-t.x,a.y-t.y)-Math.hypot(b.x-t.x,b.y-t.y)).slice(0,2);for(const q of o){const k=Math.min(t.id,q.id)+'_'+Math.max(t.id,q.id);if(seen.has(k))continue;seen.add(k);g.beginPath();g.moveTo(t.x*W,t.y*H);g.lineTo(q.x*W,q.y*H);g.stroke();if(z===1)tags.push([(t.x+q.x)/2*W,(t.y+q.y)/2*H,Math.round(Math.hypot((t.x-q.x)*W,(t.y-q.y)*H))+''])}}}
+ if($('ttrail').checked){g.lineWidth=1.4*S*z;g.setLineDash([3*S,4*S]);for(const t of tracks){if(t.tr.length<2)continue;g.beginPath();t.tr.forEach(([x,y],i)=>g[i?'lineTo':'moveTo'](x*W,y*H));g.lineTo(t.x*W,t.y*H);g.stroke()}g.setLineDash([])}
+ for(const t of tracks){const x=(t.x-t.w/2)*W,y=(t.y-t.h/2)*H,w=t.w*W,h=t.h*H,c=Math.min(w,h,60*S)*.25,X=t.x*W,Y=t.y*H;g.lineWidth=S*z;g.strokeRect(x,y,w,h);g.lineWidth=(z>1?5:3)*S;g.beginPath();for(const[a,b,e,q]of[[x,y,1,1],[x+w,y,-1,1],[x,y+h,1,-1],[x+w,y+h,-1,-1]]){g.moveTo(a+e*c,b);g.lineTo(a,b);g.lineTo(a,b+q*c)}g.stroke();g.lineWidth=1.6*S*z;g.beginPath();g.moveTo(X,Y-7*S);g.lineTo(X,Y+12*S);g.moveTo(X-6*S,Y-1.5*S);g.lineTo(X+6*S,Y-1.5*S);g.stroke()}
+ }
+ g.textBaseline='top';g.font=`500 ${fs}px ${MONO}`;
+ const tag=(x,y,ls)=>{const w=Math.max(...ls.map(l=>g.measureText(l).width))+8*S,h=ls.length*fs*1.25+4*S;x=clamp(x,0,Math.max(0,W-w));y=clamp(y,0,Math.max(0,H-h));g.fillStyle='rgba(255,255,255,.86)';g.fillRect(x,y,w,h);g.fillStyle='#17181c';ls.forEach((l,i)=>g.fillText(l,x+4*S,y+3*S+i*fs*1.25))};
+ for(const[x,y,l]of tags)tag(x,y,[l]);
+ for(const t of tracks){const y=(t.y+t.h/2)*H+3*S;tag((t.x-t.w/2)*W,y,[`†${String(t.id).padStart(2,'0')}  v${t.v.toFixed(2)}`,`x${f3(t.x)} y${f3(t.y)}`,`w${f3(t.w)} h${f3(t.h)}`])}
+ g.restore();
+}
+function draw(){
+ g.fillStyle=$('paper').value;g.fillRect(0,0,W,H);
+ if(hold){blit(0,0,W,H,0,0,W,H);return}
+ const ms=[];const order=[...leaves].sort((a,b)=>(cur.get(a.h).v||0)-(cur.get(b.h).v||0));
+ for(const f of order){if(drag&&drag.f===f&&drag.on)continue;const c=cur.get(f.h);ms.push([f,...cell(f,c,c.x,c.y)])}
+ const now=performance.now();if(trackOn&&now-lastDet>60){detect(now);needDet=(tmode==='move'&&tracks.length>0)||tracks.some(t=>t.miss)}
+ for(const m of ms){const f=m[0];mark(...m,f.dx!==f.x||f.dy!==f.y)}
+ if(drag&&drag.on){const c=cur.get(drag.f.h),s=cur.get(drag.f.h);g.fillStyle=$('paper').value;g.fillRect(s.x,s.y,s.w,s.h);const t=hit(drag.x,drag.y,drag.f);g.lineWidth=Math.max(2,W/500);g.strokeStyle='#17181c';if(t){const q=cur.get(t.h);g.strokeRect(q.x,q.y,q.w,q.h)}
+  g.save();g.shadowColor='rgba(0,0,0,.4)';g.shadowBlur=W/40;cell(drag.f,c,c.x+drag.x-drag.x0,c.y+drag.y-drag.y0);g.restore()}
+ if(trackOn)drawTracks();
+}
+function frame(now){
+ requestAnimationFrame(frame);const dt=Math.min(.05,(now-last)/1000||0);last=now;if(!src)return;
+ if(playing){beatT+=dt;flowT+=dt*P.flow*.8;dirty=true;const b=60/P.bpm;if(beatT>=b){beatT%=b;beatN++;phase=(phase+.1618)%1;if($('auto').checked&&!drag&&beatN%+$('every').value===0)reseed(true);else layout()}}
+ const still=matchMedia('(prefers-reduced-motion:reduce)').matches&&!playing,e=still?1:1-Math.exp(-dt*(playing?Math.max(9,P.bpm/9):9));let mv=false;
+ for(const f of leaves){const c=cur.get(f.h),k=f.st?P.pull:0;let v=0;for(const[a,b]of[['x',f.dx],['y',f.dy],['w',f.dw],['h',f.dh]]){const d=b-c[a];if(Math.abs(d)>.3){c[a]+=d*e;v+=Math.abs(d);mv=true}else c[a]=b}const d=k-c.k;if(Math.abs(d)>.002){c.k+=d*e;mv=true}else c.k=k;c.v=v}
+ let tv=false;if(trackOn)for(const t of tracks)for(const k of['x','y','w','h']){const d=t.to[k]-t[k];if(Math.abs(d)>.0008){t[k]+=d*(1-Math.exp(-dt*24));tv=true}else t[k]=t.to[k]}
+ const real=mv||dirty||(isVid&&!src.paused);if(trackOn&&real)needDet=true;
+ if(real||tv||(trackOn&&needDet&&now-lastDet>60)){dirty=false;draw();if(now-lastAir>250){lastAir=now;const a=$('air').getContext('2d');a.drawImage(cv,0,0,24,24)}}
+}
+function fit(){const s=$('stage').getBoundingClientRect(),m=innerWidth<641?14:40,k=Math.min((s.width-m*2)/W,(s.height-m*2)/H);cv.style.width=W*k+'px';cv.style.height=H*k+'px'}
+const ro=new ResizeObserver(()=>W&&fit());ro.observe($('stage'));
+
+/* 手で触る */
+const at=e=>{const b=cv.getBoundingClientRect();return[(e.clientX-b.left)/b.width*W,(e.clientY-b.top)/b.height*H]};
+function hit(x,y,not){for(const f of leaves){if(f===not)continue;const c=f;if(x>=c.dx&&x<c.dx+c.dw&&y>=c.dy&&y<c.dy+c.dh)return f}return null}
+const undoState=()=>$('undo').disabled=!acts.length;
+const act=a=>{acts.push(a);undoState();layout()};
+cv.onpointerdown=e=>{if(!src||e.button)return;if(isVid&&src.paused)src.play().catch(()=>{});const[x,y]=at(e),f=hit(x,y);if(!f)return;cv.setPointerCapture(e.pointerId);drag={f,x0:x,y0:y,x,y,on:false,cx:e.clientX,cy:e.clientY}};
+cv.onpointermove=e=>{if(!drag)return;[drag.x,drag.y]=at(e);if(!drag.on&&Math.hypot(e.clientX-drag.cx,e.clientY-drag.cy)>6){drag.on=true;cv.classList.add('held')}dirty=true};
+cv.onpointerup=()=>{if(!drag)return;const d=drag;drag=null;cv.classList.remove('held');dirty=true;if(!leaves.includes(d.f)){const f=leaves.find(q=>q.h===d.f.h);if(!f)return;d.f=f}
+ if(!d.on)act({t:'st',h:d.f.h,v:!d.f.st});else{const t=hit(d.x,d.y,d.f);if(t){const c=cur.get(d.f.h);c.x+=d.x-d.x0;c.y+=d.y-d.y0;act({t:'sw',a:d.f.h,b:t.h})}}};
+cv.onpointercancel=()=>{drag=null;dirty=true;cv.classList.remove('held')};
+function undo(){const a=acts.pop();if(a&&a.t==='seed'){seed=a.old;acts=a.acts}undoState();layout()}
+function reseed(byBeat){acts=byBeat===true?[]:[{t:'seed',old:seed,acts}];seed=Math.random()*1e9|0;if(byBeat!==true)phase=0;cur.clear();layout();for(const f of leaves)Object.assign(cur.get(f.h),{x:f.x,y:f.y,w:f.w,h:f.hh,k:0});undoState()}
+$('undo').onclick=undo;$('seed').onclick=reseed;
+addEventListener('keydown',e=>{if(e.target.id==='words')return;if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo()}});
+const og=$('orig'),setHold=v=>{hold=v;dirty=true};og.onpointerdown=()=>setHold(true);for(const n of['pointerup','pointerleave','pointercancel','blur'])og.addEventListener(n,()=>setHold(false));og.onkeydown=e=>{if(e.key===' '||e.key==='Enter')setHold(true)};og.onkeyup=()=>setHold(false);og.title='押している間、元の絵を見る';
+
+/* 操作板 */
+function read(){for(const i of IDS){const el=$(i);P[i]=RAW[i]?+el.value:el.value/100;el.previousElementSibling.textContent=el.value+(RAW[i]||'%')}}
+for(const i of IDS)$(i).oninput=()=>{read();i==='margin'?rebuild():layout()};
+$('paper').oninput=()=>rebuild();$('spill').onchange=()=>layout();for(const i of['tlink','ttrail','tinv','tsrc'])$(i).onchange=()=>{prev=null;dirty=true};
+const setMode=m=>{mode=m;for(const b of $('modes').children)b.setAttribute('aria-pressed',b.dataset.m===m);$('why').textContent=WHY[m];layout()};
+$('modes').onclick=e=>{const b=e.target.closest('button');if(b)setMode(b.dataset.m)};
+for(const i of['lines','marks'])$(i).oninput=()=>dirty=true;
+const setWords=t=>{$('words').value=t;WORDS=t.split(/[\s、,]+/).filter(Boolean);dirty=true};$('words').oninput=e=>{wordsMine=true;setWords(e.target.value)};
+let tPicked=false;const setT=m=>{tmode=m;tracks=[];prev=null;dirty=true;for(const b of $('tmodes').children)b.setAttribute('aria-pressed',b.dataset.t===m)};
+$('tmodes').onclick=e=>{const b=e.target.closest('button');if(!b)return;tPicked=true;setT(b.dataset.t);if(tmode==='move'&&!playing&&!isVid)say('動くものを追います。「拍で動かす」を押すか、動画を開いてください',8000)};
+$('track').onclick=()=>{trackOn=!trackOn;tracks=[];prev=null;dirty=true;$('track').setAttribute('aria-pressed',trackOn);$('track').textContent=trackOn?'追跡を止める':'追跡する'};
+$('play').onclick=()=>{playing=!playing;$('play').setAttribute('aria-pressed',playing);$('play').textContent=playing?'止める':'拍で動かす';beatT=beatN=0;if(playing&&!isVid&&tmode==='dark'&&!tPicked)setT('move')};
+$('open').onclick=()=>$('file').click();$('file').onchange=e=>{load(e.target.files[0]);e.target.value=''};
+addEventListener('dragover',e=>{e.preventDefault();$('stage').classList.add('over')});addEventListener('dragleave',e=>{if(!e.relatedTarget)$('stage').classList.remove('over')});
+addEventListener('drop',e=>{e.preventDefault();$('stage').classList.remove('over');load(e.dataTransfer.files[0])});
+addEventListener('paste',e=>{const f=[...e.clipboardData.files][0];if(f)load(f)});
+
+/* 絵から言葉 */
+if(window.claude&&claude.use)claude.use('sample').then(async ask=>{if(!ask)return;const lim=await ask.limits().catch(()=>null);if(!lim||!lim.images)return;const b=$('aiw');b.hidden=false;
+ b.onclick=async()=>{b.disabled=true;b.textContent='考えています';const was=src;try{const k=Math.min(1,900/Math.max(src._w,src._h)),c=document.createElement('canvas');c.width=Math.max(1,src._w*k);c.height=Math.max(1,src._h*k);const x=c.getContext('2d');x.fillStyle='#fff';x.fillRect(0,0,c.width,c.height);x.drawImage(src,0,0,c.width,c.height);const blob=await new Promise(q=>c.toBlob(q,'image/jpeg',.85));
+  const a=await ask.json('Look at the image. Give 24 single English words that a typographer would set over it as labels: textures, materials, colours, parts, sensations and moods specific to this image. Uppercase, one word each, at most 12 letters. Reply with only a JSON array of strings.',{images:blob,modelTier:'quick'});
+  const w=Array.isArray(a)?a.map(v=>String(v).trim().toUpperCase().replace(/\s+/g,'-').slice(0,16)).filter(Boolean).slice(0,30):[];if(w.length&&was===src){wordsMine=false;setWords(w.join(' '))}else if(!w.length)say('言葉を作れませんでした。もう一度お試しください')}
+  catch(e){const z=e&&e.code;if(['not_granted','sampling_disabled','not_declared','capability_disabled','capability_removed','images_unavailable'].includes(z)){b.hidden=true;say('この画面ではClaudeに言葉を頼めません。言葉は手で入力できます',8000)}else say(z==='rate_limited'?'今は頼めません。時間をおいてお試しください':'言葉を作れませんでした。もう一度お試しください',8000)}
+  b.disabled=false;b.textContent='絵から言葉を作る'}}).catch(()=>{});
+
+/* 保存 */
+let dl=null;if(window.claude&&claude.use)claude.use('downloads').then(d=>dl=d).catch(()=>{});
+async function save(name,blob){try{if(dl){await dl.save({filename:name,data:blob});say('保存しました')}else{const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),9000)}}catch(_){say('保存されませんでした。もう一度お試しください')}}
+const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`};
+$('png').onclick=()=>{draw();cv.toBlob(b=>b?save(`violet_${stamp()}.png`,b):say('画像を作れませんでした'))};
+const type=window.MediaRecorder&&cv.captureStream?['video/mp4;codecs=avc1.640028','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t)):null;
+if(!type)$('rec').hidden=true;
+let take=null;
+$('rec').onclick=()=>{if(rec){rec.stop();return}
+ if(take){const t=take;take=null;$('rec').textContent='録画';save(...t);return}
+ try{const ch=[],st=cv.captureStream(30);rec=new MediaRecorder(st,{mimeType:type,videoBitsPerSecond:14e6});rec.ondataavailable=e=>e.data.size&&ch.push(e.data);
+ rec.onstop=()=>{rec=null;st.getTracks().forEach(t=>t.stop());$('rec').setAttribute('aria-pressed',false);take=[`violet_${stamp()}.${type.includes('mp4')?'mp4':'webm'}`,new Blob(ch,{type:type.split(';')[0]})];$('rec').textContent='録画を保存';say('録画できました。「録画を保存」を押してください',8000)};
+ rec.start(500);$('rec').textContent='録画を終える';$('rec').setAttribute('aria-pressed',true);dirty=true;say('録画中')}catch(_){rec=null;$('rec').textContent='録画';say('録画を始められませんでした')}};
+
+read();setMode('branch');setT('dark');setWords(W_FLOWER);const f0=flower();use(f0,f0.width,f0.height,false);say('見本の花です。つかんで置くと入れ替え、軽く押すと縞',9000);requestAnimationFrame(frame);
+}
+</script></body></html>
