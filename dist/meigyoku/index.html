@@ -179,6 +179,22 @@ header .ico{width:44px;padding:0;justify-content:center;font-size:20px}
 .refrow{display:flex;gap:8px;align-items:center;padding:0 16px}
 .refrow img{height:40px;border-radius:6px}
 @media (min-width:900px){.dock{height:auto}}
+.lpbtn{position:absolute;right:12px;top:10px;min-height:32px;padding:0 12px;font-size:13px;background:rgba(0,0,0,.55);border-color:rgba(255,255,255,.2)}
+.lp{position:fixed;inset:0;z-index:8;background:#000;display:grid;grid-template-rows:auto minmax(0,1fr) auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+.lp[hidden]{display:none}
+.lpTop{display:flex;align-items:center;gap:10px;padding:6px 12px}.lpTop b{font-weight:500;letter-spacing:.04em}.lpTop span{margin-left:auto}
+.lpTop button{width:44px;padding:0;justify-content:center}
+.lpStage{position:relative;display:grid;place-items:center;overflow:hidden;touch-action:none}
+#lpCv{max-width:100%;max-height:100%;display:block}
+.lpHint{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(0,0,0,.6);padding:6px 12px;border-radius:12px;font-size:13px;max-width:90%;text-align:center;pointer-events:none}
+.lpHint:empty{display:none}
+.lpBot{padding:8px 0 10px;display:flex;flex-direction:column;gap:6px;background:var(--panel)}
+.lpRow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:0 16px;min-height:80px}
+.lpRow>*{flex:1}.lpRow .shut{flex:none}
+.shut{width:72px;height:72px;min-height:72px;border-radius:50%;border:3px solid var(--ink);padding:0;justify-content:center;background:none}
+.shut i{display:block;width:56px;height:56px;border-radius:50%;background:var(--ink);transition:transform .1s,background .1s}
+.shut.paint i{background:var(--red);transform:scale(.8)}
+.lpRow .btn,.lpRow button:not(.shut){justify-content:center;font-size:14px}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -197,6 +213,7 @@ header .ico{width:44px;padding:0;justify-content:center;font-size:20px}
   <div class="zoom" id="zoomT"></div>
   <div class="hud" id="hud" aria-live="polite"></div>
   <div class="vchip" id="vchip"></div>
+  <button id="bLP" class="lpbtn" type="button">✦ 光で描く</button>
   <div class="fab"><button id="bPlay" type="button" hidden>▶ 再生</button><button id="bDepth" type="button" aria-pressed="false">深度</button><button id="bOrig" type="button">比較</button></div>
   <div class="vp" id="vp" role="status"><div class="vpp"><b id="vpP">0%</b><span id="vpT">書き出し中</span></div><div class="bar"><i id="vpB"></i></div><div class="row"><span class="small" id="vpE"></span><button id="vpX" type="button" style="margin-left:auto">中止</button></div></div>
   <div class="msg" id="msg" role="status"></div>
@@ -255,6 +272,19 @@ header .ico{width:44px;padding:0;justify-content:center;font-size:20px}
   <div class="row" style="margin-top:14px"><button id="bClose" type="button">閉じる</button></div>
 </div></div>
 
+<div class="lp" id="lp" hidden role="dialog" aria-label="Light Paint">
+  <div class="lpTop"><button id="lpX" type="button" aria-label="閉じる">✕</button><b>Light Paint</b><span class="small" id="lpStep"></span></div>
+  <div class="lpStage" id="lpStage"><canvas id="lpCv"></canvas><div class="lpHint" id="lpHint"></div></div>
+  <div class="lpBot">
+    <div class="chips" id="lpOpts"></div>
+    <div id="lpDial"></div>
+    <div class="lpRow"><label class="btn" for="lpFile1" id="lpL1">写真から</label><input id="lpFile1" type="file" accept="image/*">
+    <button id="lpRedo" type="button" hidden>描き直す</button>
+    <button id="lpShut" class="shut" type="button" aria-label="シャッター"><i></i></button>
+    <label class="btn" for="lpFile2" id="lpL2" hidden>動画から</label><input id="lpFile2" type="file" accept="video/*">
+    <button id="lpDone" type="button" class="pri" hidden>完了</button></div>
+  </div>
+</div>
 <div class="sheet" id="saveSheet" role="dialog" aria-modal="true" aria-labelledby="svT"><div>
   <h2 id="svT">書き出し</h2>
   <img id="outImg" alt="書き出した写真"><video id="outVid" controls playsinline loop muted></video>
@@ -604,7 +634,7 @@ if(tag===0x920A){const q=t+g32(e+8);fl=g32(q)/g32(q+4)}}};ifd(g32(t+4));if(ex)if
 if((m&0xFF00)!==0xFF00)break;o+=2+len}}catch(e){}return 0}
 
 /* ---------- photo ---------- */
-async function loadPhoto(file){stopPreview();$('bPlay').hidden=true;S.file=file;$('vchip').textContent='';say('写真を読み込み中…');if(S.video){try{URL.revokeObjectURL(S.video.url)}catch(e){}S.video=null}$('bSave').textContent='保存';$('tag').textContent='サンプル（合成シーン）';
+async function loadPhoto(file){S.depthSrc=null;stopPreview();$('bPlay').hidden=true;S.file=file;$('vchip').textContent='';say('写真を読み込み中…');if(S.video){try{URL.revokeObjectURL(S.video.url)}catch(e){}S.video=null}$('bSave').textContent='保存';$('tag').textContent='サンプル（合成シーン）';
 const buf=await file.arrayBuffer();const f=exifF35(buf);S.f35=f||26;S.f35src=f?'EXIFより':'EXIFなし（スマホ標準の26mmを仮定）';
 stage('photo');const url=URL.createObjectURL(file);const bmp=await new Promise((ok,ng)=>{const i=new Image();i.decoding='async';i.onload=()=>ok(i);i.onerror=()=>ng(new Error('画像を開けません'));i.src=url});
 const w0=bmp.naturalWidth,h0=bmp.naturalHeight,lim=Math.min(MOBILE?2400:3200,MAXT),k=Math.min(1,lim/Math.max(w0,h0));const w=Math.round(w0*k),h=Math.round(h0*k);
@@ -618,7 +648,7 @@ const r=await S.session.run({image:new S.ort.Tensor('float32',inp,[1,3,mh,mw])})
 const fpx=S.f35*Math.hypot(mw,mh)/43.27;const D=new Float32Array(n);for(let i=0;i<n;i++)D[i]=Math.max(0,out[i])*mw/fpx;return{D,mw,mh,g}}
 async function depthNow(){if(!S.photo)return;if(!(await ensureSession())){say('深度推定にはDepth Pro 2モデルが必要です。設定から .onnx を読み込んでください。');openSheet();return}
 stage('depth');S.busy=true;say(`Depth Pro 2 で深度を推定中…（${S.ep}）`);await new Promise(r=>requestAnimationFrame(()=>setTimeout(r,30)));
-const t0=performance.now();let r;try{r=await inferDepth(S.photo)}catch(e){S.busy=false;say('推定に失敗: '+(e.message||e));return}
+const t0=performance.now();let r;try{r=await inferDepth(S.depthSrc||S.photo)}catch(e){S.busy=false;say('推定に失敗: '+(e.message||e));return}
 stage('render');S.depthFirst=r;setDepth(r.D,r.mw,r.mh,r.g);S.busy=false;autoFocus();requestAnimationFrame(()=>requestAnimationFrame(()=>stage('done')));
 say(`深度推定 ${((performance.now()-t0)/1000).toFixed(1)}秒。`+(S.video?'タップでピントを決め、グレードなどを整えてから「書き出す」を押してください。':'写真をタップしてピントを合わせます。'));setTimeout(()=>say(''),5000);req()}
 
@@ -628,7 +658,7 @@ function seek(v,t){return new Promise(r=>{let done=false;const f=()=>{if(done)re
 if(v.requestVideoFrameCallback){let k=false;v.requestVideoFrameCallback(()=>{k=true;r()});setTimeout(()=>{if(!k)r()},120)}else r()};
 const tt=Math.min(t,Math.max(0,v.duration-.001));if(Math.abs(v.currentTime-tt)<1e-4&&v.readyState>=2){setTimeout(f,0);return}
 v.addEventListener('seeked',f);setTimeout(f,4000);v.currentTime=tt})}
-async function loadVideo(file){stopPreview();say('動画を読み込み中…');stage('photo');resetZ();
+async function loadVideo(file){S.depthSrc=null;stopPreview();say('動画を読み込み中…');stage('photo');resetZ();
 if(S.video){try{URL.revokeObjectURL(S.video.url);S.video.v.remove()}catch(e){}S.video=null}
 /* iOS only loads a video's data once it is in the page and asked to play, so: attach it (invisible), load(), play() muted, then wait */
 const url=URL.createObjectURL(file);const v=document.createElement('video');v.muted=true;v.defaultMuted=true;v.playsInline=true;
@@ -786,7 +816,8 @@ const t=await r.text();
 const bin=atob(t);for(let i=0;i<bin.length;i++)all[got+i]=bin.charCodeAt(i);got+=bin.length;say(`Depth Pro 2 を準備中… ${Math.floor(got/mf.size*100)}%（${(got/1e6).toFixed(0)} / ${(mf.size/1e6).toFixed(0)} MB・初回のみ）`)}
 stage('download');if(got!==mf.size)throw new Error('size');S.model=all.buffer;try{navigator.storage&&navigator.storage.persist&&navigator.storage.persist()}catch(e){}await idb('put',S.model);return true}catch(e){console.warn('bundled model',e);return false}}
 let ortN=0;async function freshOrt(){ortN++;const u=new URL('ort.webgpu.min.mjs',location.href).href+'?i='+ortN;const o=await import(u);o.env.wasm.wasmPaths=new URL('./',location.href).href;o.env.wasm.numThreads=1;return o}
-async function ensureSession(){if(S.session)return true;if(!S.model){const m=await idb('get');if(m)S.model=m}if(!S.model)await fetchModel();if(!S.model)return false;
+async function ensureSession(){if(S.session)return true;if(S.sessP)return S.sessP;S.sessP=ensureSession0();const r=await S.sessP;S.sessP=null;return r}
+async function ensureSession0(){if(S.session)return true;if(!S.model){const m=await idb('get');if(m)S.model=m}if(!S.model)await fetchModel();if(!S.model)return false;
 say('Depth Pro 2 を準備中…');let ort;try{ort=await loadOrt()}catch(e){say('推論エンジンを読み込めません: '+e.message);return false}
 stage('init');const buf=new Uint8Array(S.model);S.modelSize=S.model.byteLength;
 let gpuOk=false;if(navigator.gpu&&!MOBILE){try{gpuOk=!!(await navigator.gpu.requestAdapter())}catch(e){}}
@@ -978,6 +1009,99 @@ const c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getConte
 const st=statsOf(x.getImageData(0,0,w,h).data,w*h);const t=document.createElement('canvas');const tk=96/Math.max(w,h);t.width=Math.round(w*tk);t.height=Math.round(h*tk);t.getContext('2d').drawImage(c,0,0,t.width,t.height);
 S.ref={st,thumb:t.toDataURL('image/jpeg',.8),name:file.name};persistR();measureSrc();renderG();req()}
 $('fileRef').onchange=e=>{const f=e.target.files[0];e.target.value='';if(f)loadRef(f).catch(()=>say('参考画像を開けません'))};
+/* ---------- Light Paint: shot 1 = base, shot 2 = hold the shutter and move the phone; only the lights are accumulated ---------- */
+const LP={on:false,step:1,stream:null,vid:null,base:null,W:0,H:0,painting:false,t0:0,mode:'long',place:0,rem:false,thr:.72,gain:1,dk:'thr',dep:null,med:0,raf:0};
+const lcv=$('lpCv');const lg=lcv.getContext('webgl2',{premultipliedAlpha:false,preserveDrawingBuffer:true,antialias:false});
+const lcbf=lg&&(lg.getExtension('EXT_color_buffer_float')||lg.getExtension('EXT_color_buffer_half_float'));
+function lprog(fs){const p=lg.createProgram();for(const[t,src]of[[lg.VERTEX_SHADER,VS],[lg.FRAGMENT_SHADER,fs]]){const sh=lg.createShader(t);lg.shaderSource(sh,src);lg.compileShader(sh);
+if(!lg.getShaderParameter(sh,lg.COMPILE_STATUS))throw new Error(lg.getShaderInfoLog(sh));lg.attachShader(p,sh)}lg.linkProgram(p);return p}
+const LH=`#version 300 es
+precision highp float;in vec2 vUv;out vec4 o;uniform sampler2D uC,uB,uA,uD;uniform vec2 uCs;uniform float uThr,uW,uPl,uMed,uRem,uLive,uHasD,uCamOnly;
+vec3 lin(vec3 s){return pow(max(s,0.),vec3(2.2));}
+float msk(vec2 uv){if(uPl<.5||uHasD<.5)return 1.;float d=texture(uD,uv).r;return uPl<1.5?smoothstep(uMed*1.15,uMed*.75,d):smoothstep(uMed*.85,uMed*1.3,d);}
+vec3 key(vec2 uv){vec3 s=texture(uC,(uv-.5)*uCs+.5).rgb;float y=dot(s,vec3(.2126,.7152,.0722));float k=smoothstep(uThr,min(uThr+.18,1.),y);return lin(s)*k*(1.+3.*k);}`;
+const LP_ACC=LH+`uniform vec2 uSh;void main(){vec3 a=vec3(0);for(int k=0;k<12;k++){a+=key(vUv+uSh*(float(k)+.5)/12.);}o=vec4(a/12.*uW*msk(vUv),1.);}`;
+const LP_SHOW=LH+`void main(){if(uCamOnly>.5){o=vec4(texture(uC,(vUv-.5)*uCs+.5).rgb,1.);return;}
+vec3 b=texture(uB,vUv).rgb;float yb=dot(b,vec3(.2126,.7152,.0722));vec3 c=lin(b)*(1.-uRem*smoothstep(uThr,min(uThr+.15,1.),yb)*.85);
+c+=texture(uA,vUv).rgb+key(vUv)*uLive*.5*msk(vUv);c=c/(1.+max(c-1.,0.)*.6);o=vec4(pow(clamp(c,0.,1.),vec3(1./2.2)),1.);}`;
+let LPP=null;try{if(lg)LPP={acc:lprog(LP_ACC),show:lprog(LP_SHOW)}}catch(e){console.warn(e)}
+const lvao=lg&&lg.createVertexArray();
+function ltex(w,h,ifmt,fmt,type,data,flip){const t=lg.createTexture();lg.bindTexture(lg.TEXTURE_2D,t);lg.pixelStorei(lg.UNPACK_FLIP_Y_WEBGL,!!flip);
+lg.texImage2D(lg.TEXTURE_2D,0,ifmt,w,h,0,fmt,type,data||null);lg.pixelStorei(lg.UNPACK_FLIP_Y_WEBGL,false);
+for(const[k,v]of[[lg.TEXTURE_MIN_FILTER,lg.LINEAR],[lg.TEXTURE_MAG_FILTER,lg.LINEAR],[lg.TEXTURE_WRAP_S,lg.CLAMP_TO_EDGE],[lg.TEXTURE_WRAP_T,lg.CLAMP_TO_EDGE]])lg.texParameteri(lg.TEXTURE_2D,k,v);return t}
+let lCam=null,lBase=null,lAcc=null,lAccFb=null,lDep=null;
+function lU(p,n,v){const l=lg.getUniformLocation(p,n);if(!l)return;if(Array.isArray(v))lg.uniform2f(l,v[0],v[1]);else lg.uniform1f(l,v)}
+function lT(p,n,u,t){lg.activeTexture(lg.TEXTURE0+u);lg.bindTexture(lg.TEXTURE_2D,t);lg.uniform1i(lg.getUniformLocation(p,n),u)}
+function srcDims(){const v=LP.vid;return v&&v.videoWidth?[v.videoWidth,v.videoHeight]:[1,1]}
+function camCrop(){const[vw,vh]=srcDims(),ca=vw/vh,ba=LP.step===1?ca:LP.W/LP.H;return ca>ba?[ba/ca,1]:[1,ca/ba]}
+const ME={c:document.createElement('canvas'),prev:null,W:96,H:72};ME.c.width=ME.W;ME.c.height=ME.H;const mex=ME.c.getContext('2d',{willReadFrequently:true});
+/* global motion between camera frames (phone movement), found by a small block search; used to draw continuous light trails */
+function estShift(v){mex.drawImage(v,0,0,ME.W,ME.H);const d=mex.getImageData(0,0,ME.W,ME.H).data,n=ME.W*ME.H,L=new Float32Array(n);for(let i=0;i<n;i++)L[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;
+const P=ME.prev;ME.prev=L;if(!P)return[0,0];const R=14,m=R+1;let best=1e18,bx=0,by=0;
+for(let dy=-R;dy<=R;dy++)for(let dx=-R;dx<=R;dx++){let e=0;for(let y=m;y<ME.H-m;y+=2){const o=y*ME.W,o2=(y+dy)*ME.W+dx;for(let x=m;x<ME.W-m;x+=2)e+=Math.abs(L[o2+x]-P[o+x])}if(e<best){best=e;bx=dx;by=dy}}
+return[bx/ME.W,-by/ME.H]}
+function hookFrames(v){LP.newFrame=true;if(!v.requestVideoFrameCallback){LP.noRVFC=true;return}const cb=()=>{LP.newFrame=true;if(LP.vid===v&&LP.on)v.requestVideoFrameCallback(cb)};v.requestVideoFrameCallback(cb)}
+function upCam(){const v=LP.vid;if(!v||v.readyState<2||!v.videoWidth)return false;if(!LP.newFrame&&!LP.noRVFC)return'old';LP.newFrame=false;
+if(LP.painting){const sh=estShift(v),cs=camCrop();let x=sh[0]/cs[0],y=sh[1]/cs[1];const mag=Math.hypot(x,y);if(mag>.3){x*=.3/mag;y*=.3/mag}LP.sh=[x,y]}else ME.prev=null;lg.bindTexture(lg.TEXTURE_2D,lCam);lg.pixelStorei(lg.UNPACK_FLIP_Y_WEBGL,true);
+lg.texImage2D(lg.TEXTURE_2D,0,lg.RGBA8,lg.RGBA,lg.UNSIGNED_BYTE,v);lg.pixelStorei(lg.UNPACK_FLIP_Y_WEBGL,false);return true}
+function lpUniforms(p){lU(p,'uCs',camCrop());lU(p,'uThr',LP.thr);lU(p,'uPl',LP.place);lU(p,'uMed',LP.med);lU(p,'uRem',LP.rem?1:0);lU(p,'uHasD',LP.dep?1:0)}
+function lpDraw(fb,w,h){lg.bindFramebuffer(lg.FRAMEBUFFER,fb);lg.viewport(0,0,w,h);lg.bindVertexArray(lvao);lg.drawArrays(lg.TRIANGLES,0,3)}
+function lpFit(){const st=$('lpStage').getBoundingClientRect();const[vw,vh]=LP.step===1?srcDims():[LP.W,LP.H];if(!vw||!vh)return;const sc=Math.min(st.width/vw,st.height/vh);
+const cw=vw*sc,ch=vh*sc,dpr=Math.min(devicePixelRatio||1,2),W=Math.round(cw*dpr),H=Math.round(ch*dpr);if(lcv.width!==W||lcv.height!==H){lcv.width=W;lcv.height=H}lcv.style.width=cw+'px';lcv.style.height=ch+'px'}
+function lpFrame(){if(!LP.on)return;LP.raf=requestAnimationFrame(lpFrame);const up=upCam(),has=!!up,fresh=up===true;lpFit();
+if(LP.step===1){if(!has)return;const p=LPP.show;lg.useProgram(p);lpUniforms(p);lU(p,'uCamOnly',1);lT(p,'uC',0,lCam);lpDraw(null,lcv.width,lcv.height);return}
+if(LP.painting&&fresh){const p=LPP.acc;lg.useProgram(p);lpUniforms(p);lU(p,'uSh',LP.sh||[0,0]);lU(p,'uW',LP.mode==='long'?.12*LP.gain:LP.gain);lT(p,'uC',0,lCam);lT(p,'uD',1,lDep||lCam);
+lg.enable(lg.BLEND);lg.blendFunc(lg.ONE,lg.ONE);lg.blendEquation(LP.mode==='long'?lg.FUNC_ADD:lg.MAX);lpDraw(lAccFb,LP.W,LP.H);lg.disable(lg.BLEND);lg.blendEquation(lg.FUNC_ADD);
+$('lpStep').textContent='露光 '+((performance.now()-LP.t0)/1000).toFixed(1)+'秒'}
+const p=LPP.show;lg.useProgram(p);lpUniforms(p);lU(p,'uCamOnly',0);lU(p,'uLive',has&&!LP.painting&&LP.stream?1:0);lT(p,'uC',0,lCam);lT(p,'uB',1,lBase);lT(p,'uA',2,lAcc);lT(p,'uD',3,lDep||lCam);lpDraw(null,lcv.width,lcv.height)}
+function lpClearAcc(){lg.bindFramebuffer(lg.FRAMEBUFFER,lAccFb);lg.viewport(0,0,LP.W,LP.H);lg.clearColor(0,0,0,1);lg.clear(lg.COLOR_BUFFER_BIT)}
+function lpUI(){const s2=LP.step===2;$('lpL1').hidden=s2;$('lpRedo').hidden=!s2;$('lpL2').hidden=!s2;$('lpDone').hidden=!s2;
+$('lpStep').textContent=s2?'2 / 2　光を描く':'1 / 2　ベースを撮る';
+$('lpHint').textContent=s2?'シャッターを押したままスマホを動かすと、光で描けます':(LP.stream?'まずは普通に1枚撮ります':'カメラが使えません。「写真から」でベースを選んでください');
+if(!s2){$('lpOpts').innerHTML='';$('lpDial').innerHTML='';return}
+$('lpOpts').innerHTML=[['long','長時間露光'],['max','比較明']].map(([k,l])=>`<button type="button" data-lm="${k}" aria-pressed="${LP.mode===k}">${l}</button>`).join('')+'<span class="sep"></span>'+
+['全体','奥だけ','手前だけ'].map((l,i)=>`<button type="button" data-lpl="${i}" aria-pressed="${LP.place===i}"${i&&!LP.dep?' disabled':''}>${l}</button>`).join('')+'<span class="sep"></span>'+
+`<button type="button" data-lrem="1" aria-pressed="${LP.rem}">元の光を消す</button><span class="sep"></span>`+[['thr','光とみなす明るさ'],['gain','光の強さ']].map(([k,l])=>`<button type="button" data-ldk="${k}" aria-pressed="${LP.dk===k}">${l}</button>`).join('');
+if(LP.dk==='thr')dial($('lpDial'),{label:'光とみなす明るさ（左ほど多くの光を拾う）',min:.4,max:.95,step:.01,value:LP.thr,reset:.72,fmt:v=>Math.round(v*100)+'%',input:v=>{LP.thr=v}});
+else dial($('lpDial'),{label:'光の強さ',min:.2,max:3,step:.01,value:LP.gain,reset:1,fmt:v=>'×'+v.toFixed(2),input:v=>{LP.gain=v}})}
+$('lpOpts').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.lm)LP.mode=b.dataset.lm;else if(b.dataset.lpl){LP.place=+b.dataset.lpl}else if(b.dataset.lrem)LP.rem=!LP.rem;else if(b.dataset.ldk)LP.dk=b.dataset.ldk;lpUI()});
+async function lpStartCam(){try{LP.stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false});
+const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.style.cssText='position:fixed;left:0;top:0;width:4px;height:4px;opacity:.01;pointer-events:none;z-index:-1';
+document.body.appendChild(v);v.srcObject=LP.stream;await v.play();LP.vid=v;hookFrames(v)}catch(e){console.warn('camera',e);LP.stream=null}}
+function lpStopCam(){if(LP.stream){LP.stream.getTracks().forEach(t=>t.stop());LP.stream=null}if(LP.vid){try{LP.vid.pause();LP.vid.srcObject=null;LP.vid.removeAttribute('src');LP.vid.remove()}catch(e){}LP.vid=null}}
+async function openLP(){if(!lg||!LPP){say('この端末では Light Paint を使えません');return}stopPreview();LP.on=true;LP.step=1;LP.dep=null;$('lp').hidden=false;
+lCam=lCam||ltex(2,2,lg.RGBA8,lg.RGBA,lg.UNSIGNED_BYTE);lpUI();await lpStartCam();lpUI();cancelAnimationFrame(LP.raf);lpFrame()}
+function closeLP(){LP.on=false;LP.painting=false;cancelAnimationFrame(LP.raf);lpStopCam();$('lp').hidden=true}
+function lpSetBase(c){LP.base=c;LP.W=c.width;LP.H=c.height;if(lBase)lg.deleteTexture(lBase);lBase=ltex(LP.W,LP.H,lg.RGBA8,lg.RGBA,lg.UNSIGNED_BYTE,c,true);
+if(lAcc){lg.deleteTexture(lAcc);lg.deleteFramebuffer(lAccFb)}lAcc=ltex(LP.W,LP.H,lcbf?lg.RGBA16F:lg.RGBA8,lg.RGBA,lcbf?lg.HALF_FLOAT:lg.UNSIGNED_BYTE);
+lAccFb=lg.createFramebuffer();lg.bindFramebuffer(lg.FRAMEBUFFER,lAccFb);lg.framebufferTexture2D(lg.FRAMEBUFFER,lg.COLOR_ATTACHMENT0,lg.TEXTURE_2D,lAcc,0);lpClearAcc();
+LP.step=2;LP.dep=null;lpUI();lpDepth(c)}
+async function lpDepth(c){try{if(!(await ensureSession()))return;const r=await inferDepth(c);if(LP.base!==c)return;let mx=0;const a=[];for(let i=0;i<r.D.length;i++){mx=Math.max(mx,r.D[i]);if(i%17===0)a.push(r.D[i])}
+a.sort((x,y)=>x-y);const u8=new Uint8Array(r.D.length);for(let y=0;y<r.mh;y++)for(let x=0;x<r.mw;x++)u8[(r.mh-1-y)*r.mw+x]=Math.min(255,r.D[y*r.mw+x]/mx*255);
+if(lDep)lg.deleteTexture(lDep);lDep=ltex(r.mw,r.mh,lg.R8,lg.RED,lg.UNSIGNED_BYTE,u8);LP.med=(a[a.length>>1]||0)/mx;LP.dep=r;lpUI();if(LP.step===2)$('lpHint').textContent='深度が出ました。光を置く場所を「奥だけ」「手前だけ」にもできます'}catch(e){console.warn('lp depth',e)}}
+function grabVideo(v,maxL){const vw=v.videoWidth,vh=v.videoHeight,k=Math.min(1,maxL/Math.max(vw,vh));const c=document.createElement('canvas');c.width=Math.round(vw*k);c.height=Math.round(vh*k);c.getContext('2d').drawImage(v,0,0,c.width,c.height);return c}
+const sh=$('lpShut');
+sh.addEventListener('pointerdown',e=>{e.preventDefault();if(LP.step===1){if(LP.vid&&LP.vid.videoWidth)lpSetBase(grabVideo(LP.vid,2400));return}
+if(!LP.stream){$('lpHint').textContent='カメラが使えないので「動画から」で光を描いてください';return}ME.prev=null;LP.sh=[0,0];LP.painting=true;LP.t0=performance.now();sh.classList.add('paint');try{sh.setPointerCapture(e.pointerId)}catch(_){}});
+for(const ev of['pointerup','pointercancel','lostpointercapture'])sh.addEventListener(ev,()=>{if(LP.painting){LP.painting=false;sh.classList.remove('paint');$('lpHint').textContent='もう一度押すと描き足せます。気に入ったら「完了」'}});
+$('lpRedo').onclick=()=>{lpClearAcc();$('lpHint').textContent='描いた光を消しました'};
+$('lpX').onclick=closeLP;$('bLP').onclick=openLP;
+$('lpFile1').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const url=URL.createObjectURL(f);const im=await new Promise((ok,ng)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=ng;i.src=url});
+const k=Math.min(1,2400/Math.max(im.naturalWidth,im.naturalHeight));const c=document.createElement('canvas');c.width=Math.round(im.naturalWidth*k);c.height=Math.round(im.naturalHeight*k);c.getContext('2d').drawImage(im,0,0,c.width,c.height);URL.revokeObjectURL(url);lpSetBase(c)};
+/* shot 2 from a video the user recorded while moving the phone: every frame is accumulated like a long exposure */
+$('lpFile2').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;const keep=LP.vid,keepS=LP.stream;LP.stream=null;
+const url=URL.createObjectURL(f);const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.style.cssText='position:fixed;left:0;top:0;width:4px;height:4px;opacity:.01;pointer-events:none;z-index:-1';
+document.body.appendChild(v);v.src=url;LP.vid=v;ME.prev=null;hookFrames(v);try{await v.play()}catch(err){}$('lpHint').textContent='動画の光を重ねています…';LP.painting=true;LP.t0=performance.now();
+await new Promise(r=>{v.onended=r;setTimeout(r,(isFinite(v.duration)?v.duration:15)*1000+1500)});LP.painting=false;v.remove();URL.revokeObjectURL(url);LP.vid=keep;if(keep)hookFrames(keep);LP.stream=keepS;$('lpHint').textContent='動画の光を重ねました。気に入ったら「完了」'};
+$('lpDone').onclick=async()=>{if(!LP.base)return;const W=LP.W,H=LP.H;const t=ltex(W,H,lg.RGBA8,lg.RGBA,lg.UNSIGNED_BYTE);const fb=lg.createFramebuffer();lg.bindFramebuffer(lg.FRAMEBUFFER,fb);lg.framebufferTexture2D(lg.FRAMEBUFFER,lg.COLOR_ATTACHMENT0,lg.TEXTURE_2D,t,0);
+const p=LPP.show;lg.useProgram(p);lpUniforms(p);lU(p,'uCamOnly',0);lU(p,'uLive',0);lT(p,'uC',0,lCam);lT(p,'uB',1,lBase);lT(p,'uA',2,lAcc);lT(p,'uD',3,lDep||lCam);lpDraw(fb,W,H);
+const px=new Uint8Array(W*H*4);lg.readPixels(0,0,W,H,lg.RGBA,lg.UNSIGNED_BYTE,px);lg.deleteFramebuffer(fb);lg.deleteTexture(t);
+const c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),im=x.createImageData(W,H);for(let y=0;y<H;y++)im.data.set(px.subarray((H-1-y)*W*4,(H-y)*W*4),y*W*4);x.putImageData(im,0,0);
+const base=LP.base;closeLP();await loadCanvas(c,base)};
+async function loadCanvas(c,depthSrc){stopPreview();$('bPlay').hidden=true;$('vchip').textContent='';if(S.video){try{URL.revokeObjectURL(S.video.url);S.video.v.remove()}catch(e){}S.video=null}
+$('bSave').textContent='保存';S.f35=26;S.f35src='カメラ（26mmを仮定）';resetZ();S.demo=false;S.demoCanvas=null;$('tag').hidden=true;S.photo=c;S.depthSrc=depthSrc||null;
+setImage(c,c.width,c.height);setDepth(new Float32Array(64*64),64,64,guideOf(c,64,64));S.focus=1000;req();await depthNow()}
+
 /* ---------- save ---------- */
 let dl=null;const getDl=()=>{try{if(window.claude&&claude.use)claude.use('downloads').then(d=>{if(d)dl=d}).catch(()=>{})}catch(e){}};getDl();setTimeout(getDl,3000);let outBlob=null,outName='';
 $('bSave').onclick=async()=>{if(!texDisp)return;if(S.video){if(!S.depthFirst){say('先に深度推定が終わるのを待ってください');return}exportVideo();return}say('高解像度で書き出し中…');await new Promise(r=>setTimeout(r,30));
