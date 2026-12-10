@@ -1,7 +1,7 @@
 window.UREI_INDEX = {
   // 版表示に使う更新情報。内容を更新したらここを手で書き換える（閲覧日ではない）。
   meta: {
-    updated: "2026-12-10"
+    updated: "2026-12-11"
   },
   // ジャンルタブ。works の genres にここの id を入れる（複数可）。空なら UNSORTED に入る。
   genres: [
@@ -574,7 +574,8 @@ window.UREI_INDEX = {
     {"id":"imaengine","no":75,"title":"IMAENGINE","description":"Pythonデコーダー・設計資料確認。","status":"development","statusLabel":"SOURCE FOUND","origin":"CHATGPT LIBRARY","genres":["photo"],"added":"2026-12-09","ink":"#254762"},
     {"id":"independent-maps","no":76,"title":"Independent Maps","description":"env3 8051 診断版ZIP確認。","status":"development","statusLabel":"SOURCE FOUND","origin":"CHATGPT LIBRARY","genres":["web"],"added":"2026-12-09","ink":"#254762"},
     {"id":"project-mines","no":77,"title":"Project MINES","description":"v0.1。画面遷移の試作版。採掘機能は未実装。","status":"development","statusLabel":"RECOVERED","origin":"GITHUB PAGES","genres":["web"],"added":"2026-12-09","ink":"#254762","url":"https://8viliv8.github.io/urei-works-index/project-mines/"},
-    {"id":"violet","no":78,"title":"(Violet)","description":"写真や動画を割り、入れ替え、縞やアスキーの文字に変えて組み立て直す。動くものをブロブトラッキングで追い、音のアタックに合わせて崩れ続ける。","status":"live","statusLabel":"LIVE","origin":"GITHUB PAGES","url":"https://8viliv8.github.io/urei-works-index/violet/","genres":["photo","web"],"added":"2026-12-10","ink":"#6b4a8f"}
+    {"id":"violet","no":78,"title":"(Violet)","description":"写真や動画を割り、入れ替え、縞やアスキーの文字に変えて組み立て直す。動くものをブロブトラッキングで追い、音のアタックに合わせて崩れ続ける。","status":"live","statusLabel":"LIVE","origin":"GITHUB PAGES","url":"https://8viliv8.github.io/urei-works-index/violet/","genres":["photo","web"],"added":"2026-12-10","ink":"#6b4a8f"},
+    {"id":"hakuzai","no":79,"title":"白罪†","description":"hakuzai。白い部屋の少女と花の記録を、音で切り替え、溶かし、断ち切る縦長の白黒映像。音はその場で組み上がり、自作曲でも動く。※点滅する表現があります。","status":"live","statusLabel":"LIVE","origin":"GITHUB PAGES","url":"https://8viliv8.github.io/urei-works-index/hakuzai/","genres":["web","music"],"tags":["INSTRUMENT"],"added":"2026-12-11","ink":"#3c3a44"}
     // @@WORKS_END — 管理画面はこの行の直前に作品を追加する。この行は消さない。
   ],
   references: [
