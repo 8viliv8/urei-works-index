@@ -396,6 +396,13 @@ const SCENES=[
 {id:'showa',name:'faded summer',film:'expired',iso:200,d:'ぐるぐるボケと金色のにじみ、空は茶色く。',sw:['#4a3a22','#e9c08a'],lens:1,N:2,str:1,flt:[F_(3,.5,1,1),F_(10,.5),NOF],look:'print',g:{temp:.12}},
 {id:'bleach',name:'silver city',film:'chrome',iso:100,d:'深い空と硬い階調。',sw:['#2b2f30','#c9c7bd'],lens:5,N:2.8,str:1,flt:[F_(8,.65),NOF,NOF],look:'bleach',g:{}},
 {id:'portrait',name:'last kiss',film:'lumen',iso:400,d:'輪郭のないボケと、被写体だけの淡いにじみ。',sw:['#5a4a46','#f1d3c2'],lens:6,N:2.8,str:1.1,flt:[F_(2,.45,1,0,-.5),NOF,NOF],look:'cine',g:{}},
+{id:'paper',name:'paper moon',film:'sunday',iso:200,d:'月明かりの紙のような、やさしい暖色。',sw:['#3a3228','#f3dfb8'],lens:9,N:1.4,str:1,flt:[F_(3,.35,1,1,.4),NOF,NOF],look:'cine',g:{temp:.08,fade:.12,con:.95}},
+{id:'bluehour',name:'blue hour',film:'tungsten',iso:800,d:'日没後の青い時間。光だけが暖かくにじむ。',sw:['#13233f','#e8a46a'],lens:7,N:1.2,str:1,flt:[F_(2,.55,1,1),NOF,NOF],look:'cine',g:{temp:-.15,shH:215,shA:.3,hiH:32,hiA:.2}},
+{id:'neon',name:'neon rain',film:'night',iso:1600,d:'雨の夜のネオン。青い光条と、にじむ看板。',sw:['#1a1030','#ff4f9a'],lens:0,N:.95,str:1.1,flt:[F_(5,.6,1,1),F_(2,.5,1,1),NOF],look:'cine',g:{tint:.2,shH:250,shA:.3,hiH:330,hiA:.25,sat:1.1}},
+{id:'letter',name:'summer letter',film:'lumen',iso:400,d:'夏の手紙。渦巻くボケと、奥だけ白むやわらかな光。',sw:['#5a6b4a','#f4e3c6'],lens:1,N:2,str:1,flt:[F_(1,.45,1,0,.6),NOF,NOF],look:'faded',g:{temp:.1}},
+{id:'noir',name:'velvet noir',film:'mono',iso:400,d:'ビロードのような黒。光だけがにじむモノクロ。',sw:['#0d0d0d','#bdbdbd'],lens:5,N:1.4,str:1,flt:[F_(2,.6,1,1),NOF,NOF],look:'mono',g:{con:1.25,vig:.35}},
+{id:'polaroid',name:'old polaroid',film:'instant',iso:100,d:'色あせたインスタント写真。周辺が流れる渦。',sw:['#6d7c84','#f1e4cc'],lens:2,N:2.2,str:1,flt:[F_(4,.3,1,0),NOF,NOF],look:'faded',g:{vig:.4}},
+{id:'dust',name:'golden dust',film:'sunday',iso:200,d:'金色の塵。シャボン玉のボケと茶色い空。',sw:['#4a3418','#f6c86e'],lens:3,N:2.8,str:1.2,flt:[F_(3,.55,1,1,.4),F_(10,.45),NOF],look:'print',g:{temp:.15}},
 {id:'dusk',name:'afterglow',film:'sunday',iso:200,d:'奥の空に金色、手前は澄んだまま。',sw:['#2b3550','#f2a65a'],lens:9,N:1.4,str:1,flt:[F_(3,.6,1,1,.6),F_(7,.5),NOF],look:'cine',g:{temp:.2,hiA:.25}}];
 /* film stocks (original designs, not copies of real emulsions): per-channel H&D curves, dye crosstalk, colour grain, halation */
 const FILMS=[{id:'none',name:'no film'},
@@ -991,8 +998,8 @@ else if(b.dataset.mv){const j=fxSel+(+b.dataset.mv);if(j<0||j>2)return;[S.flt[fx
 S.scene=null;persistS();buildFx();persistF();req()});
 
 /* ---------- grade ---------- */
-const GP=[['look','ルック'],...GSL.color,...GSL.tone,...GSL.tex,['ref','リファレンス']];let gParam='look',refK='all';
-function gNow(){const sc=SCENES.find(x=>x.id===S.scene),l=LOOKS.find(x=>x.id===S.look);$('gNow').textContent=sc?`${sc.name} ${Math.round(S.macro*100)}%`:(l?l.name:'カスタム')}
+const GP=[...GSL.tone.slice(0,1),...GSL.color,...GSL.tone.slice(1),...GSL.tex,['ref','リファレンス']];let gParam='exp',refK='all';
+function gNow(){const sc=SCENES.find(x=>x.id===S.scene);$('gNow').textContent=sc?`${sc.name} ${Math.round(S.macro*100)}%`:'custom'}
 const gfmt=(k,v)=>k==='shH'||k==='hiH'?Math.round(v)+'°':k==='halr'?(v*100).toFixed(1):k==='exp'?(v>0?'+':'')+v.toFixed(2):(+v).toFixed(2);
 const baseLook=()=>Object.assign({},G0,(LOOKS.find(x=>x.id===S.lastLook)||LOOKS[0]).g);
 function renderG(){$('gParams').innerHTML=GP.map(([k,l])=>`<button type="button" data-gp="${k}" aria-pressed="${k===gParam}">${l}</button>`).join('')+'<span class="sep"></span><button type="button" id="gReset">リセット</button>';const B=$('gBody');
