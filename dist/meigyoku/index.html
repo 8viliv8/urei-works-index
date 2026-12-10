@@ -244,12 +244,23 @@ header .ico{width:34px;min-height:34px;border-color:#34312b;font-size:16px}
 .livebtn{top:50px}
 .live{position:absolute;inset:0;pointer-events:none;z-index:6}
 .live>*{pointer-events:auto}
-.lvst{position:absolute;left:12px;top:12px;font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--ink);pointer-events:none;display:flex;align-items:center;gap:6px}
+.lvst{font-family:var(--mono);font-size:10px;letter-spacing:.18em;color:var(--ink);pointer-events:none;display:flex;align-items:center;gap:6px;white-space:nowrap}
 .lvst::before{content:"";width:6px;height:6px;border-radius:50%;background:var(--red);box-shadow:0 0 8px var(--red)}
-#lvX{position:absolute;right:12px;top:10px;min-height:32px;width:32px;padding:0;font-size:12px;background:rgba(10,10,9,.55);border-color:rgba(236,230,218,.18)}
-.lvshut{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);width:66px;height:66px;border-radius:50%;padding:0;background:transparent;border:2px solid var(--ink);box-shadow:inset 0 0 0 5px rgba(10,10,9,.7),inset 0 0 0 30px var(--ink);transition:transform .12s}
-.lvshut:active{transform:translateX(-50%) scale(.92)}
-body.isLive .osd{bottom:96px}body.isLive .msg{bottom:110px}body.isLive .fab,body.isLive #bLP,body.isLive #bLive,body.isLive #tag,body.isLive #vchip{display:none}
+.lvtop{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top) + 8px) 10px 8px;display:flex;align-items:center;gap:6px;background:linear-gradient(rgba(0,0,0,.55),transparent)}
+.lvsp{flex:1}
+.lvtop button,.lvlens{min-height:32px;min-width:38px;padding:0 9px;font-family:var(--mono);font-size:10px;letter-spacing:.12em;background:rgba(10,10,9,.5);border-color:rgba(236,230,218,.2);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.lvtop button[aria-pressed=true],.lvlens[aria-pressed=true]{background:var(--ink);color:#0a0a09}
+.lvbot{position:absolute;left:0;right:0;bottom:0;padding:14px 22px calc(env(safe-area-inset-bottom) + 18px);display:flex;align-items:center;justify-content:space-between;background:linear-gradient(transparent,rgba(0,0,0,.55))}
+.lvlens{min-width:58px;font-size:11px}
+.lvshut{position:relative;width:70px;height:70px;border-radius:50%;padding:0;background:transparent;border:2px solid var(--ink);box-shadow:inset 0 0 0 5px rgba(10,10,9,.7),inset 0 0 0 30px var(--ink);transition:transform .12s}
+.lvshut:active{transform:scale(.92)}
+body.isLive header{visibility:hidden}
+body.isLive .stage{position:fixed;inset:0;z-index:40;background:#000}
+body.isLive .dock{display:none}
+body.isLive.lvDock .dock{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:60;background:rgba(10,10,9,.86);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+body.isLive.lvDock .lvbot{visibility:hidden}
+body.isLive .tabs{display:none}
+body.isLive .osd{bottom:calc(env(safe-area-inset-bottom) + 112px)}body.isLive .msg{bottom:calc(env(safe-area-inset-bottom) + 130px)}body.isLive .ret{z-index:5}body.isLive .fab,body.isLive #bLP,body.isLive #bLive,body.isLive #tag,body.isLive #vchip{display:none}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
@@ -271,7 +282,8 @@ body.isLive .osd{bottom:96px}body.isLive .msg{bottom:110px}body.isLive .fab,body
   <div class="vchip" id="vchip"></div>
   <button id="bLP" class="lpbtn" type="button" aria-label="光で描く">✦ Light Paint</button>
   <button id="bLive" class="lpbtn livebtn" type="button" aria-label="ライブで撮る">◉ Live</button>
-  <div class="live" id="live" hidden><span class="lvst" id="lvSt">LIVE</span><button id="lvX" type="button" aria-label="ライブを閉じる">✕</button><button id="lvShut" class="lvshut" type="button" aria-label="撮影"></button></div>
+  <div class="live" id="live" hidden><div class="lvtop"><button id="lvX" type="button" aria-label="ライブを閉じる">✕</button><span class="lvst" id="lvSt">LIVE</span><span class="lvsp"></span><button type="button" data-lt="scene" aria-label="シーン">SCN</button><button type="button" data-lt="film" aria-label="フィルム">FLM</button><button type="button" data-lt="fx" aria-label="フィルター">FLT</button><button type="button" data-lt="grade" aria-label="グレード">GRD</button></div>
+<div class="lvbot"><button type="button" class="lvlens" data-lt="lens" id="lvLens">50</button><button id="lvShut" class="lvshut" type="button" aria-label="撮影"></button><button type="button" class="lvlens" id="lvF">f/1.4</button></div></div>
   <div class="fab"><button id="bPlay" type="button" hidden>▶ 再生</button><button id="bDepth" type="button" aria-pressed="false">深度</button><button id="bOrig" type="button">比較</button></div>
   <div class="vp" id="vp" role="status"><div class="vpp"><b id="vpP">0%</b><span id="vpT">書き出し中</span></div><div class="bar"><i id="vpB"></i></div><div class="row"><span class="small" id="vpE"></span><button id="vpX" type="button" style="margin-left:auto">中止</button></div></div>
   <div class="msg" id="msg" role="status"></div>
@@ -646,7 +658,7 @@ function fxU(){const T=new Float32Array(3),A=new Float32Array(3),Pp=new Float32A
 const Zz=new Float32Array(3),mac=S.macro;S.flt.forEach((f,i)=>{T[i]=f.t;A[i]=Math.min(1.5,f.a*mac);Pp[i]=f.p;M[i]=f.m;Zz[i]=f.z||0;if(f.t&&f.p===2)mast=true});return{T,A,P:Pp,M,Z:Zz,mast}}
 function fxSet(p,F,L){U(p,'fT',F.T);U(p,'fA',F.A);U(p,'fP',F.P);U(p,'fM',F.M);U(p,'fZ',F.Z);U(p,'fL',L);U(p,'fThr',p===P.fin&&0?0:1.)}
 
-function osd(){const ln=LENSES[S.lens],F=FILMS.find(x=>x.id===S.film.id);const el=$('osd');if(!el)return;
+function osd(){const ln=LENSES[S.lens],F=FILMS.find(x=>x.id===S.film.id);const el=$('osd');if(!el)return;if(LV.on){const a=ln.f+'mm',b=fmt(S.N),A=$('lvLens'),B=$('lvF');if(A.textContent!==a)A.textContent=a;if(B.textContent!==b)B.textContent=b}
 el.textContent=[ln.ring.split(' ')[0],ln.f+'mm',fmt(S.N),F&&F.id!=='none'?F.name.toUpperCase():null,'ISO '+S.film.iso].filter(Boolean).join('  ·  ')}
 let raf=0;function req(){if(S.exporting)return;osd();if(!raf)raf=requestAnimationFrame(()=>{raf=0;fit();render('view',cv.width,cv.height,null,false)});if(typeof refDirty==='function'&&!req.noRef)refDirty()}
 function fit(){if(!S.imgW)return;const st=$('stage').getBoundingClientRect();const dpr=Math.min(devicePixelRatio||1,2);
@@ -1172,7 +1184,7 @@ setImage(c,c.width,c.height);setDepth(new Float32Array(64*64),64,64,guideOf(c,64
 /* ---------- live: rough depth on the camera feed, final Depth Pro 2 after the shutter ---------- */
 var LV={on:false};
 async function openLive(){if(LV.on)return;if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){say('この環境ではカメラを使えません');return}
-stopPreview();let st;try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1080}},audio:false})}catch(e){say('カメラを開けませんでした（ブラウザの許可を確認してください）');return}
+stopPreview();let st;try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'},width:{ideal:1920},height:{ideal:1440}},audio:false})}catch(e){say('カメラを開けませんでした（ブラウザの許可を確認してください）');return}
 const v=document.createElement('video');v.muted=true;v.playsInline=true;v.setAttribute('playsinline','');v.style.cssText='position:fixed;left:0;top:0;width:4px;height:4px;opacity:.01;pointer-events:none;z-index:-1';document.body.appendChild(v);v.srcObject=st;
 try{await v.play()}catch(e){}
 for(let i=0;i<50&&!v.videoWidth;i++)await sleep(100);if(!v.videoWidth){st.getTracks().forEach(t=>t.stop());v.remove();say('カメラ映像を取得できませんでした');return}
@@ -1181,9 +1193,12 @@ document.body.classList.add('isLive');$('live').hidden=false;resetZ();ME.prev=nu
 lvSize();setDepth(new Float32Array(64*48),64,48,guideOf(LV.pc,64,48));S.focus=1000;$('lvSt').textContent='LIVE · 深度準備中';
 const cb=()=>{if(!LV.on)return;lvFrame();if(v.requestVideoFrameCallback)v.requestVideoFrameCallback(cb);else requestAnimationFrame(cb)};cb();
 if(await ensureSession()){say('');lvLoop()}else{$('lvSt').textContent='LIVE · 深度モデルなし'}}
-function lvSize(){const v=LV.v,k=Math.min(1,(MOBILE?900:1280)/Math.max(v.videoWidth,v.videoHeight));LV.pc.width=Math.round(v.videoWidth*k/2)*2;LV.pc.height=Math.round(v.videoHeight*k/2)*2;LV.px=LV.pc.getContext('2d')}
-function lvFrame(){const v=LV.v;if(v.readyState<2||!v.videoWidth)return;const pc=LV.pc;if(Math.abs(pc.width/pc.height-v.videoWidth/v.videoHeight)>.02)lvSize();
-LV.px.drawImage(v,0,0,pc.width,pc.height);const m=estShift(pc);LV.C[0]+=m[0];LV.C[1]-=m[1];
+/* mood-like 3:4 frame, turned to match the screen; the camera picture is centre-cropped to it */
+function lvCrop(){const v=LV.v,vw=v.videoWidth,vh=v.videoHeight,por=innerHeight>=innerWidth,a=por?3/4:4/3;let sw=vw,sh=vh;if(vw/vh>a)sw=vh*a;else sh=vw/a;return[(vw-sw)/2,(vh-sh)/2,sw,sh]}
+function lvSize(){const c=lvCrop(),k=Math.min(1,(MOBILE?900:1280)/Math.max(c[2],c[3]));LV.pc.width=Math.round(c[2]*k/2)*2;LV.pc.height=Math.round(c[3]*k/2)*2;LV.px=LV.pc.getContext('2d');LV.cr=c}
+function lvGrab(maxL){const c=lvCrop(),k=Math.min(1,maxL/Math.max(c[2],c[3])),o=document.createElement('canvas');o.width=Math.round(c[2]*k);o.height=Math.round(c[3]*k);o.getContext('2d').drawImage(LV.v,c[0],c[1],c[2],c[3],0,0,o.width,o.height);return o}
+function lvFrame(){const v=LV.v;if(v.readyState<2||!v.videoWidth)return;const pc=LV.pc,cr=lvCrop();if(Math.abs(pc.width/pc.height-cr[2]/cr[3])>.02)lvSize();
+LV.px.drawImage(v,cr[0],cr[1],cr[2],cr[3],0,0,pc.width,pc.height);const m=estShift(pc);LV.C[0]+=m[0];LV.C[1]-=m[1];
 setImage(pc,pc.width,pc.height);if(LV.D0){const d=LV.D0,w=d.mw,h=d.mh,ox=Math.round((LV.C[0]-LV.Cs[0])*w),oy=Math.round((LV.C[1]-LV.Cs[1])*h),D=LV.Dw||(LV.Dw=new Float32Array(w*h));
 if(D.length!==w*h)LV.Dw=new Float32Array(w*h);const Dw=LV.Dw;for(let y=0;y<h;y++){const sy=Math.min(h-1,Math.max(0,y-oy));for(let x=0;x<w;x++){const sx=Math.min(w-1,Math.max(0,x-ox));Dw[y*w+x]=d.D[sy*w+sx]}}
 const g=LV.g||(LV.g=document.createElement('canvas'));if(g.width!==w||g.height!==h){g.width=w;g.height=h}g.getContext('2d').drawImage(pc,0,0,w,h);setDepth(Dw,w,h,g)}
@@ -1196,10 +1211,14 @@ LV.D0=r;LV.Cs=Cs;$('lvSt').textContent=`LIVE · 深度 ${Math.round(1000/Math.ma
 if(LV.first){LV.first=false;S.fx=.5;S.fy=.5;lvFrame();const D=sampleD(.5,.5);S.focus=D>1e-4?Math.min(1/D,1000):50;placeRet(true)}
 else{const D=sampleD(S.fx,S.fy);if(LV.track&&D>1e-4)S.focus=Math.min(1/D,1000)}
 await sleep(16)}}
-function closeLive(restore){if(!LV.on)return;LV.on=false;try{LV.st.getTracks().forEach(t=>t.stop());LV.v.srcObject=null;LV.v.remove()}catch(e){}document.body.classList.remove('isLive');$('live').hidden=true;
+function closeLive(restore){if(!LV.on)return;LV.on=false;try{LV.st.getTracks().forEach(t=>t.stop());LV.v.srcObject=null;LV.v.remove()}catch(e){}document.body.classList.remove('isLive','lvDock');LV.dk=null;$('live').hidden=true;
 if(restore!==false){if(S.photo){setImage(S.photo,S.photo.width,S.photo.height);const f0=S.depthFirst;if(f0)setDepth(f0.D,f0.mw,f0.mh,f0.g)}req()}}
 $('bLive').onclick=openLive;$('lvX').onclick=()=>closeLive();
-$('lvShut').addEventListener('click',async()=>{if(!LV.on)return;const v=LV.v,c=grabVideo(v,2400),fx=S.fx,fy=S.fy,foc=S.focus;closeLive(false);try{await LV.runP}catch(e){}
+function lvDock(t){const on=t&&LV.dk!==t;LV.dk=on?t:null;document.body.classList.toggle('lvDock',!!on);if(on)tab(t);for(const b of $('live').querySelectorAll('[data-lt]'))b.setAttribute('aria-pressed',b.dataset.lt===LV.dk)}
+$('live').addEventListener('click',e=>{const b=e.target.closest('[data-lt]');if(b)lvDock(b.dataset.lt)});
+$('lvF').onclick=()=>{const ln=LENSES[S.lens],st=[ln.n,...STOPS.filter(x=>x>ln.n*1.15)];const i=st.findIndex(x=>Math.abs(x-S.N)<.01);S.N=st[(i+1)%st.length];if(typeof buildRing==='function')buildRing();req()};
+$('stage').addEventListener('pointerdown',e=>{if(LV.on&&LV.dk&&!e.target.closest('#live button'))lvDock(null)},true);
+$('lvShut').addEventListener('click',async()=>{if(!LV.on)return;const c=lvGrab(2400),fx=S.fx,fy=S.fy,foc=S.focus;closeLive(false);try{await LV.runP}catch(e){}
 await loadCanvas(c);if(S.depth&&S.depth.w>64){S.fx=fx;S.fy=fy;const D=sampleD(fx,fy);S.focus=D>1e-4?Math.min(1/D,1000):foc;placeRet(true);req()}});
 
 /* ---------- save ---------- */
