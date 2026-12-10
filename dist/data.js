@@ -574,7 +574,7 @@ window.UREI_INDEX = {
     {"id":"imaengine","no":75,"title":"IMAENGINE","description":"Pythonデコーダー・設計資料確認。","status":"development","statusLabel":"SOURCE FOUND","origin":"CHATGPT LIBRARY","genres":["photo"],"added":"2026-12-09","ink":"#254762"},
     {"id":"independent-maps","no":76,"title":"Independent Maps","description":"env3 8051 診断版ZIP確認。","status":"development","statusLabel":"SOURCE FOUND","origin":"CHATGPT LIBRARY","genres":["web"],"added":"2026-12-09","ink":"#254762"},
     {"id":"project-mines","no":77,"title":"Project MINES","description":"v0.1。画面遷移の試作版。採掘機能は未実装。","status":"development","statusLabel":"RECOVERED","origin":"GITHUB PAGES","genres":["web"],"added":"2026-12-09","ink":"#254762","url":"https://8viliv8.github.io/urei-works-index/project-mines/"},
-    {"id":"violet","no":78,"title":"(Violet)","description":"写真や動画を割り、マスを入れ替え、縞に引き伸ばして組み立て直す。動くものをブロブトラッキングの枠と数字で追い、拍に合わせて崩れ続ける。","status":"live","statusLabel":"LIVE","origin":"GITHUB PAGES","url":"https://8viliv8.github.io/urei-works-index/violet/","genres":["photo","web"],"added":"2026-12-10","ink":"#6b4a8f"}
+    {"id":"violet","no":78,"title":"(Violet)","description":"写真や動画を割り、入れ替え、縞やアスキーの文字に変えて組み立て直す。動くものをブロブトラッキングで追い、音のアタックに合わせて崩れ続ける。","status":"live","statusLabel":"LIVE","origin":"GITHUB PAGES","url":"https://8viliv8.github.io/urei-works-index/violet/","genres":["photo","web"],"added":"2026-12-10","ink":"#6b4a8f"}
     // @@WORKS_END — 管理画面はこの行の直前に作品を追加する。この行は消さない。
   ],
   references: [
