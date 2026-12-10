@@ -4,7 +4,7 @@
 <title>白罪†</title>
 <meta name="claude:search" content="白い施設と花の記録を、音のアタックで切り替え、溶かし、ずらす縦長の白黒映像作品。写真や動画を入れると場面に加わり、録画できる。オーディオリアクティブ、グリッチ、黒塗りの文書。">
 <meta name="author" content="Ūrēi">
-<meta name="description" content="白罪（hakuzai）。白い部屋の少女と花の記録を、音で切り替え、溶かし、断ち切る白黒の映像作品。点滅する表現があります。">
+<meta name="description" content="白罪（hakuzai）。白い部屋の少女と花の記録を、音で切り替え、溶かし、断ち切る白黒の映像作品。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500&family=Zen+Old+Mincho&display=swap">
 <style>
 /* VOICE 静かで不穏な記録映像
@@ -37,7 +37,7 @@ dialog{border:0;border-radius:20px;padding:24px;max-width:min(420px,calc(100% - 
 #count{margin:0 0 4px;font-size:13px;color:var(--soft)}
 @media(max-width:640px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:56% minmax(0,1fr)}#side{margin:0;border-radius:20px 20px 0 0;padding:16px 18px 32px}#cv{height:calc(100% - 20px)}}
 </style></head><body><main>
-<section id="stage"><canvas id="mg" aria-hidden="true"></canvas><canvas id="cv" width="720" height="1280" aria-label="音に反応して切り替わる白黒の映像"></canvas><div id="msg" role="status">「デモを再生」で開演</div></section>
+<section id="stage"><canvas id="mg" aria-hidden="true"></canvas><canvas id="cv" width="720" height="1280" aria-label="音に反応して切り替わる白黒の映像"></canvas><div id="msg" role="status">Sacrifice を待つ</div></section>
 <aside id="side"><h1>白罪†</h1>
 <input type="file" id="file" accept="image/*,video/*" multiple hidden><input type="file" id="afile" accept="audio/*,video/*" hidden>
 <div class="row"><button class="b main" id="open">写真・動画 追加</button></div>
@@ -45,7 +45,7 @@ dialog{border:0;border-radius:20px;padding:24px;max-width:min(420px,calc(100% - 
 <div class="row"><button class="b" id="wipe" hidden>追加素材 消去</button></div>
 <label class="ck"><input type="checkbox" id="mixin" checked>見本混合</label>
 <label class="ck"><input type="checkbox" id="hero" checked>彼女</label>
-<div class="row"><button class="b" id="ademo" aria-pressed="false">デモを再生</button><button class="b" id="aopen">自作曲呼出</button></div>
+<div class="row"><button class="b" id="ademo" aria-pressed="false">再生: Sacrifice</button><button class="b" id="aopen">自作曲呼出</button></div>
 <div class="row"><button class="b" id="rec" aria-pressed="false">録画</button><button class="b" id="png">PNG 保存</button></div>
 <h2>Sacrifice : Sound</h2>
 <label class="sl">Tempo<output></output><input type="range" id="bpm" min="60" max="190" value="126"></label>
@@ -184,7 +184,7 @@ function asciiGirl(){/* 彼女の形を黒く抜き、その中だけを文字�
 const setA=m=>{amode=m;for(const b of $('amodes').children)b.setAttribute('aria-pressed',b.dataset.a===m)};$('amodes').onclick=e=>{const b=e.target.closest('button');if(b)setA(b.dataset.a)};setA('auto');$('asc').addEventListener('input',retile);
 /* 銀の明滅。白い雑音が鳴る間だけ、映像が黒・銀・白の板に沈み、彼女と文字はその上に残る。
    WARNは注意文の有無。人に見せる前にtrueへ戻す */
-const WARN=true;let blackT=0,rec=null,fmode='smooth',burst=0,fl0=0,fl1=0,flUp=false,plA=0,plG=0,plN=-1,warned=false,card=0;
+const WARN=false;let blackT=0,rec=null,fmode='smooth',burst=0,fl0=0,fl1=0,flUp=false,plA=0,plG=0,plN=-1,warned=false,card=0;
 const setF=m=>{fmode=m;for(const b of $('fmodes').children)b.setAttribute('aria-pressed',b.dataset.f===m)};$('fmodes').onclick=e=>{const b=e.target.closest('button');if(b)setF(b.dataset.f)};setF('smooth');
 const setSil=v=>{$('sil').value=v;read();if(WARN&&v&&rec)card=performance.now()+3500};
 $('sil').addEventListener('input',()=>{const v=+$('sil').value;if(WARN&&v&&!warned){setSil(0);$('wyes').dataset.v=Math.max(v,60);if(!$('warn').open)$('warn').showModal()}});
@@ -251,7 +251,7 @@ if((e>this.a*2.4+.012||m>this.b*2.1+.03)&&t-this.f>.11){this.f=t;this.port.postM
 this.a+=(e-this.a)*.02;this.b=m>this.b?this.b+(m-this.b)*.2:this.b+(m-this.b)*.012;if(++this.k>8){this.k=0;this.port.postMessage({l:Math.min(1,this.l)})}return true}})`;
   const u=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));AU.ctx.audioWorklet.addModule(u).then(()=>{const n=new AudioWorkletNode(AU.ctx,'onset',{numberOfOutputs:0});AU.bus.connect(n);n.port.onmessage=e=>{if(e.data===1)AU.q=1;else AU.low=e.data.l};AU.wk=n}).catch(()=>{}).finally(()=>URL.revokeObjectURL(u))}
  return AU.ctx.resume()}
-function auStop(){clearInterval(AU.tm);AU.tm=0;if(SY){for(const[o]of SY.os)try{o.stop()}catch(_){}try{SY.lf.stop();SY.out.disconnect();SY.bk.disconnect()}catch(_){}}SY=null;if(AU.src){try{AU.src.stop&&AU.src.stop()}catch(_){}AU.src.disconnect();AU.src=null}if(AU.el){AU.el.pause();URL.revokeObjectURL(AU.url);AU.el=null}AU.on=false;AU.low=0;$('ademo').setAttribute('aria-pressed',false);$('ademo').textContent='デモを再生';$('aopen').textContent='自作曲呼出'}
+function auStop(){clearInterval(AU.tm);AU.tm=0;if(SY){for(const[o]of SY.os)try{o.stop()}catch(_){}try{SY.lf.stop();SY.out.disconnect();SY.bk.disconnect()}catch(_){}}SY=null;if(AU.src){try{AU.src.stop&&AU.src.stop()}catch(_){}AU.src.disconnect();AU.src=null}if(AU.el){AU.el.pause();URL.revokeObjectURL(AU.url);AU.el=null}AU.on=false;AU.low=0;$('ademo').setAttribute('aria-pressed',false);$('ademo').textContent='再生: Sacrifice';$('aopen').textContent='自作曲呼出'}
 function auGo(){AU.on=true;AU.avg=4;if(!playing)$('play').click()}
 function onset(now){if(SY){const c=SY.C.currentTime;let h=false;while(SY.ev.length&&SY.ev[0].t<=c){const e=SY.ev.shift();if(e.fl){fl0=now;fl1=now+e.fl*1000;flUp=e.up}else if(e.cut){blackT=now+e.cut*1000-8;keyT=now;if(rnd()<.65)tside=-tside}else if(now>=blackT){h=true;if(e.k)kickRing(now)}}if(h&&now-AU.t>110){AU.t=now;return true}return false}if(AU.wk){const q=AU.q;AU.q=0;return q}AU.an.getByteFrequencyData(AU.fd);let fl=0,lo=0;for(let i=2;i<1024;i++){const d=AU.fd[i]-AU.pf[i];if(d>0)fl+=d}for(let i=2;i<10;i++)lo+=AU.fd[i];AU.pf.set(AU.fd);fl/=1022;AU.low+=(lo/2040-AU.low)*.3;const hit=fl>AU.avg*1.7+2&&now-AU.t>110;AU.avg=AU.avg*.94+fl*.06;if(hit)AU.t=now;return hit}
 /* 試しの音。一歩ずつその場で組むので、どのつまみも鳴らしたまま効く */

@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#eeede8">
   <meta name="description" content="Ūrēiのアプリ、実験、参照作品を束ねる活版印刷風の索引。">
   <title>ŪRĒI — WORKS INDEX</title>
-  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="styles.css?v=20261211">
 </head>
 <body>
   <div class="grain" aria-hidden="true"></div>
@@ -46,6 +46,13 @@
         </div>
         <p class="sr-only" id="filterStatus" role="status" aria-live="polite"></p>
       </header>
+      <div class="find" role="search">
+        <label class="sr-only" for="workSearch">作品を検索</label>
+        <input id="workSearch" type="search" autocomplete="off" spellcheck="false" enterkeyhint="search" placeholder="作品名・内容から探す">
+        <button id="searchClear" type="button" hidden aria-label="検索を消す">×</button>
+        <span class="find-count" id="findCount"></span>
+        <span class="site-updated">最終更新 <span id="editionDate"></span></span>
+      </div>
       <div class="genre-tabs" id="genreTabs" role="group" aria-label="ジャンルで絞り込む"></div>
       <div class="work-list" id="workList"></div>
       <p class="empty-state" id="emptyState" hidden>この分類には、まだ作品がありません。</p>
@@ -87,7 +94,7 @@
     // data.js はブラウザに古い版が残りやすいので、毎回最新を読み込む（管理画面で追加した作品をすぐ反映するため）。
     (function(){
       var load=function(src,done){var s=document.createElement('script');s.src=src;s.onload=done;s.onerror=done;document.body.appendChild(s);};
-      load('data.js?t='+Date.now(),function(){load('app.js',function(){load('v2/press.js',function(){if(window.UREI_PRESS)UREI_PRESS.render(document);});});});
+      load('data.js?t='+Date.now(),function(){load('app.js?v=20261211',function(){load('v2/press.js',function(){if(window.UREI_PRESS)UREI_PRESS.render(document);});});});
     })();
   </script>
 </body>

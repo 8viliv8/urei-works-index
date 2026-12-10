@@ -41,6 +41,17 @@ h2{margin:0;font:500 clamp(1.55rem,3.2vw,3rem)/1.15 EB Garamond,serif;letter-spa
 .filter.active,.filter:hover{background:var(--ink);color:var(--sheet)}
 .filter:focus-visible,.menu-button:focus-visible,#inkButton:focus-visible,.reference-card:focus-visible,.site-nav a:focus-visible{outline:1px solid var(--ink);outline-offset:3px}
 .sr-only{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap;border:0}
+.find{display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px;margin:-34px 0 52px}
+.find input{flex:1 1 260px;max-width:520px;min-width:0;height:48px;padding:0 4px;border:0;border-bottom:1px solid var(--ink);border-radius:0;background:transparent;color:var(--ink);font:400 18px/1 "EB Garamond","Shippori Mincho",serif;letter-spacing:.06em;-webkit-appearance:none;appearance:none}
+.find input::placeholder{color:#7c7e77;opacity:1}
+.find input::-webkit-search-cancel-button{display:none}
+.find input:focus-visible{outline:none;border-bottom-width:2px}
+#searchClear{width:44px;height:44px;margin-left:-58px;font-size:20px;color:var(--ink)}
+#searchClear[hidden]{display:none}
+#searchClear:focus-visible{outline:1px solid var(--ink);outline-offset:-4px}
+.find-count{min-width:3em;font:500 15px/1 "EB Garamond","Shippori Mincho",serif}
+.site-updated{margin-left:auto;font-size:11px;letter-spacing:.12em;color:#6f716a}
+.work-date{letter-spacing:.1em;white-space:nowrap}
 .genre-tabs{display:flex;flex-wrap:wrap;gap:4px 26px;margin:-34px 0 26px}
 .genre-tab{position:relative;padding:8px 0;font:500 15px/1 EB Garamond,serif;letter-spacing:.16em;color:#7c7e77;border-bottom:1px solid transparent;transition:color .2s,border-color .2s}
 .genre-tab sup{margin-left:4px;font:400 8px/1 Inter,sans-serif;letter-spacing:.06em;vertical-align:top}

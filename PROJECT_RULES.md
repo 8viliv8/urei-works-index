@@ -12,3 +12,4 @@ This repository is the canonical source for the Ūrēi mothership site. Any AI o
 8. Update the works index when a public URL, source repository, or release status changes.
 9. Maintain responsive behavior for iPhone and desktop, keyboard accessibility, reduced-motion support, and readable type.
 10. At the end of a change, report what changed, what was tested, what remains unverified, and whether it was published.
+11. When a work is changed, also update its date in `dates` in `dist/data.js` (the index shows it as 更新). Add search words for new works to `keywords`.

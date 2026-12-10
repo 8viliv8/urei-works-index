@@ -25,7 +25,17 @@
   const genres=[{id:'all',label:'ALL',note:'すべての作品'},...(data.genres||[]),{id:'unsorted',label:'UNSORTED',note:'ジャンル未設定'}];
   const genreLabel=id=>(genres.find(g=>g.id===id)||{label:String(id).toUpperCase()}).label;
   const inGenre=(w,g)=>g==='all'||(g==='unsorted'?w.genres.length===0:w.genres.includes(g));
-  const state={genre:'all',status:'all'};
+  const state={genre:'all',status:'all',words:[]};
+
+  // 検索：全角半角・大文字小文字・ひらがなカタカナ・ū などの記号の違いを無視する。
+  const fold=s=>String(s||'').normalize('NFKD').replace(/[\u0300-\u036f]/g,'').normalize('NFKC').toLowerCase().replace(/[\u30a1-\u30f6]/g,c=>String.fromCharCode(c.charCodeAt(0)-96));
+  const dateOf=w=>(data.dates&&data.dates[w.id])?{date:data.dates[w.id],label:'更新'}:w.added?{date:w.added,label:'登録'}:null;
+  works.forEach(w=>{
+    const g=w.genres.map(id=>genres.find(x=>x.id===id)).filter(Boolean),d=dateOf(w);
+    const text=[w.id,w.title,w.description,w.origin,w.statusLabel,(STATUS[w.status]||{}).note,...g.map(x=>x.label+' '+x.note),...(w.tags||[]),(data.keywords||{})[w.id],d&&(d.date+' '+d.date.replace(/-/g,'.')),'no.'+String(w.no).padStart(2,'0')].join(' ');
+    const f=fold(text);w.find=f+' '+f.replace(/[\s・\-—✝†︎()（）]/g,'');
+  });
+  const hit=w=>state.words.every(k=>w.find.includes(k));
 
   // 版表示：data.meta.updated（YYYY-MM-DD）を明示的に表示する。
   const updated=data.meta&&data.meta.updated;
@@ -53,13 +63,15 @@
         <h3 class="work-title" id="work-${esc(w.id)}"><span class="sr-only">No.${esc(no)} </span>${title}</h3>
         <p class="work-description">${esc(w.description)}</p>
         ${w.genres.length||(w.tags&&w.tags.length)?`<p class="work-genres">${[...w.genres.map(genreLabel),...(w.tags||[])].map(esc).join(' · ')}</p>`:''}
-        <p class="work-meta">${esc(w.origin)}<br><i class="work-stamp"><span class="sr-only">状態：</span>${esc(label)}</i></p>
+        <p class="work-meta">${esc(w.origin)}<br>${(d=>d?`<time class="work-date" datetime="${esc(d.date)}">${d.label} ${esc(d.date.replace(/-/g,'.'))}</time><br>`:'')(dateOf(w))}<i class="work-stamp"><span class="sr-only">状態：</span>${esc(label)}</i></p>
       </article>`;
   }
 
   function renderWorks(){
-    const list=works.filter(w=>inGenre(w,state.genre)&&(state.status==='all'||w.status===state.status));
+    const list=works.filter(w=>hit(w)&&inGenre(w,state.genre)&&(state.status==='all'||w.status===state.status));
     emptyState.hidden=list.length>0;
+    emptyState.textContent=state.words.length?'見つかりませんでした。別の言葉でお試しください。':'この分類には、まだ作品がありません。';
+    const fc=document.getElementById('findCount');if(fc)fc.textContent=state.words.length?`${list.length}件`:'';
     workList.innerHTML=list.map(workCard).join('');
   }
 
@@ -84,6 +96,21 @@
   }
   filters.forEach(button=>button.addEventListener('click',()=>{press(filters,button);state.status=button.dataset.filter;renderWorks();announce();}));
   tabs.forEach(button=>button.addEventListener('click',()=>{press(tabs,button);state.genre=button.dataset.genre;renderWorks();announce();}));
+
+  // 打ち始めたら分類を ALL に戻して全作品から探す。そのあとタブを押せば、結果をさらに絞り込める。
+  const box=document.getElementById('workSearch'),clearBtn=document.getElementById('searchClear');
+  if(box){
+    const run=()=>{
+      const was=state.words.length;
+      state.words=fold(box.value).split(/\s+/).filter(Boolean);
+      clearBtn.hidden=!box.value;
+      if(!was&&state.words.length){state.genre='all';state.status='all';press(tabs,tabs[0]);press(filters,filters[0]);}
+      renderWorks();announce();
+    };
+    box.addEventListener('input',run);
+    box.addEventListener('keydown',e=>{if(e.key==='Escape'&&box.value){e.stopPropagation();box.value='';run();}});
+    clearBtn.addEventListener('click',()=>{box.value='';run();box.focus();});
+  }
 
   const menu=document.getElementById('siteNav'),menuButton=document.getElementById('menuButton');
   const closeMenu=(focusButton)=>{menu.classList.remove('open');menuButton.setAttribute('aria-expanded','false');if(focusButton)menuButton.focus();};
