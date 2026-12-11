@@ -28,13 +28,18 @@ main{position:relative;height:100%;display:grid;grid-template-columns:minmax(0,1
 #cv.held{cursor:grabbing}
 #msg{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:3px 12px;border-radius:99px;background:rgba(255,255,255,.75);font-size:13px;color:var(--soft);text-align:center}
 #stage.over::after{content:"ここに置く";position:absolute;inset:16px;display:grid;place-items:center;background:rgba(255,255,255,.85);border:1px dashed var(--ink);font-size:20px}
-main{transition:grid-template-columns .45s cubic-bezier(.2,.7,.2,1),grid-template-rows .45s cubic-bezier(.2,.7,.2,1);overflow:hidden}
-#side{padding-bottom:70px!important;transition:transform .45s cubic-bezier(.2,.7,.2,1),opacity .3s}
+main{position:relative;overflow:hidden;transition:grid-template-columns .5s cubic-bezier(.2,.7,.2,1),grid-template-rows .5s cubic-bezier(.2,.7,.2,1)}
 main.fold{grid-template-columns:minmax(0,1fr) 0}
-main.fold #side{transform:translateY(calc(100% + 40px));opacity:0;pointer-events:none}
-#fold{position:fixed;right:24px;bottom:22px;z-index:50;width:38px;height:38px;border-radius:50%;border:1px solid rgba(23,24,28,.14);background:rgba(255,255,255,.82);-webkit-backdrop-filter:blur(12px);backdrop-filter:blur(12px);color:#17181c;font:14px/1 system-ui,sans-serif;cursor:pointer;display:grid;place-items:center;padding:0;box-shadow:0 4px 14px rgba(0,0,0,.1);opacity:.75;transition:opacity .2s}
-#fold:hover,#fold:focus-visible{opacity:1}
-@media(max-width:640px){main.fold{grid-template-rows:100% 0}#fold{right:14px;bottom:14px}}
+#sheet{position:absolute;right:14px;top:40px;bottom:14px;width:302px;z-index:20;transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+#sheet.drag{transition:none}
+main.fold #sheet{transform:translateY(calc(100% + 14px))}
+#glass{position:absolute;left:0;right:0;top:-22px;bottom:0;background:rgba(255,255,255,.66);-webkit-backdrop-filter:blur(22px);backdrop-filter:blur(22px);pointer-events:none}
+#edge{position:absolute;left:0;top:-22px;overflow:visible;pointer-events:none}
+#edge path{fill:none;stroke:rgba(23,24,28,.1);stroke-width:1}
+#sheet #side{position:absolute;inset:0;margin:0;background:none;border:0;box-shadow:none;border-radius:20px;-webkit-backdrop-filter:none;backdrop-filter:none}
+#grip{position:absolute;left:50%;top:-24px;width:96px;height:34px;margin-left:-48px;padding:0 0 8px;border:0;background:none;color:#17181c;font:12px/1 system-ui,sans-serif;cursor:grab;touch-action:none;-webkit-user-select:none;user-select:none;z-index:2;opacity:.7}
+#grip:hover,#grip:focus-visible{opacity:1}#grip:active{cursor:grabbing}
+@media(max-width:640px){#sheet{left:0;right:0;width:auto;top:calc(46% + 12px);bottom:0}main.fold{grid-template-rows:100% 0}main.fold #sheet{transform:translateY(100%)}#sheet #side{border-radius:20px 20px 0 0}}
 </style></head><body>
 <canvas id="air" width="24" height="24" aria-hidden="true"></canvas>
 <main>
@@ -65,7 +70,7 @@ select{height:40px;padding:0 10px;font-size:16px;border:1px solid var(--line);bo
 #words{width:100%;height:44px;padding:0 12px;font-size:16px;border:1px solid var(--line);border-radius:12px;background:rgba(255,255,255,.8);margin-bottom:10px}
 @media(max-width:640px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:46% minmax(0,1fr)}#side{margin:0;border-radius:20px 20px 0 0;padding:16px 18px 32px}h1{font-size:26px}}
 </style>
-<aside id="side">
+<div id="sheet"><div id="glass"></div><svg id="edge" aria-hidden="true"><path/></svg><button id="grip" type="button" aria-label="メニューをしまう" aria-expanded="true">▽</button><aside id="side">
 <h1>Violette</h1>
 <input type="file" id="afile" accept="audio/*,video/*" hidden><input type="file" id="file" accept="image/*,video/*" hidden>
 <div class="row"><button class="b main" id="open">写真・動画を開く</button></div>
@@ -122,10 +127,8 @@ select{height:40px;padding:0 10px;font-size:16px;border:1px solid var(--line);bo
 <fieldset><legend>保存</legend>
 <div class="row"><button class="b main" id="png">静止画で保存</button><button class="b" id="rec" aria-pressed="false">動画として録画</button></div>
 </fieldset>
-</aside>
+</aside></div>
 </main>
-<button id="fold" type="button" aria-label="メニューをしまう" aria-expanded="true">▽</button>
-
 <script>
 {
 const $=i=>document.getElementById(i),cv=$('cv'),g=cv.getContext('2d'),clamp=(v,a=0,b=1)=>Math.max(a,Math.min(b,v));
@@ -382,5 +385,23 @@ $('rec').onclick=()=>{if(rec){rec.stop();return}
 setTimeout(()=>{if(!playing)$('play').click()},60);
 read();setMode('branch');setA('paper');setT('dark');setWords(W_FLOWER);const f0=flower();use(f0,f0.width,f0.height,false);say('見本の花です。つかんで置くと入れ替え、軽く押すと縞',9000);requestAnimationFrame(frame);
 }
-</script><script>{const b=document.getElementById('fold'),m=document.querySelector('main');b.addEventListener('click',e=>{e.stopPropagation();const f=m.classList.toggle('fold');b.textContent=f?'△':'▽';b.setAttribute('aria-label',f?'メニューを出す':'メニューをしまう');b.setAttribute('aria-expanded',String(!f));b.blur()})}</script>
+</script><script>{
+const m=document.querySelector('main'),sh=document.getElementById('sheet'),gl=document.getElementById('glass'),ed=document.getElementById('edge'),gp=document.getElementById('grip');
+const B=22,A=48;
+function shape(){const w=sh.clientWidth,h=sh.clientHeight+B,mob=innerWidth<641,r=20,rb=mob?0:20,c=w/2;
+const d=`M0 ${B+r}Q0 ${B} ${r} ${B}L${c-A-6} ${B}C${c-A+12} ${B} ${c-A+14} 0 ${c-A+34} 0L${c+A-34} 0C${c+A-14} 0 ${c+A-12} ${B} ${c+A+6} ${B}L${w-r} ${B}Q${w} ${B} ${w} ${B+r}L${w} ${h-rb}Q${w} ${h} ${w-rb} ${h}L${rb} ${h}Q0 ${h} 0 ${h-rb}Z`;
+gl.style.clipPath=gl.style.webkitClipPath=`path('${d}')`;ed.setAttribute('width',w);ed.setAttribute('height',h);ed.firstChild.setAttribute('d',d)}
+new ResizeObserver(shape).observe(sh);shape();
+const dist=()=>sh.offsetHeight+(innerWidth<641?0:14);
+function set(f){m.classList.toggle('fold',f);gp.textContent=f?'△':'▽';gp.setAttribute('aria-label',f?'メニューを出す':'メニューをしまう');gp.setAttribute('aria-expanded',String(!f))}
+let st=null;
+gp.addEventListener('pointerdown',e=>{e.stopPropagation();gp.setPointerCapture(e.pointerId);const f=m.classList.contains('fold');st={y:e.clientY,base:f?dist():0,f,t:performance.now(),last:e.clientY,v:0,moved:false};sh.classList.add('drag')});
+gp.addEventListener('pointermove',e=>{if(!st)return;const dy=e.clientY-st.y;if(Math.abs(dy)>5)st.moved=true;const now=performance.now();st.v=(e.clientY-st.last)/Math.max(1,now-st.t);st.t=now;st.last=e.clientY;
+if(st.moved){const y=Math.max(0,Math.min(dist(),st.base+dy));sh.style.transform=`translateY(${y}px)`}});
+const end=e=>{if(!st)return;const s=st;st=null;sh.classList.remove('drag');sh.style.transform='';
+if(!s.moved){set(!s.f);return}const dy=e.clientY-s.y;set(dy>36||s.v>.5?true:dy<-36||s.v<-.5?false:s.f)};
+gp.addEventListener('pointerup',end);gp.addEventListener('pointercancel',end);
+gp.addEventListener('click',e=>{e.stopPropagation();if(e.detail===0)set(!m.classList.contains('fold'))});
+gp.addEventListener('keydown',e=>{if(e.key==='ArrowDown'){set(true);e.preventDefault()}if(e.key==='ArrowUp'){set(false);e.preventDefault()}});
+}</script>
 </body></html>
