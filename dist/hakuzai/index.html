@@ -19,6 +19,7 @@ body{margin:0;background:#fff;color:var(--ink);font:15px/1.5 "Zen Kaku Gothic Ne
 button,input{font:inherit;color:inherit}:focus-visible{outline:2px solid var(--v);outline-offset:2px}[hidden]{display:none!important}
 main{height:100%;display:grid;grid-template-columns:minmax(0,1fr) 316px;background:linear-gradient(#fff,#f1f0f3)}
 #stage{position:relative;min-height:0;overflow:hidden}#mg{position:absolute;inset:0;width:100%;height:100%}#cv{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);height:calc(100% - 48px);aspect-ratio:9/16;max-width:calc(100% - 32px);object-fit:contain;background:#000;box-shadow:0 18px 50px rgba(0,0,0,.16)}
+#big{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:3;min-height:52px;padding:0 26px;border:1px solid rgba(20,20,22,.55);border-radius:99px;background:rgba(255,255,255,.82);color:#141416;font:400 19px/1 "Zen Old Mincho","Yu Mincho",serif;letter-spacing:.06em;white-space:nowrap;cursor:pointer;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}#big:hover{background:#141416;color:#fff}#big[hidden]{display:none}
 #msg{position:absolute;left:50%;bottom:6px;transform:translateX(-50%);width:max-content;max-width:calc(100% - 24px);padding:3px 12px;border-radius:99px;background:rgba(255,255,255,.85);font-size:13px;color:var(--soft)}
 #side{margin:14px 14px 14px 0;padding:18px 20px;overflow-y:auto;background:rgba(255,255,255,.7);border:1px solid #fff;box-shadow:0 0 0 1px rgba(23,24,28,.06);border-radius:20px}
 h1{margin:0 0 12px;font:400 32px/1.05 "Zen Old Mincho","Yu Mincho",serif}
@@ -37,7 +38,7 @@ dialog{border:0;border-radius:20px;padding:24px;max-width:min(420px,calc(100% - 
 #count{margin:0 0 4px;font-size:13px;color:var(--soft)}
 @media(max-width:640px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:56% minmax(0,1fr)}#side{margin:0;border-radius:20px 20px 0 0;padding:16px 18px 32px}#cv{height:calc(100% - 20px)}}
 </style></head><body><main>
-<section id="stage"><canvas id="mg" aria-hidden="true"></canvas><canvas id="cv" width="720" height="1280" aria-label="音に反応して切り替わる白黒の映像"></canvas><div id="msg" role="status">Sacrifice を待つ</div></section>
+<section id="stage"><canvas id="mg" aria-hidden="true"></canvas><canvas id="cv" width="720" height="1280" aria-label="音に反応して切り替わる白黒の映像"></canvas><button id="big" type="button">Sacrifice : ▷再生</button><div id="msg" role="status" hidden></div></section>
 <aside id="side"><h1>白罪†</h1>
 <input type="file" id="file" accept="image/*,video/*" multiple hidden><input type="file" id="afile" accept="audio/*,video/*" hidden>
 <div class="row"><button class="b main" id="open">写真・動画 追加</button></div>
@@ -220,7 +221,8 @@ function drawCard(now){if(now<card){g.fillStyle='#000';g.fillRect(0,0,W,H);g.fil
 function idle(now){rings=[];kenv=0;blackT=0;plA=0;g.globalAlpha=1;g.globalCompositeOperation='source-over';g.fillStyle='#f7f6f8';g.fillRect(0,0,W,H);const x=W/2,y=H*.31,im=girl.back[0];
  if($('hero').checked&&im.complete&&im.naturalWidth){const h=600,w=h*im.naturalWidth/im.naturalHeight,b=H-150,q=g.createRadialGradient(0,0,2,0,0,w*.42);q.addColorStop(0,'rgba(0,0,0,.32)');q.addColorStop(1,'rgba(0,0,0,0)');g.save();g.translate(x,b-6);g.scale(1,.16);g.fillStyle=q;g.beginPath();g.arc(0,0,w*.42,0,7);g.fill();g.restore();g.drawImage(im,x-w/2,b-h,w,h)}
  g.strokeStyle=g.fillStyle='#141416';g.lineWidth=2;g.beginPath();g.moveTo(x,y-64);g.lineTo(x,y+128);g.moveTo(x-56,y);g.lineTo(x+56,y);g.stroke();g.font='26px "Zen Old Mincho","Yu Mincho",serif';g.textBaseline='alphabetic';g.textAlign=tside>0?'left':'right';g.fillText('白 罪',x+20*tside,y+118);g.textAlign='left';drawCard(now);margin(now,0)}
-function frame(now){requestAnimationFrame(frame);const dt=Math.min(.06,(now-last)/1000||0);last=now;
+let bigOn=null;
+function frame(now){const on=!!AU.on;if(on!==bigOn){bigOn=on;$('big').hidden=on}requestAnimationFrame(frame);const dt=Math.min(.06,(now-last)/1000||0);last=now;
  if(!AU.on){idle(now);return}
  if(AU.on){if(onset(now)){attack(now);if(!SY&&AU.low>.3)kickRing(now)}}else if(now>nextBeat){nextBeat=now+(calm?4000:700+rnd()*1300);attack(now)}
  const k=r=>1-Math.exp(-dt*r);melt+=(meltTo-melt)*k(7);tear*=Math.exp(-dt*7);st*=Math.exp(-dt*5);bang*=Math.exp(-dt*8);exp+=((1+AU.low*.1)-exp)*k(6);
@@ -307,14 +309,18 @@ function step(){const n=SY.n,i=n%32,st=60/P.bpm/4,t=SY.t,sw=i%2?st/3*P.swing:0,a
  SY.ev.sort((x,y)=>x.t-y.t);SY.t+=st;SY.n++}
 function pump(){if(!SY)return;const now=SY.C.currentTime;if(SY.t<now-.3)SY.t=now+.05;const to=now+(document.hidden?1.6:.22);while(SY.t<to)step()}
 $('ademo').onclick=async()=>{if(!SY&&gate(()=>$('ademo').click()))return;const was=!!SY;auStop();if(was)return;try{await auInit();AU.src=synth();AU.tm=setInterval(pump,30);pump();AU.on=true;$('ademo').setAttribute('aria-pressed',true);$('ademo').textContent='停止'}catch(e){console.error(e);auStop();say('音を鳴らせませんでした')}};
+$('big').onclick=()=>$('ademo').click();
 $('aopen').onclick=()=>{if(!AU.el&&gate(()=>$('aopen').click()))return;if(AU.el)auStop();else $('afile').click()};
 $('afile').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;auStop();try{const ready=auInit();AU.url=URL.createObjectURL(f);const el=AU.el=new Audio(AU.url);el.loop=true;AU.src=AU.ctx.createMediaElementSource(el);AU.src.connect(AU.bus);await ready;await el.play();$('aopen').textContent='停止';AU.on=true}catch(_){auStop();say('この音は開けませんでした。MP3やWAVでお試しください')}};
 /* 素材 */
-async function add(files){let n=0;for(const f of files){const vid=f.type.startsWith('video/');if(!vid&&!f.type.startsWith('image/'))continue;const u=URL.createObjectURL(f),m=vid?document.createElement('video'):new Image();
-  try{await new Promise((ok,no)=>{m.onerror=no;if(vid){m.muted=m.loop=m.playsInline=true;m.onloadeddata=ok}else m.onload=ok;m.src=u});if(vid)await m.play().catch(()=>{});
-   const w=m.naturalWidth||m.videoWidth,h=m.naturalHeight||m.videoHeight;if(!w)throw 0;const k=Math.min(1,1600/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,w*k);c.height=Math.max(1,h*k);const x=c.getContext('2d');x.drawImage(m,0,0,c.width,c.height);const q=document.createElement('canvas');q.width=q.height=16;const y=q.getContext('2d');y.drawImage(c,0,0,16,16);const d=y.getImageData(0,0,16,16).data;let s=0;for(let i=0;i<1024;i+=4)s+=d[i]*.3+d[i+1]*.59+d[i+2]*.11;gl.activeTexture(gl.TEXTURE0);mine.push({id:10,key:s/256>118?1:0,ra:w/h,tex:mk(c),vid:vid?m:null,url:vid?u:null});n++;if(!vid)URL.revokeObjectURL(u)}catch(_){say('開けないファイルがありました')}}
+async function add(files){let n=0;for(const f of files){const vid=f.type.startsWith('video/')||/\.(mov|mp4|m4v|webm|3gp)$/i.test(f.name),img=f.type.startsWith('image/')||/\.(jpe?g|png|webp|gif|heic|heif|avif)$/i.test(f.name);if(!vid&&!img)continue;const u=URL.createObjectURL(f),m=vid?document.createElement('video'):new Image();
+  try{if(vid){/* iPhone の Safari は、音なし・画面内再生の属性を src より先に付け、ページに置いておかないとコマを渡さない */
+    m.muted=m.defaultMuted=m.loop=m.playsInline=true;for(const a of['muted','playsinline','webkit-playsinline'])m.setAttribute(a,'');m.preload='auto';m.style.cssText='position:fixed;left:0;top:0;width:2px;height:2px;opacity:0;pointer-events:none';document.body.appendChild(m);
+    await new Promise((ok,no)=>{let d=0;const go=()=>{if(!d&&m.videoWidth){d=1;ok()}};m.onerror=()=>{d=1;no()};m.onloadeddata=go;m.oncanplay=go;m.onloadedmetadata=()=>{m.play().catch(()=>{});setTimeout(go,2500)};m.src=u;m.load();setTimeout(()=>{if(!d){d=1;m.videoWidth?ok():no()}},20000)});m.play().catch(()=>{});
+   }else await new Promise((ok,no)=>{m.onerror=no;m.onload=ok;m.src=u});
+   const w=m.naturalWidth||m.videoWidth,h=m.naturalHeight||m.videoHeight;if(!w)throw 0;const k=Math.min(1,1600/Math.max(w,h)),c=document.createElement('canvas');c.width=Math.max(1,w*k);c.height=Math.max(1,h*k);const x=c.getContext('2d');x.drawImage(m,0,0,c.width,c.height);const q=document.createElement('canvas');q.width=q.height=16;const y=q.getContext('2d');y.drawImage(c,0,0,16,16);const d=y.getImageData(0,0,16,16).data;let s=0;for(let i=0;i<1024;i+=4)s+=d[i]*.3+d[i+1]*.59+d[i+2]*.11;gl.activeTexture(gl.TEXTURE0);mine.push({id:10,key:s/256>118?1:0,ra:w/h,tex:mk(c),vid:vid?m:null,url:vid?u:null});n++;if(!vid)URL.revokeObjectURL(u)}catch(_){if(vid){m.removeAttribute('src');m.remove()}URL.revokeObjectURL(u);say(vid?'動画を開けませんでした。もう一度選ぶか、短い動画でお試しください':'開けないファイルがありました',8000)}}
  if(n){$('count').textContent=`追加素材 ${mine.length}`;const s=mine[mine.length-1];S.a=s;S.inv=0;S.key=s.key;$('wipe').hidden=false;say(AU.on?`${n}件の素材を加えました`:`${n}件の素材を加えました。再生すると現れます`)}}
-$('wipe').onclick=()=>{const gone=mine;mine=[];if(gone.includes(S.a)){S.a=base[2];S.inv=0;S.key=1}if(gone.includes(S.b))S.b=base[1];for(const o of gone){if(o.vid){o.vid.pause();o.vid.removeAttribute('src');o.vid.load()}if(o.url)URL.revokeObjectURL(o.url);gl.deleteTexture(o.tex)}$('wipe').hidden=true;$('count').textContent=`見本場面 ${base.length}`;say('追加素材を消去しました')};
+$('wipe').onclick=()=>{const gone=mine;mine=[];if(gone.includes(S.a)){S.a=base[2];S.inv=0;S.key=1}if(gone.includes(S.b))S.b=base[1];for(const o of gone){if(o.vid){o.vid.pause();o.vid.removeAttribute('src');o.vid.load();o.vid.remove()}if(o.url)URL.revokeObjectURL(o.url);gl.deleteTexture(o.tex)}$('wipe').hidden=true;$('count').textContent=`見本場面 ${base.length}`;say('追加素材を消去しました')};
 $('open').onclick=()=>$('file').click();$('file').onchange=e=>{add([...e.target.files]);e.target.value=''};addEventListener('dragover',e=>e.preventDefault());addEventListener('drop',e=>{e.preventDefault();add([...e.dataTransfer.files])});addEventListener('paste',e=>{if(e.clipboardData.files.length)add([...e.clipboardData.files])});
 /* 保存 */
 let dl=null;if(window.claude&&claude.use)claude.use('downloads').then(d=>dl=d).catch(()=>{});
