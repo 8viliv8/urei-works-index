@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="ja"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>(Violet)</title>
-<meta name="claude:search" content="写真や動画を矩形に割り、マスの位置を入れ替え、1列の色を縞に引き伸ばして組み立て直す画像ツール。スライダーで量や距離を変え、マスを指でつかんで入れ替え、拍に合わせて動かし、マスの一部が端末のように1行ずつ打ち出されるアスキーアートになり、音に反応して反転する。言葉と番号を重ね、動く物体をブロブトラッキングの枠と座標で追い、PNGや動画で保存できる。白と透明の画面。グリッチ、画像グリッド、ピクセルストレッチ、コラージュ。">
+<title>Violette</title>
+<meta name="claude:search" content="写真や動画を矩形に割り、マスの位置を入れ替え、1列の色を縞に引き伸ばして組み立て直す画像ツール。スライダーで量や距離を変え、マスを指でつかんで入れ替え、拍に合わせて動かし、Violette。マスの一部が端末のように1行ずつ打ち出されるアスキーアートになり、音に反応して反転する。言葉と番号を重ね、動く物体をブロブトラッキングの枠と座標で追い、PNGや動画で保存できる。白と透明の画面。グリッチ、画像グリッド、ピクセルストレッチ、コラージュ。">
 <meta name="author" content="Ūrēi">
-<meta name="description" content="写真や動画を割り、入れ替え、縞や文字に変え、音のアタックに合わせて崩し続ける映像ツール。">
+<meta name="description" content="Violette。写真や動画を割り、入れ替え、縞や文字に変え、音のアタックに合わせて崩し続ける映像ツール。">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500&family=Zen+Old+Mincho&display=swap">
 <style>
 /* VOICE 静かな制作道具
@@ -59,10 +59,17 @@ select{height:40px;padding:0 10px;font-size:16px;border:1px solid var(--line);bo
 @media(max-width:640px){main{grid-template-columns:minmax(0,1fr);grid-template-rows:46% minmax(0,1fr)}#side{margin:0;border-radius:20px 20px 0 0;padding:16px 18px 32px}h1{font-size:26px}}
 </style>
 <aside id="side">
-<h1>(Violet)</h1>
+<h1>Violette</h1>
 <input type="file" id="afile" accept="audio/*,video/*" hidden><input type="file" id="file" accept="image/*,video/*" hidden>
 <div class="row"><button class="b main" id="open">写真・動画を開く</button></div>
 <div class="row"><button class="b" id="seed">割り直す</button><button class="b" id="undo" disabled>戻す</button><button class="b" id="orig">元の絵</button></div>
+<fieldset><legend>動き</legend>
+<div class="row"><button class="b" id="ademo" aria-pressed="false">サウンドを再生</button><button class="b" id="aopen">曲を取り込み</button></div>
+<div class="row"><button class="b" id="play" aria-pressed="false">拍で動かす</button></div>
+<label class="sl">テンポ<output></output><input type="range" id="bpm" min="30" max="200" value="84"></label>
+<div class="ck"><label><input type="checkbox" id="auto" checked>一定の拍で割り直す</label><select id="every" aria-label="割り直す間隔"><option value="1">1拍ごと</option><option value="2" selected>2拍ごと</option><option value="4">4拍ごと</option><option value="8">8拍ごと</option><option value="16">16拍ごと</option><option value="32">32拍ごと</option></select></div>
+<label class="sl">縞の流れ<output></output><input type="range" id="flow" min="0" max="100" value="30"></label>
+</fieldset>
 <fieldset><legend>入れ替え</legend>
 <div class="seg" id="modes"><button class="b" data-m="branch">すべらせる</button><button class="b" data-m="swap">交換</button><button class="b" data-m="sort">明暗順</button></div>
 <p id="why"></p>
@@ -87,13 +94,6 @@ select{height:40px;padding:0 10px;font-size:16px;border:1px solid var(--line);bo
 <label class="sl">細かさ<output></output><input type="range" id="fine" min="0" max="100" value="58"></label>
 <label class="sl">絵の細部に集める<output></output><input type="range" id="focus" min="0" max="100" value="70"></label>
 </fieldset>
-<fieldset><legend>動き</legend>
-<div class="row"><button class="b" id="aopen">音を開く</button><button class="b" id="ademo" aria-pressed="false">試しの音</button></div>
-<div class="row"><button class="b" id="play" aria-pressed="false">拍で動かす</button><button class="b" id="rec" aria-pressed="false">録画</button></div>
-<label class="sl">テンポ<output></output><input type="range" id="bpm" min="30" max="200" value="84"></label>
-<div class="ck"><label><input type="checkbox" id="auto" checked>一定の拍で割り直す</label><select id="every" aria-label="割り直す間隔"><option value="1">1拍ごと</option><option value="2">2拍ごと</option><option value="4" selected>4拍ごと</option><option value="8">8拍ごと</option><option value="16">16拍ごと</option><option value="32">32拍ごと</option></select></div>
-<label class="sl">縞の流れ<output></output><input type="range" id="flow" min="0" max="100" value="30"></label>
-</fieldset>
 <fieldset><legend>追跡（ブロブトラッキング）</legend>
 <div class="row"><button class="b" id="track" aria-pressed="true">追跡を止める</button></div>
 <div class="seg" id="tmodes"><button class="b" data-t="move">動き</button><button class="b" data-t="dark">暗い所</button><button class="b" data-t="light">明るい所</button></div>
@@ -112,7 +112,9 @@ select{height:40px;padding:0 10px;font-size:16px;border:1px solid var(--line);bo
 <label class="sl">余白の広さ<output></output><input type="range" id="margin" min="0" max="60" value="14"></label>
 <div class="ck"><label><input type="checkbox" id="spill" checked>余白にもはみ出す</label><label><input type="color" id="paper" value="#ffffff">余白の色</label></div>
 </fieldset>
-<div class="row"><button class="b main" id="png">PNGで保存</button></div>
+<fieldset><legend>保存</legend>
+<div class="row"><button class="b main" id="png">静止画で保存</button><button class="b" id="rec" aria-pressed="false">動画として録画</button></div>
+</fieldset>
 </aside>
 </main>
 <script>
@@ -306,7 +308,7 @@ if((e>this.a*2.4+.012||m>this.b*2.1+.03)&&t-this.f>.11){this.f=t;this.port.postM
 this.a+=(e-this.a)*.02;this.b=m>this.b?this.b+(m-this.b)*.2:this.b+(m-this.b)*.012;if(++this.k>8){this.k=0;this.port.postMessage({l:Math.min(1,this.l)})}return true}})`;
   const u=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));AU.ctx.audioWorklet.addModule(u).then(()=>{const n=new AudioWorkletNode(AU.ctx,'onset',{numberOfOutputs:0});AU.bus.connect(n);n.port.onmessage=e=>{if(e.data===1)AU.q=1;else AU.low=e.data.l};AU.wk=n}).catch(()=>{}).finally(()=>URL.revokeObjectURL(u))}
  return AU.ctx.resume()}
-function auStop(){if(AU.src){try{AU.src.stop&&AU.src.stop()}catch(_){}AU.src.disconnect();AU.src=null}if(AU.el){AU.el.pause();URL.revokeObjectURL(AU.url);AU.el=null}AU.on=false;AU.low=0;$('ademo').setAttribute('aria-pressed',false);$('ademo').textContent='試しの音';$('aopen').textContent='音を開く'}
+function auStop(){if(AU.src){try{AU.src.stop&&AU.src.stop()}catch(_){}AU.src.disconnect();AU.src=null}if(AU.el){AU.el.pause();URL.revokeObjectURL(AU.url);AU.el=null}AU.on=false;AU.low=0;$('ademo').setAttribute('aria-pressed',false);$('ademo').textContent='サウンドを再生';$('aopen').textContent='曲を取り込み'}
 function auGo(){AU.on=true;AU.avg=4;if(!playing)$('play').click()}
 function onset(now){if(AU.wk){const q=AU.q;AU.q=0;return q}AU.an.getByteFrequencyData(AU.fd);let fl=0,lo=0;for(let i=2;i<1024;i++){const d=AU.fd[i]-AU.pf[i];if(d>0)fl+=d}for(let i=2;i<10;i++)lo+=AU.fd[i];AU.pf.set(AU.fd);fl/=1022;AU.low+=(lo/2040-AU.low)*.3;const hit=fl>AU.avg*1.7+2&&now-AU.t>110;AU.avg=AU.avg*.94+fl*.06;if(hit)AU.t=now;return hit}
 function glitch(){const C=AU.ctx,sr=C.sampleRate,st=60/P.bpm/4,N=64,L=Math.round(N*st*sr),b=C.createBuffer(2,L,sr),c=[b.getChannelData(0),b.getChannelData(1)];let q=9113;const r=()=>(q=q*16807%2147483647)/2147483647;
@@ -357,16 +359,18 @@ if(window.claude&&claude.use)claude.use('sample').then(async ask=>{if(!ask)retur
 let dl=null;if(window.claude&&claude.use)claude.use('downloads').then(d=>dl=d).catch(()=>{});
 async function save(name,blob){try{if(dl){await dl.save({filename:name,data:blob});say('保存しました')}else{const a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),9000)}}catch(_){say('保存されませんでした。もう一度お試しください')}}
 const stamp=()=>{const d=new Date(),p=n=>String(n).padStart(2,'0');return`${d.getFullYear()}${p(d.getMonth()+1)}${p(d.getDate())}_${p(d.getHours())}${p(d.getMinutes())}${p(d.getSeconds())}`};
-$('png').onclick=()=>{draw();cv.toBlob(b=>b?save(`violet_${stamp()}.png`,b):say('画像を作れませんでした'))};
+$('png').onclick=()=>{draw();cv.toBlob(b=>b?save(`violette_${stamp()}.png`,b):say('画像を作れませんでした'))};
 const type=window.MediaRecorder&&cv.captureStream?['video/mp4;codecs=avc1.640028','video/webm;codecs=vp9','video/webm'].find(t=>MediaRecorder.isTypeSupported(t)):null;
 if(!type)$('rec').hidden=true;
 let take=null;
 $('rec').onclick=()=>{if(rec){rec.stop();return}
- if(take){const t=take;take=null;$('rec').textContent='録画';save(...t);return}
+ if(take){const t=take;take=null;$('rec').textContent='動画として録画';save(...t);return}
  try{const ch=[],st=cv.captureStream(30);let rt=type;if(AU.on){AU.out.stream.getAudioTracks().forEach(t=>st.addTrack(t.clone()));rt=['video/mp4;codecs=avc1.640028,mp4a.40.2','video/webm;codecs=vp9,opus','video/webm'].find(t=>MediaRecorder.isTypeSupported(t))||type}rec=new MediaRecorder(st,{mimeType:rt,videoBitsPerSecond:14e6});rec.ondataavailable=e=>e.data.size&&ch.push(e.data);
- rec.onstop=()=>{rec=null;st.getTracks().forEach(t=>t.stop());$('rec').setAttribute('aria-pressed',false);take=[`violet_${stamp()}.${rt.includes('mp4')?'mp4':'webm'}`,new Blob(ch,{type:rt.split(';')[0]})];$('rec').textContent='録画を保存';say('録画できました。「録画を保存」を押してください',8000)};
- rec.start(500);$('rec').textContent='録画を終える';$('rec').setAttribute('aria-pressed',true);dirty=true;say('録画中')}catch(_){rec=null;$('rec').textContent='録画';say('録画を始められませんでした')}};
+ rec.onstop=()=>{rec=null;st.getTracks().forEach(t=>t.stop());$('rec').setAttribute('aria-pressed',false);take=[`violette_${stamp()}.${rt.includes('mp4')?'mp4':'webm'}`,new Blob(ch,{type:rt.split(';')[0]})];$('rec').textContent='録画を保存';say('録画できました。「録画を保存」を押してください',8000)};
+ rec.start(500);$('rec').textContent='録画を終える';$('rec').setAttribute('aria-pressed',true);dirty=true;say('録画中')}catch(_){rec=null;$('rec').textContent='動画として録画';say('録画を始められませんでした')}};
 
+{let armed=true;const go=e=>{if(!armed)return;armed=false;for(const t of['pointerdown','keydown'])removeEventListener(t,go,true);if(e.target.closest&&e.target.closest('#ademo,#aopen,#afile'))return;if(!AU.on)$('ademo').click()};for(const t of['pointerdown','keydown'])addEventListener(t,go,true)}
+setTimeout(()=>{if(!playing)$('play').click()},60);
 read();setMode('branch');setA('paper');setT('dark');setWords(W_FLOWER);const f0=flower();use(f0,f0.width,f0.height,false);say('見本の花です。つかんで置くと入れ替え、軽く押すと縞',9000);requestAnimationFrame(frame);
 }
 </script></body></html>
