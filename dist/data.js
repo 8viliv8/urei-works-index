@@ -1,7 +1,7 @@
 window.UREI_INDEX = {
   // 版表示に使う更新情報。内容を更新したらここを手で書き換える（閲覧日ではない）。
   meta: {
-    updated: "2026-12-13"
+    updated: "2026-12-14"
   },
   // 作品ごとの最終更新日。作品を直したら、ここの日付も書き換える（無い作品は added を登録日として表示する）。
   dates: {"landscape":"2026-12-13","deli":"2026-12-13", "yohaku": "2026-12-12", "poncut": "2026-12-12", "yokohama-shashin": "2026-12-11", "noir-lens": "2026-10-20", "letterpress": "2026-12-09", "luxury-1912": "2026-09-24", "meigyoku": "2026-12-10", "stone": "2026-12-09", "observation-console": "2026-08-19", "meloly": "2026-12-09", "socializer": "2026-12-09", "yukiakari": "2026-12-09", "a-long-drive": "2026-12-09", "hakubo-bridge-tokai": "2026-12-09", "hakubo-bridge-inaka": "2026-12-09", "eishaki": "2026-12-09", "soumatou": "2026-12-09", "soumatou-2": "2026-12-09", "soumatou-3": "2026-12-09", "crossfade": "2026-12-09", "gakuso": "2026-12-09", "clearwater-pond": "2026-12-09", "mori": "2026-12-09", "botanica-field": "2026-12-09", "night-field": "2026-12-09", "night-field-still": "2026-12-09", "autumn-lake": "2026-12-09", "autumn-lake-still": "2026-12-09", "cleartech": "2026-12-09", "sound-volume-01": "2026-12-09", "sound-volume-02": "2026-12-09", "sundlaugin-room": "2026-12-09", "vc4d": "2026-12-09", "looops": "2026-12-09", "flat-rider": "2026-12-09", "anima": "2026-12-09", "chop": "2026-12-09", "in-phase": "2026-12-09", "threshold-line": "2026-12-12", "alpha-instrument": "2026-12-09", "alpha-drone": "2026-12-09", "alpha-field": "2026-12-09", "infinite-groove": "2026-12-09", "grainlab": "2026-12-09", "celestial-derby": "2026-12-09", "dream-sky": "2026-12-09", "web-expression-library": "2026-12-09", "volumetric-code": "2026-12-09", "derivation-compression": "2026-12-09", "perspective-rebuild": "2026-12-09", "koe": "2026-12-09", "project-mines": "2026-12-09", "violet": "2026-12-12", "hakuzai": "2026-12-12"},
@@ -582,7 +582,10 @@ window.UREI_INDEX = {
     {"id":"hakuzai","no":79,"title":"白罪†","description":"hakuzai。白い部屋の少女と花の記録を、音で切り替え、溶かし、断ち切る縦長の白黒映像。音はその場で組み上がり、自作曲でも動く。","status":"live","statusLabel":"LIVE","origin":"GITHUB PAGES","url":"https://8viliv8.github.io/urei-works-index/hakuzai/","genres":["web","music"],"tags":["INSTRUMENT"],"added":"2026-12-11","ink":"#3c3a44"},
     {"id":"yohaku","no":80,"title":"YOHAKU","description":"写真に余白・タイトル・日付・色を添えて書き出すフレームアプリ。旧ATELIERに公開URLの記録あり。現時点の到達・動作は未確認。","status":"development","statusLabel":"LINK ONLY","origin":"ATELIER / GITHUB PAGES","url":"https://8viliv8.github.io/yohaku/","genres":["photo"],"added":"2026-12-12","ink":"#254762"},
     {"id":"landscape","no":81,"title":"Landscape / Evening Highlands","description":"夕暮れの丘陵、雲、鳥、草の動きをCanvasで描く単一HTML。ソース復元済み、ブラウザ動作未検証。","status":"development","statusLabel":"LINK ONLY","origin":"GITHUB PAGES","url":"https://8viliv8.github.io/urei-works-index/landscape/","genres":["web"],"added":"2026-12-13","ink":"#254762"},
-    {"id":"deli","no":82,"title":"deli.","description":"スーパーの惣菜売り場を一覧で比較するアプリ構想。UIモック確認済み、実装・起動URL未回収。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT","genres":["web"],"added":"2026-12-13","ink":"#254762"}
+    {"id":"deli","no":82,"title":"deli.","description":"スーパーの惣菜売り場を一覧で比較するアプリ構想。UIモック確認済み、実装・起動URL未回収。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT","genres":["web"],"added":"2026-12-13","ink":"#254762"},
+    {"id":"kontakt-lua-test","no":83,"title":"Kontakt Lua Test","description":"Kontakt 8の音量・パン・MIDIチャンネル操作と復元の実験。Lua・README回収記録あり。実機動作未検証、公開ソースURLなし。","status":"development","statusLabel":"SOURCE FOUND","origin":"CHATGPT LIBRARY","genres":["music"],"added":"2026-12-14","ink":"#254762"},
+    {"id":"chromagraph","no":84,"title":"Chromagraph","description":"RAW画像・設定JSONの回収記録あり。アプリ本体・起動URL未回収。写真素材は非公開。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT LIBRARY","genres":["photo"],"added":"2026-12-14","ink":"#254762"},
+    {"id":"wordsplice","no":85,"title":"WORDSPLICE","description":"言葉の系譜マップ・言葉の採集と再構成。UI画像の回収記録あり。実装ソース・起動URL未回収。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT LIBRARY","genres":["web"],"added":"2026-12-14","ink":"#254762"}
     // @@WORKS_END — 管理画面はこの行の直前に作品を追加する。この行は消さない。
   ],
   references: [
