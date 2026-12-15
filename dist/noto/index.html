@@ -110,7 +110,7 @@ main{padding:28px 30px 60px}
 .w.got{color:var(--acc)}
 #mid{width:1px;height:50%;background:var(--hair);position:relative}
 #mid::after{content:"†";position:absolute;left:50%;top:-1.7em;transform:translateX(-50%);color:var(--faint);font-size:12px}
-#field{position:absolute;top:10px;left:0;right:0;text-align:center;font-size:11.5px;color:var(--faint);letter-spacing:.06em;pointer-events:none}
+#field{display:none;position:absolute;top:10px;left:0;right:0;text-align:center;font-size:11.5px;color:var(--faint);letter-spacing:.06em;pointer-events:none}
 #st{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:12px;color:var(--acc);pointer-events:none;min-height:1em}
 #stage.p .w{opacity:.35!important}
 </style>
@@ -193,6 +193,7 @@ main{padding:28px 30px 60px}
   <div class="sub" id="spacing"><button data-s="0">狭い</button><button data-s="1">標準</button><button data-s="2">広い</button></div>
   <button id="toggleCounts"><span class="tick" id="countsTick">✓</span><span class="label">行ごとの文字数</span></button>
   <button id="toggleSen"><span class="tick" id="senTick">✓</span><span class="label">言葉の流れ（下の画面）</span></button>
+  <small id="srcInfo"></small>
   <hr>
   <button id="copyAll"><span class="tick"></span><span class="label">このノートをコピー</span></button>
   <button id="openFile"><span class="tick"></span><span class="label">テキストを読み込む…</span></button>
@@ -399,7 +400,12 @@ function openPop(p, anchor, alignRight) {
 }
 document.addEventListener('click', e => { if (!pops.some(p => p.contains(e.target))) closePops(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closePops(); });
-$('more').onclick = e => { e.stopPropagation(); openPop($('menu'), $('more'), true); };
+$('more').onclick = e => {
+  e.stopPropagation();
+  const src = $('field').textContent.replace(/‧/g, '').trim();
+  $('srcInfo').textContent = src ? '流れている言葉：' + src : '';
+  openPop($('menu'), $('more'), true);
+};
 $('logo').onclick = e => { e.stopPropagation(); renderNotes(); openPop($('notes'), $('logo'), false); };
 
 document.querySelectorAll('#spacing button').forEach(b => b.onclick = () => { st.spacing = +b.dataset.s; saveSt(); applyStyle(); });
