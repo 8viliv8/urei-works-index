@@ -106,7 +106,9 @@ main{padding:28px 30px 60px}
 #le{text-align:right;font-weight:400;letter-spacing:.005em}
 #re{text-align:left}
 .w:hover{color:var(--acc)}
-.w.own::after{content:" †";font-size:.5em;vertical-align:super;color:var(--soft)}
+.w.own .main::after{content:" †";font-size:.5em;vertical-align:super;color:var(--soft)}
+.w .tr{display:block;margin-top:.45em;font:300 .5em/1.45 "Noto Sans JP",sans-serif;letter-spacing:.03em;color:var(--soft)}
+.no-tr .w .tr{display:none}
 .w.got{color:var(--acc)}
 #mid{width:1px;height:50%;background:var(--hair);position:relative}
 #mid::after{content:"†";position:absolute;left:50%;top:-1.7em;transform:translateX(-50%);color:var(--faint);font-size:12px}
@@ -136,7 +138,7 @@ main{padding:28px 30px 60px}
 .go{height:32px;padding:0 14px;border-radius:16px;background:var(--ink);color:var(--paper);font-size:13px}
 #ctl label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--faint)}
 #ctl input[type=range]{width:min(22vw,120px);accent-color:var(--soft);height:40px}
-#ctl output{width:2.2em;font-variant-numeric:tabular-nums;color:var(--soft)}
+#ctl output{width:2.8em;white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--soft)}
 #len57{height:30px;padding:0 10px;border-radius:15px;font-size:12px;color:var(--soft);border:1px solid var(--hair)}
 #len57.on{background:var(--ink);color:var(--paper);border-color:transparent}
 </style>
@@ -193,6 +195,7 @@ main{padding:28px 30px 60px}
   <div class="sub" id="spacing"><button data-s="0">狭い</button><button data-s="1">標準</button><button data-s="2">広い</button></div>
   <button id="toggleCounts"><span class="tick" id="countsTick">✓</span><span class="label">行ごとの文字数</span></button>
   <button id="toggleSen"><span class="tick" id="senTick">✓</span><span class="label">言葉の流れ（下の画面）</span></button>
+  <button id="toggleTr"><span class="tick" id="trTick">✓</span><span class="label">英語の下に和訳</span></button>
   <small id="srcInfo"></small>
   <hr>
   <button id="copyAll"><span class="tick"></span><span class="label">このノートをコピー</span></button>
@@ -291,6 +294,8 @@ function applyStyle() {
   body.classList.toggle('hide-counts', !st.counts);
   $('countsTick').textContent = st.counts ? '✓' : '';
   $('senTick').textContent = st.sen ? '✓' : '';
+  body.classList.toggle('no-tr', st.tr === false);
+  $('trTick').textContent = st.tr === false ? '' : '✓';
   document.querySelectorAll('#spacing button').forEach(b => b.classList.toggle('on', +b.dataset.s === st.spacing));
   layout();
 }
@@ -410,6 +415,7 @@ $('logo').onclick = e => { e.stopPropagation(); renderNotes(); openPop($('notes'
 
 document.querySelectorAll('#spacing button').forEach(b => b.onclick = () => { st.spacing = +b.dataset.s; saveSt(); applyStyle(); });
 $('toggleCounts').onclick = () => { st.counts = !st.counts; saveSt(); applyStyle(); };
+$('toggleTr').onclick = () => { st.tr = !st.tr; saveSt(); applyStyle(); };
 $('toggleSen').onclick = () => { st.sen = !st.sen; saveSt(); applyStyle(); st.sen && st.flow ? start() : halt(); };
 $('copyAll').onclick = async () => {
   const t = title.value.trim(), out = t ? `${t}\n\n${ta.value}` : ta.value;
@@ -555,8 +561,11 @@ let POOL=null,poolIdx=0;
 const ownQ=[];
 const le=$('le'),re=$('re'),stage=$('stage'),fieldEl=$('field'),stEl=$('st');
 
-function flash(el,txt,dur,own){
-  el.textContent=txt;el.classList.toggle('own',!!own);el.classList.remove('got');
+function flash(el,txt,dur,own,tr){
+  el.textContent='';
+  const m=document.createElement('span');m.className='main';m.textContent=txt;el.appendChild(m);
+  if(tr){const t=document.createElement('small');t.className='tr';t.textContent='（'+tr+'）';el.appendChild(t)}
+  el.classList.toggle('own',!!own);el.classList.remove('got');
   el.dataset.txt=txt;
   const k=rm?[{opacity:1},{opacity:1,offset:.5},{opacity:.22}]
     :[{opacity:0,filter:'blur(8px)',transform:'scale(1.03)'},{opacity:1,filter:'blur(0)',transform:'scale(1)',offset:.08},{opacity:1,offset:.55},{opacity:.22,filter:'blur(0)',transform:'scale(1)'}];
@@ -577,7 +586,7 @@ function step(dur){
   }
   if(cur){
     fieldEl.textContent=POOL&&POOL.name?'‧ '+POOL.name+' ‧':'';
-    if(side===0)flash(le,cur.en,dur,cur.own==='en');
+    if(side===0)flash(le,cur.en,dur,cur.own==='en',cur.en_ja);
     else flash(re,cur.ja,dur,cur.own==='ja');
   }else{
     const isJa=side===1;
@@ -586,7 +595,7 @@ function step(dur){
     const parts=phrase(F[f],pickT(),isJa,seed);
     if(!isJa)lastParts=parts;
     fieldEl.textContent='‧ '+F[f].name+' ‧';
-    flash(isJa?re:le,parts.map(p=>p.t).join(' '),dur);
+    flash(isJa?re:le,parts.map(p=>p.t).join(' '),dur,false,isJa?'':parts.map(p=>p.it.j).join('・'));
   }
   turn=1-turn;
   if(turn===0){cur=null;if(!POOL)moveField()}
@@ -669,7 +678,7 @@ function fitLen(items){
 function cleanPairs(v){
   const raw=v&&Array.isArray(v.pairs)?v.pairs:[];
   return raw.filter(x=>x&&typeof x.en==='string'&&typeof x.ja==='string'&&x.en.trim()&&x.ja.trim())
-    .map(x=>({rel:x.rel==='shift'?'shift':'reply',warm:!!x.warm,en:x.en.trim().slice(0,120),ja:x.ja.trim().slice(0,60),kana:typeof x.kana==='string'?x.kana:''}));
+    .map(x=>({rel:x.rel==='shift'?'shift':'reply',warm:!!x.warm,en:x.en.trim().slice(0,120),ja:x.ja.trim().slice(0,60),kana:typeof x.kana==='string'?x.kana:'',en_ja:typeof x.en_ja==='string'?x.en_ja.trim().slice(0,80):''}));
 }
 // 掛け合わせに使う言葉の束（今日の分＋前の日の分）
 let BANK=[],TODAY=[];
@@ -725,15 +734,15 @@ function weaveLocal(query,seed){
   const hits=near(query,14);
   if(seed){
     const m=hits[0]||any(BANK);
-    ownQ.push(isJaText(seed)?{en:m.en,ja:seed,own:'ja'}:{en:seed,ja:m.ja,own:'en'});
+    ownQ.push(isJaText(seed)?{en:m.en,en_ja:m.en_ja,ja:seed,own:'ja'}:{en:seed,ja:m.ja,own:'en'});
   }
   const picked=hits.slice(seed?1:0,10);
   for(let i=0;i<picked.length;i++){
     const a=picked[i];
     if(Math.random()<.35&&picked.length>2){
       const b=picked[(i+1+ri(picked.length-1))%picked.length];
-      ownQ.push({en:a.en,ja:b.ja});
-    }else ownQ.push({en:a.en,ja:a.ja});
+      ownQ.push({en:a.en,en_ja:a.en_ja,ja:b.ja});
+    }else ownQ.push({en:a.en,en_ja:a.en_ja,ja:a.ja});
   }
   stEl.textContent=seed?'入れた一言に近い言葉を流します':'詞に近い言葉を流します';
   setTimeout(()=>{stEl.textContent=''},4000);
