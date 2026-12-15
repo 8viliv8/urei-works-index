@@ -1,0 +1,773 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Noto</title>
+<meta name="description" content="Noto — 作詞に集中するための静かなノート。下に毎日更新される言葉が流れ、気に入った言葉をタップすると詞に加わります。">
+<meta name="claude:search" content="Noto is a quiet writing pad for song lyrics. The top half is a single centred column for the lyrics with per-line character counts; the bottom half flashes English phrases on the left and Japanese phrases on the right, and tapping a phrase you like adds it to the lyrics above. Several notes are kept inside the page, compressed. Mincho or Gothic Japanese type on paper-white or night-dark ground. A minimal lyric notebook with a word generator for songwriting.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@300;400&family=Noto+Serif+JP:wght@400;500&display=swap">
+<style>
+html{--paper:#f7f6f2;--ink:#26262b;--soft:#6d6c69;--faint:#b2b0aa;--hair:#00000014;--sel:#7f93b02e;--caret:#4b5f7d;--pop:#fbfaf7;--well:#f1f0eb;--acc:#5d6f8c;color-scheme:light}
+html.night{--paper:#131417;--ink:#e6e3dc;--soft:#9a9893;--faint:#55565b;--hair:#ffffff18;--sel:#8ea6c83a;--caret:#a9bddb;--pop:#1b1c20;--well:#17181c;--acc:#a9bddb;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink)}
+body{font:16px/1.55 "Noto Sans JP",system-ui,sans-serif;overflow:hidden;display:flex;flex-direction:column;transition:background .3s,color .3s}
+::selection{background:var(--sel)}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:1px solid var(--faint);outline-offset:3px;border-radius:4px}
+.serif{--face:"Noto Serif JP","Yu Mincho","Hiragino Mincho ProN",serif}
+.sans{--face:"Noto Sans JP","Yu Gothic","Hiragino Sans",sans-serif}
+.chrome{transition:opacity .9s ease}
+body.writing .chrome{opacity:.14;transition:opacity 2.4s ease}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body class="serif">
+
+<style>
+header{flex:none;background:var(--paper);display:grid;grid-template-columns:1fr minmax(0,auto) 1fr;align-items:center;height:60px;padding:0 14px 0 14px;transition:background .3s}
+.logo{justify-self:start;display:flex;align-items:center;gap:6px;height:44px;padding:0 10px;border-radius:22px;font:400 19px/1 "Noto Serif JP",serif;letter-spacing:.01em;white-space:nowrap}
+.logo:hover{background:var(--sel)}
+.logo span{color:var(--faint);font-size:15px}
+.logo svg{width:10px;height:10px;stroke:var(--faint);fill:none;stroke-width:1.3;margin-left:2px}
+#title{width:min(460px,44vw);border:0;background:none;color:var(--ink);text-align:center;font:500 18px/1.4 "Noto Serif JP",serif;padding:6px 4px;letter-spacing:.04em}
+#title::placeholder{color:var(--faint)}
+#title:focus{outline:none}
+.tools{justify-self:end;display:flex;align-items:center;gap:2px}
+.tools button{height:44px;min-width:40px;display:grid;place-items:center;color:var(--soft);opacity:.8;transition:color .2s,opacity .2s}
+.tools button:hover{color:var(--ink);opacity:1}
+#face{font-size:14px;padding:0 10px;min-width:72px}
+.serif #face{font-family:"Noto Serif JP",serif}
+.tools svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.2}
+.rule{flex:none;height:1px;background:var(--hair);width:min(700px,calc(100% - 60px));margin:0 auto}
+@media(max-width:560px){header{grid-template-columns:auto minmax(0,1fr) auto;padding-left:6px}#title{width:100%}.logo span{display:none}#face{min-width:52px;padding:0 6px}}
+</style>
+<header class="chrome">
+  <button class="logo" id="logo" title="ノート一覧" aria-haspopup="true">Noto<span>†</span><svg viewBox="0 0 10 10"><path d="M2 3.5l3 3 3-3"/></svg></button>
+  <input id="title" placeholder="無題" autocomplete="off" spellcheck="false" aria-label="題名">
+  <div class="tools">
+    <button id="face" title="書体">明朝</button>
+    <button id="smaller" title="小さく" aria-label="文字を小さく"><svg viewBox="0 0 18 18"><path d="M3.5 9h11"/></svg></button>
+    <button id="bigger" title="大きく" aria-label="文字を大きく"><svg viewBox="0 0 18 18"><path d="M3.5 9h11M9 3.5v11"/></svg></button>
+    <button id="theme" title="昼と夜" aria-label="昼と夜"><svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="6.3"/><path d="M9 2.7a6.3 6.3 0 0 1 0 12.6z" fill="currentColor" stroke="none"/></svg></button>
+    <button id="more" title="メニュー" aria-label="メニュー" aria-haspopup="true"><svg viewBox="0 0 18 18"><circle cx="3.5" cy="9" r="1.2" fill="currentColor" stroke="none"/><circle cx="9" cy="9" r="1.2" fill="currentColor" stroke="none"/><circle cx="14.5" cy="9" r="1.2" fill="currentColor" stroke="none"/></svg></button>
+  </div>
+</header>
+<div class="rule chrome"></div>
+
+<style>
+#top{flex:var(--split,.58) 1 0;overflow-y:auto;overflow-x:hidden;scrollbar-width:thin;scrollbar-color:var(--faint) transparent}
+main{padding:28px 30px 60px}
+.col{position:relative;width:min(640px,100%);margin:0 auto}
+#body,#mirror{font-family:var(--face);font-size:var(--size,14px);line-height:var(--lh,1.9);letter-spacing:.04em;padding:0 2px;margin:0;white-space:pre-wrap;overflow-wrap:break-word;word-break:normal;tab-size:4}
+#body{display:block;width:100%;min-height:30vh;border:0;background:none;color:var(--ink);resize:none;overflow:hidden;caret-color:var(--caret);font-weight:400}
+#body::placeholder{color:var(--faint)}
+#body:focus{outline:none}
+.sans #body,.sans #mirror{font-weight:300}
+#mirror{position:absolute;inset:0 auto auto 0;width:100%;visibility:hidden;pointer-events:none}
+#mirror div{min-height:1px}
+#gutter{position:absolute;top:0;left:calc(100% + 18px);width:40px;pointer-events:none;font:300 11.5px/1 "Noto Sans JP",sans-serif;color:var(--faint)}
+#gutter i{position:absolute;left:0;font-style:normal;display:flex;align-items:center}
+.hide-counts #gutter{display:none}
+@media(max-width:760px){#gutter{display:none}}
+</style>
+<div id="top">
+  <main>
+    <div class="col">
+      <div id="mirror" aria-hidden="true"></div>
+      <textarea id="body" placeholder="ここに、ことばを。" spellcheck="false" aria-label="詞"></textarea>
+      <div id="gutter" aria-hidden="true"></div>
+    </div>
+  </main>
+</div>
+
+<style>
+#handle{flex:none;height:30px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;padding:0 24px;cursor:row-resize;touch-action:none;border-top:1px solid var(--hair);background:var(--paper);user-select:none;-webkit-user-select:none}
+#grip{width:36px;height:3px;border-radius:2px;background:var(--faint);opacity:.6}
+#handle:hover #grip{opacity:1}
+#hint{font-size:12px;color:var(--faint);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#count{justify-self:end;font:300 12.5px/1 "Noto Sans JP",sans-serif;color:var(--faint);letter-spacing:.04em;white-space:nowrap}
+@media(max-width:560px){#hint{display:none}}
+</style>
+<div id="handle" role="separator" aria-orientation="horizontal" aria-label="上下の境目（ドラッグで高さを変える）" tabindex="0">
+  <span id="hint">いい言葉をタップすると、上の詞に加わります</span>
+  <span id="grip"></span>
+  <span id="count">0 行　·　0 字</span>
+</div>
+
+<style>
+#sen{flex:calc(1 - var(--split,.58)) 1 0;min-height:170px;display:flex;flex-direction:column;background:var(--well);transition:background .3s}
+#sen[hidden]{display:none}
+#stage{flex:1;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;position:relative;user-select:none;-webkit-user-select:none;min-height:0}
+.w{padding:0 3.5vw;font-family:"Noto Serif JP",serif;font-weight:500;line-height:1.35;opacity:0;cursor:pointer;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;font-size:clamp(15px,min(3vw,4.6vh),28px);letter-spacing:.03em;transition:color .3s}
+#le{text-align:right;font-weight:400;letter-spacing:.005em}
+#re{text-align:left}
+.w:hover{color:var(--acc)}
+.w.own::after{content:" †";font-size:.5em;vertical-align:super;color:var(--soft)}
+.w.got{color:var(--acc)}
+#mid{width:1px;height:50%;background:var(--hair);position:relative}
+#mid::after{content:"†";position:absolute;left:50%;top:-1.7em;transform:translateX(-50%);color:var(--faint);font-size:12px}
+#field{position:absolute;top:10px;left:0;right:0;text-align:center;font-size:11.5px;color:var(--faint);letter-spacing:.06em;pointer-events:none}
+#st{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:12px;color:var(--acc);pointer-events:none;min-height:1em}
+#stage.p .w{opacity:.35!important}
+</style>
+<section id="sen" aria-label="言葉が生まれる場所">
+  <div id="stage">
+    <div id="field"></div>
+    <div class="w" id="le" role="button" tabindex="0" aria-label="左の英語を詞に加える"></div>
+    <div id="mid"></div>
+    <div class="w" id="re" role="button" tabindex="0" aria-label="右の日本語を詞に加える"></div>
+    <div id="st" aria-live="polite"></div>
+  </div>
+
+<style>
+#ctl{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:8px 14px;padding:6px 16px 12px}
+.pill{height:40px;min-width:40px;padding:0 14px;border:1px solid var(--hair);border-radius:20px;display:inline-flex;align-items:center;gap:8px;font-size:13px;color:var(--soft);background:var(--paper)}
+.pill:hover{color:var(--ink)}
+.pill:disabled{opacity:.45}
+.pill svg{width:13px;height:13px}
+.seed{display:flex;align-items:center;gap:4px;border:1px solid var(--hair);border-radius:20px;padding:3px 3px 3px 14px;width:min(100%,300px);background:var(--paper)}
+.seed:focus-within{border-color:var(--faint)}
+.seed input{flex:1;border:0;background:transparent;color:var(--ink);font:inherit;font-size:16px;height:32px;outline:none}
+.seed input::placeholder{color:var(--faint);font-size:14px}
+.go{height:32px;padding:0 14px;border-radius:16px;background:var(--ink);color:var(--paper);font-size:13px}
+#ctl label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--faint)}
+#ctl input[type=range]{width:min(22vw,120px);accent-color:var(--soft);height:40px}
+#ctl output{width:2.2em;font-variant-numeric:tabular-nums;color:var(--soft)}
+#len57{height:30px;padding:0 10px;border-radius:15px;font-size:12px;color:var(--soft);border:1px solid var(--hair)}
+#len57.on{background:var(--ink);color:var(--paper);border-color:transparent}
+</style>
+  <div id="ctl">
+    <button class="pill" id="play" type="button" aria-label="流れを止める・流す"></button>
+    <form class="seed" id="seedf" autocomplete="off">
+      <input id="seed" type="text" placeholder="思いついた一言や情景" enterkeyhint="send" aria-label="一言や情景">
+      <button class="go" type="submit">入れる</button>
+    </form>
+    <button class="pill" id="weave" type="button" title="上の詞に近い言葉を、今日の言葉から選んで流す">
+      <svg viewBox="0 0 14 14" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M11.8 6.2A5 5 0 1 0 10.5 10.5M11.8 2.5v3.7H8.1"/></svg>詞から紡ぐ</button>
+    <label>音数 <button type="button" id="len57" aria-pressed="true">5・7</button><input id="len" type="range" min="3" max="20" step="1" value="7" aria-label="音数"><output id="lenv">5・7</output></label>
+    <label>速さ <input id="bpm" type="range" min="40" max="160" step="1" value="72"><output id="bpmv">72</output></label>
+  </div>
+</section>
+
+<style>
+.pop{position:fixed;z-index:9;background:var(--pop);border:1px solid var(--hair);box-shadow:0 10px 30px #0000001a;padding:6px 0;font-size:15px;display:none}
+.pop.open{display:block}
+#menu{min-width:236px}
+#menu button{display:flex;width:100%;align-items:center;gap:10px;padding:0 18px;height:42px;text-align:left;color:var(--ink)}
+#menu button:hover{background:var(--sel)}
+#menu .tick{width:14px;color:var(--soft)}
+#menu .label{flex:1}
+#menu hr,#notes hr{border:0;height:1px;background:var(--hair);margin:6px 0}
+#menu .sub{display:flex;gap:4px;padding:4px 14px 8px 42px}
+#menu .sub button{width:auto;height:34px;padding:0 12px;border-radius:17px;color:var(--soft)}
+#menu .sub button.on{background:var(--sel);color:var(--ink)}
+#menu small{display:block;padding:8px 18px 2px 42px;color:var(--soft);font-size:12.5px}
+#notes{width:min(340px,calc(100vw - 16px));max-height:min(70vh,560px);overflow:auto}
+#newNote{display:flex;align-items:center;gap:10px;width:100%;height:44px;padding:0 18px;color:var(--ink);font-size:14px}
+#newNote:hover{background:var(--sel)}
+#noteList{list-style:none;margin:0;padding:0}
+#noteList li{display:flex;align-items:center;gap:4px;padding:0 8px 0 0}
+#noteList li.cur{background:var(--sel)}
+#noteList .open{flex:1;text-align:left;padding:9px 0 9px 18px;color:var(--ink)}
+#noteList .open b{display:block;font:500 15px/1.4 "Noto Serif JP",serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#noteList .open span{display:block;font-size:11.5px;color:var(--soft);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#noteList .del{flex:none;min-width:40px;height:36px;border-radius:18px;color:var(--faint);font-size:12px}
+#noteList .del:hover{color:var(--ink);background:var(--hair)}
+#store{padding:8px 18px 6px;font-size:11.5px;color:var(--faint);line-height:1.6}
+#toast{position:fixed;left:50%;top:76px;transform:translateX(-50%);background:var(--ink);color:var(--paper);font-size:14px;padding:9px 16px;border-radius:20px;opacity:0;transition:opacity .3s;pointer-events:none;max-width:90vw;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:10}
+#toast.show{opacity:.92}
+</style>
+<div id="notes" class="pop" role="menu" aria-label="ノート">
+  <button id="newNote" type="button"><svg viewBox="0 0 14 14" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.2"><path d="M7 2v10M2 7h10"/></svg>新しいノート</button>
+  <hr>
+  <ul id="noteList"></ul>
+  <hr>
+  <div id="store"></div>
+</div>
+<div id="menu" class="pop" role="menu">
+  <small>行間</small>
+  <div class="sub" id="spacing"><button data-s="0">狭い</button><button data-s="1">標準</button><button data-s="2">広い</button></div>
+  <button id="toggleCounts"><span class="tick" id="countsTick">✓</span><span class="label">行ごとの文字数</span></button>
+  <button id="toggleSen"><span class="tick" id="senTick">✓</span><span class="label">言葉の流れ（下の画面）</span></button>
+  <hr>
+  <button id="copyAll"><span class="tick"></span><span class="label">このノートをコピー</span></button>
+  <button id="openFile"><span class="tick"></span><span class="label">テキストを読み込む…</span></button>
+  <button id="clearSeeds"><span class="tick"></span><span class="label">入れた言葉を忘れる</span></button>
+</div>
+<input type="file" id="file" accept=".txt,.md,text/plain" hidden>
+<div id="toast"></div>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const root = document.documentElement, body = document.body;
+const ta = $('body'), title = $('title'), mirror = $('mirror'), gutter = $('gutter'), topPane = $('top');
+const KEY = 'noto.v1', NOTES_KEY = 'noto.notes';
+const SPACING = [1.6, 1.9, 2.3];
+const rm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const ri = n => Math.floor(Math.random() * n);
+const any = a => a[ri(a.length)];
+const uid = () => Date.now().toString(36) + ri(1e6).toString(36);
+
+const prefersNight = () => {
+  const t = root.getAttribute('data-theme');
+  if (t) return t === 'dark';
+  return matchMedia('(prefers-color-scheme: dark)').matches;
+};
+
+// ---- 設定（表示まわり） ----
+let st = { serif: true, size: 14, spacing: 1, night: null, counts: true,
+           split: .58, bpm: 72, flow: true, sen: true, len: 0, seeds: [], loved: [] };
+let legacy = null;
+try {
+  const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+  if (s) {
+    if (!s.v) { legacy = { title: s.title || '', body: s.body || '' }; s.size = 14; }
+    st = Object.assign(st, s);
+  }
+} catch (e) {}
+st.v = 2; delete st.title; delete st.body;
+if (!Array.isArray(st.seeds)) st.seeds = [];
+if (!Array.isArray(st.loved)) st.loved = [];
+const saveSt = (() => { let t; return () => { clearTimeout(t); t = setTimeout(() => {
+  try { localStorage.setItem(KEY, JSON.stringify(st)); } catch (e) {}
+}, 250); }; })();
+
+// ---- ノート：ページの中に圧縮して保存 ----
+// JSON → deflate-raw（ブラウザ内蔵の CompressionStream）→ base64 で localStorage へ
+const canZip = typeof CompressionStream === 'function' && typeof DecompressionStream === 'function';
+async function packData(obj) {
+  const s = JSON.stringify(obj);
+  if (!canZip) return 'J' + s;
+  const zs = new Blob([s]).stream().pipeThrough(new CompressionStream('deflate-raw'));
+  const u = new Uint8Array(await new Response(zs).arrayBuffer());
+  let bin = '';
+  for (let i = 0; i < u.length; i += 0x8000) bin += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000));
+  return 'D' + btoa(bin);
+}
+async function unpackData(str) {
+  if (!str) return null;
+  if (str[0] === 'J') return JSON.parse(str.slice(1));
+  const bin = atob(str.slice(1));
+  const u = Uint8Array.from(bin, c => c.charCodeAt(0));
+  const zs = new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'));
+  return JSON.parse(await new Response(zs).text());
+}
+const bytes = s => new Blob([s]).size;
+const kb = n => n < 1024 ? n + ' B' : (n / 1024).toFixed(1) + ' KB';
+
+let book = { cur: null, notes: [] };
+let storeInfo = '';
+let stored = true;
+const saveBook = (() => { let t; return () => { clearTimeout(t); t = setTimeout(async () => {
+  try {
+    const packed = await packData(book);
+    localStorage.setItem(NOTES_KEY, packed);
+    const raw = bytes(JSON.stringify(book)), z = bytes(packed);
+    storeInfo = `${book.notes.length} ノート ・ このブラウザの中に ${kb(z)} で保存（サーバーには送りません）`;
+    stored = true;
+  } catch (e) { stored = false; storeInfo = 'このブラウザでは保存できませんでした。「このノートをコピー」で控えを取ってください'; }
+  if ($('notes').classList.contains('open')) renderNotes();
+}, 400); }; })();
+const curNote = () => book.notes.find(n => n.id === book.cur);
+
+// ---- 表示 ----
+const blank = c => /\s|　/.test(c);
+function applyStyle() {
+  body.classList.toggle('serif', st.serif);
+  body.classList.toggle('sans', !st.serif);
+  $('face').textContent = st.serif ? '明朝' : 'ゴシック';
+  root.classList.toggle('night', st.night === null ? prefersNight() : st.night);
+  root.style.setProperty('--size', st.size + 'px');
+  root.style.setProperty('--lh', SPACING[st.spacing]);
+  root.style.setProperty('--split', st.sen ? st.split : 1);
+  $('sen').hidden = !st.sen; $('handle').style.cursor = st.sen ? '' : 'default';
+  $('grip').style.visibility = $('hint').style.visibility = st.sen ? '' : 'hidden';
+  body.classList.toggle('hide-counts', !st.counts);
+  $('countsTick').textContent = st.counts ? '✓' : '';
+  $('senTick').textContent = st.sen ? '✓' : '';
+  document.querySelectorAll('#spacing button').forEach(b => b.classList.toggle('on', +b.dataset.s === st.spacing));
+  layout();
+}
+function layout() {
+  ta.style.height = 'auto';
+  ta.style.height = ta.scrollHeight + 'px';
+  if (!st.counts || innerWidth <= 760) return;
+  const lines = ta.value.split('\n');
+  mirror.textContent = '';
+  const frag = document.createDocumentFragment();
+  for (const l of lines) { const d = document.createElement('div'); d.textContent = l || '​'; frag.appendChild(d); }
+  mirror.appendChild(frag);
+  const lh = parseFloat(getComputedStyle(ta).lineHeight);
+  let html = '';
+  [...mirror.children].forEach((d, i) => {
+    const n = [...lines[i]].filter(c => !blank(c)).length;
+    if (n) html += `<i style="top:${d.offsetTop}px;height:${lh}px">${n}</i>`;
+  });
+  gutter.innerHTML = html;
+}
+function updateCount() {
+  let lines = 0, chars = 0;
+  for (const l of ta.value.split('\n')) {
+    const n = [...l].filter(c => !blank(c)).length;
+    if (n) { lines++; chars += n; }
+  }
+  $('count').textContent = `${lines} 行　·　${chars} 字`;
+}
+function toast(msg) {
+  const t = $('toast'); t.textContent = msg; t.classList.add('show');
+  clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 1600);
+}
+
+// ---- 書く ----
+let lastPos = null, adopting = false;
+function syncNote() {
+  const n = curNote(); if (!n) return;
+  n.title = title.value; n.body = ta.value; n.updated = Date.now();
+  saveBook(); pushNote(n);
+}
+ta.addEventListener('input', () => {
+  syncNote(); updateCount(); layout();
+  if (!adopting) body.classList.add('writing');
+});
+addEventListener('mousemove', e => {
+  if (lastPos && Math.hypot(e.clientX - lastPos[0], e.clientY - lastPos[1]) < 6) return;
+  lastPos = [e.clientX, e.clientY];
+  body.classList.remove('writing');
+});
+title.addEventListener('input', syncNote);
+title.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); ta.focus(); } });
+ta.addEventListener('keydown', e => {
+  if (e.key === 'Tab' && !e.isComposing) { e.preventDefault(); document.execCommand('insertText', false, '\t'); }
+});
+topPane.addEventListener('mousedown', e => {
+  if (e.target === ta) return;
+  e.preventDefault(); ta.focus();
+});
+
+function showNote(n) {
+  book.cur = n.id;
+  title.value = n.title || '';
+  ta.value = n.body || '';
+  updateCount(); layout();
+  topPane.scrollTop = 0;
+}
+
+$('face').onclick = () => { st.serif = !st.serif; saveSt(); applyStyle(); };
+$('smaller').onclick = () => { st.size = Math.max(11, st.size - 1); saveSt(); applyStyle(); };
+$('bigger').onclick = () => { st.size = Math.min(36, st.size + 1); saveSt(); applyStyle(); };
+$('theme').onclick = () => { st.night = !root.classList.contains('night'); saveSt(); applyStyle(); };
+
+// ---- 上下の境目 ----
+const handle = $('handle');
+let drag = null;
+handle.addEventListener('pointerdown', e => {
+  if (!st.sen) return;
+  drag = { y: e.clientY, h: topPane.getBoundingClientRect().height + $('sen').getBoundingClientRect().height, s: st.split };
+  handle.setPointerCapture(e.pointerId);
+});
+handle.addEventListener('pointermove', e => {
+  if (!drag) return;
+  st.split = Math.min(.85, Math.max(.2, drag.s + (e.clientY - drag.y) / drag.h));
+  root.style.setProperty('--split', st.split);
+});
+handle.addEventListener('pointerup', () => { if (drag) { drag = null; saveSt(); } });
+handle.addEventListener('keydown', e => {
+  if (!st.sen) return;
+  if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+    e.preventDefault();
+    st.split = Math.min(.85, Math.max(.2, st.split + (e.key === 'ArrowUp' ? -.04 : .04)));
+    root.style.setProperty('--split', st.split); saveSt();
+  }
+});
+
+// ---- ポップアップ（メニュー・ノート一覧） ----
+const pops = [$('menu'), $('notes')];
+function closePops() { pops.forEach(p => p.classList.remove('open')); }
+function openPop(p, anchor, alignRight) {
+  const was = p.classList.contains('open');
+  closePops(); if (was) return;
+  const r = anchor.getBoundingClientRect();
+  p.classList.add('open');
+  p.style.top = (r.bottom + 6) + 'px';
+  const x = alignRight ? r.right - p.offsetWidth : r.left;
+  p.style.left = Math.max(8, Math.min(innerWidth - p.offsetWidth - 8, x)) + 'px';
+}
+document.addEventListener('click', e => { if (!pops.some(p => p.contains(e.target))) closePops(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') closePops(); });
+$('more').onclick = e => { e.stopPropagation(); openPop($('menu'), $('more'), true); };
+$('logo').onclick = e => { e.stopPropagation(); renderNotes(); openPop($('notes'), $('logo'), false); };
+
+document.querySelectorAll('#spacing button').forEach(b => b.onclick = () => { st.spacing = +b.dataset.s; saveSt(); applyStyle(); });
+$('toggleCounts').onclick = () => { st.counts = !st.counts; saveSt(); applyStyle(); };
+$('toggleSen').onclick = () => { st.sen = !st.sen; saveSt(); applyStyle(); st.sen && st.flow ? start() : halt(); };
+$('copyAll').onclick = async () => {
+  const t = title.value.trim(), out = t ? `${t}\n\n${ta.value}` : ta.value;
+  closePops();
+  try { await navigator.clipboard.writeText(out); toast('コピーしました'); }
+  catch (e) { ta.focus(); ta.select(); toast('選択しました。Ctrl+C でコピーできます'); }
+};
+$('openFile').onclick = () => { closePops(); $('file').click(); };
+$('file').onchange = async () => {
+  const f = $('file').files[0]; if (!f) return;
+  const text = (await f.text()).replace(/\r\n/g, '\n');
+  const n = { id: uid(), title: f.name.replace(/\.[^.]+$/, ''), body: text, created: Date.now(), updated: Date.now() };
+  book.notes.unshift(n); showNote(n); saveBook(); pushNote(n, true);
+  toast('新しいノートとして読み込みました');
+  $('file').value = '';
+};
+$('clearSeeds').onclick = () => { closePops(); st.seeds = []; st.loved = []; saveSt(); pushWords(); toast('入れた言葉と好みを忘れました'); };
+
+function fmtDate(t) {
+  const d = new Date(t), now = new Date();
+  const hm = d.getHours() + ':' + String(d.getMinutes()).padStart(2, '0');
+  return d.toDateString() === now.toDateString() ? '今日 ' + hm : (d.getMonth() + 1) + '/' + d.getDate() + ' ' + hm;
+}
+function renderNotes() {
+  const ul = $('noteList'); ul.textContent = '';
+  const list = book.notes.slice().sort((a, b) => b.updated - a.updated);
+  for (const n of list) {
+    const li = document.createElement('li'); if (n.id === book.cur) li.className = 'cur';
+    const o = document.createElement('button'); o.className = 'open'; o.type = 'button';
+    const b = document.createElement('b'); b.textContent = (n.title || '').trim() || '無題';
+    const s = document.createElement('span');
+    const first = (n.body || '').split('\n').map(x => x.trim()).find(Boolean) || '';
+    s.textContent = fmtDate(n.updated) + (first ? '　' + first : '');
+    o.append(b, s);
+    o.onclick = () => { closePops(); showNote(n); saveBook(); ta.focus(); };
+    const del = document.createElement('button'); del.className = 'del'; del.type = 'button'; del.textContent = '×';
+    del.setAttribute('aria-label', 'このノートを消す');
+    let tm = null;
+    del.onclick = e => {
+      e.stopPropagation();
+      if (!tm) { del.textContent = '消す？'; tm = setTimeout(() => { tm = null; del.textContent = '×'; }, 3000); return; }
+      clearTimeout(tm);
+      book.notes = book.notes.filter(x => x !== n);
+      dropNote(n);
+      if (!book.notes.length) book.notes.push({ id: uid(), title: '', body: '', created: Date.now(), updated: Date.now() });
+      if (book.cur === n.id) showNote(book.notes.slice().sort((a, b) => b.updated - a.updated)[0]);
+      saveBook(); renderNotes();
+    };
+    li.append(o, del); ul.append(li);
+  }
+  $('store').textContent = storeInfo || (canZip ? 'ノートはこのページの中に圧縮して保存されます' : 'ノートはこのページの中に保存されます');
+}
+$('newNote').onclick = () => {
+  const n = { id: uid(), title: '', body: '', created: Date.now(), updated: Date.now() };
+  book.notes.unshift(n); showNote(n); saveBook(); closePops(); title.focus();
+};
+
+// アカウント保存は使わない（公開版）
+function pushNote(){}
+function dropNote(){}
+function pushWords(){}
+const db=null;
+
+// =========================================================
+// 下の画面：閃語† の言葉の流れ（左＝英語、右＝日本語）
+// =========================================================
+const RAW=[
+["光","light|光|ひかり,white|白|しろ,flash|閃く|ひらめく,shine|輝く|かがやく,dawn|朝焼け|あさやけ,glass|硝子|がらす,mirror|鏡|かがみ,clear|透明|とうめい,lamp|灯り|あかり,bright|眩しい|まぶしい,silver|銀|ぎん,morning|朝|あさ"],
+["熱","fire|火|ひ,burn|燃える|もえる,warm|温もり|ぬくもり,red|赤|あか,melt|溶ける|とける,ash|灰|はい,smoke|煙|けむり,flame|炎|ほのお,fever|熱|ねつ,ember|火花|ひばな,scorch|焦がす|こがす,hot|熱い|あつい"],
+["痛み","pain|痛み|いたみ,wound|傷|きず,sting|刺す|さす,hurt|痛い|いたい,ache|疼く|うずく,break|壊れる|こわれる,tear|裂ける|さける,blood|血|ち,bruise|痣|あざ,thorn|棘|とげ,crack|割れる|われる,cry|泣く|なく"],
+["身体","skin|肌|はだ,breath|息|いき,hand|手|て,bone|骨|ほね,eyes|瞳|ひとみ,lips|唇|くちびる,heart|心臓|しんぞう,pulse|脈|みゃく,hair|髪|かみ,voice|声|こえ,chest|胸|むね,finger|指|ゆび"],
+["愛","love|愛|あい,hold|抱く|だく,you|君|きみ,me|僕|ぼく,stay|ここにいて|ここにいて,touch|触れる|ふれる,want|欲しい|ほしい,like|好き|すき,sweet|甘い|あまい,near|側に|そばに,only|ただ|ただ,us|二人|ふたり"],
+["距離","far|遠い|とおい,close|近く|ちかく,reach|届く|とどく,leave|離れる|はなれる,call|呼ぶ|よぶ,door|扉|とびら,road|道|みち,train|電車|でんしゃ,wall|壁|かべ,edge|端|はし,miss you|会いたい|あいたい,don't go|行かないで|いかないで"],
+["記憶","remember|覚えてる|おぼえてる,forget|忘れる|わすれる,letter|手紙|てがみ,photo|写真|しゃしん,name|名前|なまえ,home|帰る|かえる,ghost|面影|おもかげ,echo|残響|ざんきょう,trace|跡|あと,fade|褪せる|あせる,old|昔|むかし,keep|しまう|しまう"],
+["時間","time|時間|じかん,wait|待つ|まつ,again|また|また,forever|永遠|えいえん,now|今|いま,gone|消える|きえる,someday|いつか|いつか,late|遅い|おそい,yesterday|昨日|きのう,tomorrow|明日|あした,clock|時計|とけい,always|ずっと|ずっと"],
+["静けさ","still|止まる|とまる,quiet|静か|しずか,silence|沈黙|ちんもく,snow|雪|ゆき,soft|柔らか|やわらか,empty|空っぽ|からっぽ,alone|一人|ひとり,pale|淡い|あわい,calm|穏やか|おだやか,faint|微か|かすか,hush|しずかに|しずかに,rest|休む|やすむ"],
+["夜","night|夜|よる,dark|闇|やみ,moon|月|つき,star|星|ほし,shadow|影|かげ,black|黒|くろ,dream|夢|ゆめ,sleep|眠る|ねむる,deep|深い|ふかい,dim|暗い|くらい,dusk|宵|よい,midnight|真夜中|まよなか"],
+["水","rain|雨|あめ,sea|海|うみ,wave|波|なみ,drown|溺れる|おぼれる,river|川|かわ,drop|雫|しずく,ice|氷|こおり,swim|泳ぐ|およぐ,mist|霧|きり,tears|涙|なみだ,wet|濡れる|ぬれる,water|水|みず"],
+["空","sky|空|そら,wind|風|かぜ,fly|飛ぶ|とぶ,cloud|雲|くも,blue|青|あお,wing|翼|つばさ,float|浮かぶ|うかぶ,fall|落ちる|おちる,bird|鳥|とり,rise|昇る|のぼる,high|高い|たかい,drift|漂う|ただよう"]
+];
+const SYL_FIX={someday:2,quiet:2};
+function syl1(w){
+  w=w.toLowerCase().replace(/[^a-z]/g,'');
+  if(SYL_FIX[w])return SYL_FIX[w];
+  const g=w.replace(/^y/,'').match(/[aeiouy]+/g);
+  let n=g?g.length:1;
+  if(n>1&&/[^aeiouy]e$/.test(w)&&!/le$/.test(w))n--;
+  return Math.max(1,n);
+}
+const syl=s=>s.split(/\s+/).filter(Boolean).reduce((a,w)=>a+syl1(w),0);
+const mora=k=>String(k).replace(/[ァ-ヶ]/g,c=>String.fromCharCode(c.charCodeAt(0)-0x60)).replace(/[^ぁ-ゖー]/g,'').replace(/[ゃゅょぁぃぅぇぉゎ]/g,'').length;
+const mk=(e,j,k)=>({e,j,k,es:syl(e),jm:mora(k),noun:!/[ぁ-ん]$/.test(j)});
+const F=RAW.map(([name,s])=>({name,items:s.split(',').map(x=>{const[e,j,k]=x.split('|');return mk(e,j,k)})}));
+const N=F.length;
+const EN_FILL=['the','a','my','your','in','to','of','and','oh'];
+const JA_PART=['の','に','が','を','は','も','と','へ'];
+
+function shuffled(n){const a=[...Array(n).keys()];for(let i=n-1;i>0;i--){const j=ri(i+1);[a[i],a[j]]=[a[j],a[i]]}return a}
+const shuffleArr=a=>{const b=a.slice();for(let i=b.length-1;i>0;i--){const j=ri(i+1);[b[i],b[j]]=[b[j],b[i]]}return b};
+function deck(sc,li){
+  if(!sc._d)sc._d=[[],[]];
+  if(!sc._d[li].length)sc._d[li]=shuffled(sc.items.length);
+  return sc._d[li];
+}
+// 英語は音節、日本語はモーラで T 音ちょうどの句（言葉は山札で一巡するまで重ならない）
+function phrase(sc,T,isJa,seed){
+  const items=sc.items,li=isJa?1:0,size=x=>isJa?x.jm:x.es;
+  for(let a=0;a<300;a++){
+    let dk=deck(sc,li).slice();
+    const parts=[];let n=0,g=0,first=null;
+    if(seed&&size(seed)<=T){const si=items.indexOf(seed),k=dk.indexOf(si);if(k>=0){dk.splice(k,1);first=seed}}
+    while(n<T&&g++<40){
+      const rem=T-n;let it=first;first=null;let fill=null;
+      if(!isJa&&!it&&rem>=2&&Math.random()<.3)fill=any(EN_FILL);
+      const room=rem-(fill?1:0);
+      if(!it){
+        if(!dk.length)dk=shuffled(items.length);
+        let k=n===0&&!fill&&Math.random()<.7?dk.findIndex(i=>size(items[i])===room):-1;
+        if(k<0)k=dk.findIndex(i=>size(items[i])<=room&&!parts.some(p=>p.it===items[i]));
+        if(k<0){const fit=items.filter(x=>size(x)<=room&&!parts.some(p=>p.it===x));if(!fit.length)break;it=any(fit)}
+        else{it=items[dk[k]];dk.splice(k,1)}
+      }
+      let t=isJa?it.j:it.e;n+=size(it);
+      if(fill){t=fill+' '+t;n++}
+      if(isJa&&it.noun&&n<T&&Math.random()<.45){t+=any(JA_PART);n++}
+      parts.push({t,it});
+    }
+    if(n===T){sc._d[li]=dk;return parts}
+  }
+  const z=any(items);return [{t:isJa?z.j:z.e,it:z}];
+}
+let f=ri(N),dir=Math.random()<.5?1:-1,dwell=0,target=2+ri(3),back=null;
+function moveField(){
+  if(back!==null){f=back;back=null;return}
+  if(Math.random()<.08){back=f;f=(f+N/2)%N;return}
+  if(++dwell>=target){if(Math.random()<.25)dir=-dir;f=(f+dir+N)%N;dwell=0;target=2+ri(3)}
+}
+
+// 音数：0 = 5・7（5音 約65%・7音 約35%）、3〜20 = その音数
+const pickT=()=>st.len?st.len:(Math.random()<.65?5:7);
+
+let POOL=null,poolIdx=0;
+const ownQ=[];
+const le=$('le'),re=$('re'),stage=$('stage'),fieldEl=$('field'),stEl=$('st');
+
+function flash(el,txt,dur,own){
+  el.textContent=txt;el.classList.toggle('own',!!own);el.classList.remove('got');
+  el.dataset.txt=txt;
+  const k=rm?[{opacity:1},{opacity:1,offset:.5},{opacity:.22}]
+    :[{opacity:0,filter:'blur(8px)',transform:'scale(1.03)'},{opacity:1,filter:'blur(0)',transform:'scale(1)',offset:.08},{opacity:1,offset:.55},{opacity:.22,filter:'blur(0)',transform:'scale(1)'}];
+  el.getAnimations().forEach(a=>a.cancel());
+  el.animate(k,{duration:dur*2,fill:'forwards',easing:'ease-out'});
+}
+
+let turn=0,cur=null,lastParts=[];
+function step(dur){
+  const side=turn;
+  if(side===0){
+    cur=null;
+    if(ownQ.length)cur=ownQ.shift();
+    else if(POOL&&POOL.items.length){
+      cur=POOL.items[poolIdx++];
+      if(poolIdx>=POOL.items.length){poolIdx=0;POOL.items=shuffleArr(POOL.items);if(!POOL.scheduled)autoWeave()}
+    }
+  }
+  if(cur){
+    fieldEl.textContent=POOL&&POOL.name?'‧ '+POOL.name+' ‧':'';
+    if(side===0)flash(le,cur.en,dur,cur.own==='en');
+    else flash(re,cur.ja,dur,cur.own==='ja');
+  }else{
+    const isJa=side===1;
+    let seed=null;
+    if(isJa&&lastParts.length&&Math.random()<.2)seed=any(lastParts).it;
+    const parts=phrase(F[f],pickT(),isJa,seed);
+    if(!isJa)lastParts=parts;
+    fieldEl.textContent='‧ '+F[f].name+' ‧';
+    flash(isJa?re:le,parts.map(p=>p.t).join(' '),dur);
+  }
+  turn=1-turn;
+  if(turn===0){cur=null;if(!POOL)moveField()}
+}
+
+const bpm=$('bpm'),bpmv=$('bpmv'),play=$('play');
+const dur=()=>60000/+bpm.value*4;  // 1句 = 1小節
+let on=false,timer=null,next=0;
+function tick(){
+  if(!on)return;
+  const d=dur();step(d);next+=d;
+  const now=performance.now();if(next<now-d)next=now+d;
+  timer=setTimeout(tick,Math.max(0,next-now));
+}
+function start(){if(!st.sen)return;on=true;stage.classList.remove('p');next=performance.now();clearTimeout(timer);tick();icon()}
+function halt(){on=false;clearTimeout(timer);stage.classList.add('p');icon()}
+function icon(){
+  play.innerHTML=on
+    ?'<svg viewBox="0 0 16 16" fill="currentColor"><rect x="3.5" y="2.5" width="3" height="11" rx=".6"/><rect x="9.5" y="2.5" width="3" height="11" rx=".6"/></svg>止める'
+    :'<svg viewBox="0 0 16 16" fill="currentColor"><path d="M4 2.5v11l9-5.5z"/></svg>流す';
+}
+play.onclick=()=>{st.flow=!on;saveSt();on?halt():start()};
+bpm.value=st.bpm;bpmv.textContent=st.bpm;
+bpm.addEventListener('input',()=>{st.bpm=+bpm.value;bpmv.textContent=bpm.value;saveSt();if(on){next=performance.now()+dur();clearTimeout(timer);timer=setTimeout(tick,dur())}});
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&on){clearTimeout(timer)}else if(!document.hidden&&on){next=performance.now();clearTimeout(timer);tick()}});
+
+// 音数
+const len=$('len'),lenv=$('lenv'),len57=$('len57');
+function showLen(){
+  len57.classList.toggle('on',!st.len);len57.setAttribute('aria-pressed',!st.len);
+  lenv.textContent=st.len?st.len:'5・7';
+  if(st.len)len.value=st.len;
+}
+let lenTimer=null;
+function lenChanged(){
+  saveSt();showLen();pushWords();
+  // 音数が変わったら、Claude の流れも作り直す（手元の言葉はすぐ切り替わる）
+  if(POOL&&POOL.scheduled&&TODAY.length){POOL.items=shuffleArr(fitLen(TODAY));poolIdx=0}
+}
+len.addEventListener('input',()=>{st.len=+len.value;lenChanged()});
+len57.onclick=()=>{st.len=0;lenChanged()};
+
+// ---- タップで採用 → 上の詞へ ----
+const coarse=matchMedia('(pointer: coarse)').matches;
+function adopt(el){
+  const text=(el.dataset.txt||'').trim();if(!text)return;
+  el.classList.add('got');
+  const v=ta.value,pre=v&&!v.endsWith('\n')?'\n':'',add=pre+text;
+  adopting=true;
+  if(!coarse){
+    ta.focus({preventScroll:true});ta.setSelectionRange(v.length,v.length);
+    if(!document.execCommand('insertText',false,add)){ta.value=v+add;ta.dispatchEvent(new Event('input'))}
+  }else{ta.value=v+add;ta.dispatchEvent(new Event('input'))}
+  adopting=false;
+  topPane.scrollTo({top:topPane.scrollHeight,behavior:rm?'auto':'smooth'});
+  // 選んだ言葉は「好み」として次の紡ぎの手本になる
+  st.loved=st.loved.filter(x=>x!==text);st.loved.push(text);if(st.loved.length>30)st.loved.shift();saveSt();pushWords();
+  toast('＋ '+text);
+}
+for(const el of[le,re]){
+  el.addEventListener('mousedown',e=>e.preventDefault());
+  el.addEventListener('click',()=>adopt(el));
+  el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();adopt(el)}});
+}
+stage.addEventListener('click',e=>{if(e.target.closest('.w'))return;on?halt():start();st.flow=on;saveSt()});
+
+// ---- 毎日の言葉（words.json）と、AIなしの掛け合わせ ----
+const isJaText=t=>/[぀-ヿ㐀-鿿]/.test(t);
+const lyricLines=()=>ta.value.split('\n').map(s=>s.trim()).filter(Boolean).slice(-16);
+function fitLen(items){
+  const ok=x=>{
+    const e=syl(x.en),j=x.kana?mora(x.kana):[...x.ja].length;
+    if(!st.len)return e>=3&&e<=9&&j>=3&&j<=9;
+    const tol=Math.max(1,Math.round(st.len*.25));
+    return Math.abs(e-st.len)<=tol+1&&Math.abs(j-st.len)<=tol;
+  };
+  const good=items.filter(ok);
+  return good.length>=10?good:items;
+}
+function cleanPairs(v){
+  const raw=v&&Array.isArray(v.pairs)?v.pairs:[];
+  return raw.filter(x=>x&&typeof x.en==='string'&&typeof x.ja==='string'&&x.en.trim()&&x.ja.trim())
+    .map(x=>({rel:x.rel==='shift'?'shift':'reply',warm:!!x.warm,en:x.en.trim().slice(0,120),ja:x.ja.trim().slice(0,60),kana:typeof x.kana==='string'?x.kana:''}));
+}
+// 掛け合わせに使う言葉の束（今日の分＋前の日の分）
+let BANK=[],TODAY=[];
+const SLOT={morning:'朝',noon:'昼',night:'夜',daily:'今日'};
+function applyFlow(v,prev){
+  const items=cleanPairs(v);
+  TODAY=items;BANK=items.concat(cleanPairs(prev));
+  if(items.length<6)return false;
+  const when=+v.made?new Date(+v.made):null;
+  const today=when&&when.toDateString()===new Date().toDateString();
+  const label=(today?'今日':when?(when.getMonth()+1)+'/'+when.getDate():'')+'の紡ぎ';
+  POOL={name:label,items:shuffleArr(fitLen(items)),scheduled:true,made:+v.made||0};poolIdx=0;
+  return true;
+}
+const CACHE='noto.words';
+async function loadWords(){
+  // 先に手元の控えで流し始め、新しい言葉が届いたら差し替える
+  try{const c=JSON.parse(localStorage.getItem(CACHE)||'null');if(c&&c.cur)applyFlow(c.cur,c.prev)}catch(e){}
+  const bust='?d='+new Date().toISOString().slice(0,13);
+  try{
+    const [a,b]=await Promise.all([
+      fetch('words.json'+bust,{cache:'no-cache'}).then(r=>r.ok?r.json():null),
+      fetch('words-prev.json'+bust,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null)
+    ]);
+    if(a&&applyFlow(a,b)){
+      try{localStorage.setItem(CACHE,JSON.stringify({cur:a,prev:b}))}catch(e){}
+    }
+  }catch(e){if(!POOL)stEl.textContent='今日の言葉を読み込めませんでした。手元の言葉で流しています'}
+}
+
+// 言葉の近さ：日本語は2文字ずつ、英語は単語で比べる
+function grams(t){
+  const s=new Set(),low=t.toLowerCase();
+  for(const w of low.match(/[a-z']{3,}/g)||[])s.add(w.replace(/'s$|s$/,''));
+  const ja=low.replace(/[^぀-ヿ㐀-鿿]/g,'');
+  for(let i=0;i<ja.length-1;i++)s.add(ja.slice(i,i+2));
+  for(const c of ja.replace(/[぀-ゟ]/g,''))s.add(c);   // 漢字1文字も手がかりに
+  return s;
+}
+function near(query,n){
+  const q=grams(query);if(!q.size||!BANK.length)return [];
+  const scored=BANK.map(p=>{const g=grams(p.en+' '+p.ja);let k=0;for(const x of q)if(g.has(x))k++;return{p,k:k+Math.random()*.6}});
+  scored.sort((a,b)=>b.k-a.k);
+  return scored.slice(0,n).map(x=>x.p);
+}
+// AIなしの「掛け合わせ」：近い言葉を選び、ときどき別の組の英語と日本語を組み替える
+function weaveLocal(query,seed){
+  if(!BANK.length){
+    if(seed)ownQ.push(isJaText(seed)?{en:'…',ja:seed,own:'ja'}:{en:seed,ja:'…',own:'en'});
+    stEl.textContent='今日の言葉がまだ無いので、手元の言葉で流しています';
+    return;
+  }
+  const hits=near(query,14);
+  if(seed){
+    const m=hits[0]||any(BANK);
+    ownQ.push(isJaText(seed)?{en:m.en,ja:seed,own:'ja'}:{en:seed,ja:m.ja,own:'en'});
+  }
+  const picked=hits.slice(seed?1:0,10);
+  for(let i=0;i<picked.length;i++){
+    const a=picked[i];
+    if(Math.random()<.35&&picked.length>2){
+      const b=picked[(i+1+ri(picked.length-1))%picked.length];
+      ownQ.push({en:a.en,ja:b.ja});
+    }else ownQ.push({en:a.en,ja:a.ja});
+  }
+  stEl.textContent=seed?'入れた一言に近い言葉を流します':'詞に近い言葉を流します';
+  setTimeout(()=>{stEl.textContent=''},4000);
+}
+function weave(){
+  const lyr=lyricLines();
+  if(!lyr.length){stEl.textContent='上に詞を書くと、その詞に近い言葉を流します';setTimeout(()=>{stEl.textContent=''},4000);return}
+  weaveLocal(lyr.slice(-6).join(' '),null);
+}
+function autoWeave(){}
+$('seedf').addEventListener('submit',e=>{
+  e.preventDefault();
+  const t=$('seed').value.trim();if(!t)return;
+  $('seed').value='';
+  st.seeds.push(t);if(st.seeds.length>40)st.seeds.shift();saveSt();
+  weaveLocal(t+' '+lyricLines().slice(-2).join(' '),t);
+});
+$('weave').onclick=()=>weave();
+loadWords();
+
+const ro=new ResizeObserver(()=>layout());
+ro.observe(document.querySelector('.col'));
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',()=>{if(st.night===null)applyStyle()});
+new MutationObserver(()=>{if(st.night===null)applyStyle()}).observe(root,{attributes:true,attributeFilter:['data-theme']});
+if(document.fonts)document.fonts.ready.then(layout);
+
+// ---- 起動 ----
+(async()=>{
+  try{const b=await unpackData(localStorage.getItem(NOTES_KEY));if(b&&Array.isArray(b.notes))book=b}catch(e){}
+  if(legacy&&(legacy.title||legacy.body)&&!book.notes.some(n=>n.body===legacy.body))
+    book.notes.unshift({id:uid(),title:legacy.title,body:legacy.body,created:Date.now(),updated:Date.now()});
+  if(!book.notes.length)book.notes.push({id:uid(),title:'',body:'',created:Date.now(),updated:Date.now()});
+  const n=curNote()||book.notes.slice().sort((a,b)=>b.updated-a.updated)[0];
+  showNote(n);
+  saveSt();saveBook();
+  ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);
+})();
+applyStyle();showLen();icon();
+if(st.flow&&st.sen)start();else stage.classList.add('p');
+}
+</script>
+</body>
+</html>
