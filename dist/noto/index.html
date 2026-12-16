@@ -683,30 +683,50 @@ function cleanPairs(v){
 // 掛け合わせに使う言葉の束（今日の分＋前の日の分）
 let BANK=[],TODAY=[];
 const SLOT={morning:'朝',noon:'昼',night:'夜',daily:'今日'};
-function applyFlow(v,prev){
-  const items=cleanPairs(v);
-  TODAY=items;BANK=items.concat(cleanPairs(prev));
-  if(items.length<6)return false;
-  const when=+v.made?new Date(+v.made):null;
+// days: 新しい順の [{date, data}]。先頭が最新の日
+let DAYS=[],DEEP=[];
+function applyDays(days){
+  if(!days.length)return false;
+  DAYS=days;
+  const latest=cleanPairs(days[0].data);
+  if(latest.length<6)return false;
+  const older=[];for(const d of days.slice(1))older.push(...cleanPairs(d.data));
+  TODAY=latest;BANK=latest.concat(older,DEEP);
+  // 流すのは最新の日を中心に、ここ数日の言葉を少し混ぜる
+  const mix=shuffleArr(older).slice(0,Math.round(latest.length*.4));
+  const v=days[0].data,when=+v.made?new Date(+v.made):null;
   const today=when&&when.toDateString()===new Date().toDateString();
-  const label=(today?'今日':when?(when.getMonth()+1)+'/'+when.getDate():'')+'の紡ぎ';
-  POOL={name:label,items:shuffleArr(fitLen(items)),scheduled:true,made:+v.made||0};poolIdx=0;
+  const label=(today?'今日':when?(when.getMonth()+1)+'/'+when.getDate():'')+'の紡ぎ'+(days.length>1?'＋'+(days.length-1)+'日分':'');
+  POOL={name:label,items:shuffleArr(fitLen(latest.concat(mix))),scheduled:true,made:+v.made||0};poolIdx=0;
   return true;
 }
-const CACHE='noto.words';
+const CACHE='noto.words2',RECENT=7,DEEPMAX=60;
+let INDEX=[];
+const getJSON=(u)=>fetch(u,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null);
 async function loadWords(){
   // 先に手元の控えで流し始め、新しい言葉が届いたら差し替える
-  try{const c=JSON.parse(localStorage.getItem(CACHE)||'null');if(c&&c.cur)applyFlow(c.cur,c.prev)}catch(e){}
+  try{const c=JSON.parse(localStorage.getItem(CACHE)||'null');if(c&&Array.isArray(c.days))applyDays(c.days)}catch(e){}
   const bust='?d='+new Date().toISOString().slice(0,13);
-  try{
-    const [a,b]=await Promise.all([
-      fetch('words.json'+bust,{cache:'no-cache'}).then(r=>r.ok?r.json():null),
-      fetch('words-prev.json'+bust,{cache:'no-cache'}).then(r=>r.ok?r.json():null).catch(()=>null)
-    ]);
-    if(a&&applyFlow(a,b)){
-      try{localStorage.setItem(CACHE,JSON.stringify({cur:a,prev:b}))}catch(e){}
-    }
-  }catch(e){if(!POOL)stEl.textContent='今日の言葉を読み込めませんでした。手元の言葉で流しています'}
+  let days=[];
+  const idx=await getJSON('words/index.json'+bust);
+  if(idx&&Array.isArray(idx.days)){
+    INDEX=idx.days.filter(d=>/^\d{4}-\d{2}-\d{2}$/.test(d)).sort().reverse();
+    const got=await Promise.all(INDEX.slice(0,RECENT).map(d=>getJSON('words/'+d+'.json'+(d===INDEX[0]?bust:'')).then(data=>data?{date:d,data}:null)));
+    days=got.filter(Boolean);
+  }
+  if(!days.length){const a=await getJSON('words.json'+bust);if(a)days=[{date:'',data:a}]}
+  if(days.length&&applyDays(days)){
+    try{localStorage.setItem(CACHE,JSON.stringify({days}))}catch(e){try{localStorage.setItem(CACHE,JSON.stringify({days:days.slice(0,2)}))}catch(e2){}}
+    try{localStorage.removeItem('noto.words')}catch(e){}
+  }else if(!POOL)stEl.textContent='今日の言葉を読み込めませんでした。手元の言葉で流しています';
+}
+// 「入れる」「詞から紡ぐ」を初めて使ったとき、もっと前の日の言葉も探す範囲に加える
+let deepLoaded=false;
+async function loadDeep(){
+  if(deepLoaded||INDEX.length<=RECENT)return;deepLoaded=true;
+  const got=await Promise.all(INDEX.slice(RECENT,RECENT+DEEPMAX).map(d=>getJSON('words/'+d+'.json')));
+  for(const g of got)if(g)DEEP.push(...cleanPairs(g));
+  BANK=BANK.concat(DEEP);
 }
 
 // 言葉の近さ：日本語は2文字ずつ、英語は単語で比べる
@@ -726,6 +746,7 @@ function near(query,n){
 }
 // AIなしの「掛け合わせ」：近い言葉を選び、ときどき別の組の英語と日本語を組み替える
 function weaveLocal(query,seed){
+  loadDeep();
   if(!BANK.length){
     if(seed)ownQ.push(isJaText(seed)?{en:'…',ja:seed,own:'ja'}:{en:seed,ja:'…',own:'en'});
     stEl.textContent='今日の言葉がまだ無いので、手元の言葉で流しています';
