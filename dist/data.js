@@ -1,7 +1,7 @@
 window.UREI_INDEX = {
   // 版表示に使う更新情報。内容を更新したらここを手で書き換える（閲覧日ではない）。
   meta: {
-    updated: "2026-12-16"
+    updated: "2026-12-17"
   },
   // 作品ごとの最終更新日。作品を直したら、ここの日付も書き換える（無い作品は added を登録日として表示する）。
   dates: {"noto":"2026-12-15","landscape":"2026-12-13","deli":"2026-12-13", "yohaku": "2026-12-12", "poncut": "2026-12-12", "yokohama-shashin": "2026-12-11", "noir-lens": "2026-10-20", "letterpress": "2026-12-15", "luxury-1912": "2026-09-24", "meigyoku": "2026-12-10", "stone": "2026-12-09", "observation-console": "2026-08-19", "meloly": "2026-12-09", "socializer": "2026-12-09", "yukiakari": "2026-12-09", "a-long-drive": "2026-12-09", "hakubo-bridge-tokai": "2026-12-09", "hakubo-bridge-inaka": "2026-12-09", "eishaki": "2026-12-09", "soumatou": "2026-12-09", "soumatou-2": "2026-12-09", "soumatou-3": "2026-12-09", "crossfade": "2026-12-09", "gakuso": "2026-12-09", "clearwater-pond": "2026-12-09", "mori": "2026-12-09", "botanica-field": "2026-12-09", "night-field": "2026-12-09", "night-field-still": "2026-12-09", "autumn-lake": "2026-12-09", "autumn-lake-still": "2026-12-09", "cleartech": "2026-12-09", "sound-volume-01": "2026-12-09", "sound-volume-02": "2026-12-09", "sundlaugin-room": "2026-12-09", "vc4d": "2026-12-09", "looops": "2026-12-09", "flat-rider": "2026-12-09", "anima": "2026-12-09", "chop": "2026-12-09", "in-phase": "2026-12-09", "threshold-line": "2026-12-12", "alpha-instrument": "2026-12-09", "alpha-drone": "2026-12-09", "alpha-field": "2026-12-09", "infinite-groove": "2026-12-09", "grainlab": "2026-12-09", "celestial-derby": "2026-12-09", "dream-sky": "2026-12-09", "web-expression-library": "2026-12-09", "volumetric-code": "2026-12-09", "derivation-compression": "2026-12-09", "perspective-rebuild": "2026-12-09", "koe": "2026-12-09", "project-mines": "2026-12-09", "violet": "2026-12-12", "hakuzai": "2026-12-12"},
@@ -586,7 +586,8 @@ window.UREI_INDEX = {
     {"id":"kontakt-lua-test","no":83,"title":"Kontakt Lua Test","description":"Kontakt 8の音量・パン・MIDIチャンネル操作と復元の実験。Lua・README回収記録あり。実機動作未検証、公開ソースURLなし。","status":"development","statusLabel":"SOURCE FOUND","origin":"CHATGPT LIBRARY","genres":["music"],"added":"2026-12-14","ink":"#254762"},
     {"id":"chromagraph","no":84,"title":"Chromagraph","description":"RAW画像・設定JSONの回収記録あり。アプリ本体・起動URL未回収。写真素材は非公開。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT LIBRARY","genres":["photo"],"added":"2026-12-14","ink":"#254762"},
     {"id":"wordsplice","no":85,"title":"WORDSPLICE","description":"言葉の系譜マップ・言葉の採集と再構成。UI画像の回収記録あり。実装ソース・起動URL未回収。","status":"seeking","statusLabel":"SOURCE HUNTING","origin":"CHATGPT LIBRARY","genres":["web"],"added":"2026-12-14","ink":"#254762"},
-    {"id":"noto","no":86,"title":"Noto","description":"作詞に集中するための静かなノート。下に毎朝更新される英語と日本語の言葉が流れ、気に入った言葉をタップすると詞に加わる。ノートはブラウザの中だけに保存。","status":"live","statusLabel":"LIVE","origin":"GITHUB PAGES","url":"https://8viliv8.github.io/urei-works-index/noto/","genres":["music","type","web"],"tags":["DTM TOOL"],"added":"2026-12-15","ink":"#4b5f7d"}
+    {"id":"noto","no":86,"title":"Noto","description":"作詞に集中するための静かなノート。下に毎朝更新される英語と日本語の言葉が流れ、気に入った言葉をタップすると詞に加わる。ノートはブラウザの中だけに保存。","status":"live","statusLabel":"LIVE","origin":"GITHUB PAGES","url":"https://8viliv8.github.io/urei-works-index/noto/","genres":["music","type","web"],"tags":["DTM TOOL"],"added":"2026-12-15","ink":"#4b5f7d"},
+    {"id":"wash-ink","no":87,"title":"WASH INK","description":"ライブラリにサイト版 v7 の記録あり。公開範囲・起動未検証のためリンク保留。","status":"development","statusLabel":"SOURCE FOUND","origin":"CHATGPT SITE","genres":["photo"],"added":"2026-12-17","ink":"#254762"}
     // @@WORKS_END — 管理画面はこの行の直前に作品を追加する。この行は消さない。
   ],
   references: [
