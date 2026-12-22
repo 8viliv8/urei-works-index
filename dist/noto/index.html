@@ -265,14 +265,21 @@ const bytes = s => new Blob([s]).size;
 const kb = n => n < 1024 ? n + ' B' : (n / 1024).toFixed(1) + ' KB';
 
 let book = { cur: null, notes: [] };
+// Ūrēi Studio（DAW のプラグイン）の中では、ノートを DAW のプロジェクトに保存する
+const HOST = window.urei && window.urei.host ? window.urei : null;
 let storeInfo = '';
 let stored = true;
 const saveBook = (() => { let t; return () => { clearTimeout(t); t = setTimeout(async () => {
   try {
     const packed = await packData(book);
-    localStorage.setItem(NOTES_KEY, packed);
     const raw = bytes(JSON.stringify(book)), z = bytes(packed);
-    storeInfo = `${book.notes.length} ノート ・ このブラウザの中に ${kb(z)} で保存（サーバーには送りません）`;
+    if (HOST) {
+      HOST.save(packed);
+      storeInfo = `${book.notes.length} ノート ・ この DAW プロジェクトの中に ${kb(z)} で保存（プロジェクトを保存すると残ります）`;
+    } else {
+      localStorage.setItem(NOTES_KEY, packed);
+      storeInfo = `${book.notes.length} ノート ・ このブラウザの中に ${kb(z)} で保存（サーバーには送りません）`;
+    }
     stored = true;
   } catch (e) { stored = false; storeInfo = 'このブラウザでは保存できませんでした。「このノートをコピー」で控えを取ってください'; }
   if ($('notes').classList.contains('open')) renderNotes();
@@ -297,6 +304,7 @@ function applyStyle() {
   body.classList.toggle('no-tr', st.tr === false);
   $('trTick').textContent = st.tr === false ? '' : '✓';
   document.querySelectorAll('#spacing button').forEach(b => b.classList.toggle('on', +b.dataset.s === st.spacing));
+  if (HOST) { const cs = getComputedStyle(root); HOST.theme(cs.getPropertyValue('--paper'), cs.getPropertyValue('--soft')); }
   layout();
 }
 function layout() {
@@ -792,8 +800,8 @@ if(document.fonts)document.fonts.ready.then(layout);
 
 // ---- 起動 ----
 (async()=>{
-  try{const b=await unpackData(localStorage.getItem(NOTES_KEY));if(b&&Array.isArray(b.notes))book=b}catch(e){}
-  if(legacy&&(legacy.title||legacy.body)&&!book.notes.some(n=>n.body===legacy.body))
+  try{const b=await unpackData(HOST?(await HOST.ready).state:localStorage.getItem(NOTES_KEY));if(b&&Array.isArray(b.notes))book=b}catch(e){}
+  if(!HOST&&legacy&&(legacy.title||legacy.body)&&!book.notes.some(n=>n.body===legacy.body))
     book.notes.unshift({id:uid(),title:legacy.title,body:legacy.body,created:Date.now(),updated:Date.now()});
   if(!book.notes.length)book.notes.push({id:uid(),title:'',body:'',created:Date.now(),updated:Date.now()});
   const n=curNote()||book.notes.slice().sort((a,b)=>b.updated-a.updated)[0];
