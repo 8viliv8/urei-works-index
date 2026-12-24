@@ -1,0 +1,424 @@
+<!DOCTYPE html>
+<html lang="ja"><head><meta charset="utf-8">
+<title>紙針†</title>
+<meta name="description" content="紙に刻んだ音の溝を、最大4本の針がなぞる走査線サンプラー。"><meta property="og:title" content="紙針†"><meta property="og:description" content="紙に刻んだ音の溝を、最大4本の針がなぞる走査線サンプラー。"><meta property="og:type" content="website"><meta property="og:url" content="https://8viliv8.github.io/urei-works-index/shishin/">
+<meta name="claude:search" content="紙に刻まれた音の溝を、最大4本の針でなぞって鳴らすサンプラー楽器。逆走、折り返し、渦、跳躍など針の動きを選び、紙に触れて弾き、効果をランダムにまとめて変える。白い紙と色の針の静かな見た目。scan line sampler, granular instrument, 紙のレコード、走査線の楽器。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@400;500&family=Zen+Kaku+Gothic+New:wght@400;500&display=swap">
+<style>
+:root{color-scheme:light;--ink:#1b2023;--sub:#59636a;--line:#d5dcdf;--red:#d3203a;--glass:rgba(255,255,255,.72)}
+*{box-sizing:border-box;min-width:0}[hidden]{display:none!important}
+html,body{margin:0}body{background:linear-gradient(#fff,#e6edf0) fixed;background-color:#f4f7f8;color:var(--ink);font:16px/1.5 "Zen Kaku Gothic New","Hiragino Sans",sans-serif;overflow-x:clip}
+button,label.b{font:inherit;color:inherit;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:22px;background:var(--glass);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:disabled{opacity:.35;cursor:default}:focus-visible,label.b:focus-within{outline:2px solid var(--red);outline-offset:2px}
+[aria-pressed=true]{background:#fff;border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}
+svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.4;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.v{position:absolute;width:1px;height:1px;opacity:0;overflow:hidden}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<style>
+header{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px max(16px,3vw) 8px}
+h1{font:400 32px/1.05 "Shippori Mincho",serif;margin:0;letter-spacing:.04em}
+main{display:grid;gap:18px;padding:4px max(16px,3vw) 48px;max-width:1240px;margin:auto}
+#paper{position:relative;height:min(46vh,480px);background:#fff;box-shadow:0 1px 2px rgba(30,50,60,.12),0 14px 38px rgba(30,60,75,.16);touch-action:none;cursor:crosshair;user-select:none;-webkit-user-select:none;overflow:hidden;transition:transform .28s}
+#paper canvas{position:absolute;inset:0;width:100%;height:100%}
+#paper.turn{animation:turn .32s}@keyframes turn{50%{transform:scaleX(.03)}}
+#left{display:grid;gap:12px;align-content:start}
+#go{min-height:64px;border-radius:32px;font:500 21px "Shippori Mincho",serif;background:var(--ink);color:#fff;border-color:var(--ink);width:100%}#go:active{background:var(--red)}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>*{flex:1 1 auto}
+#say{margin:0;font-size:15px;min-height:3.3em}#say b{font:500 19px "Shippori Mincho",serif;margin-right:.6em}
+</style>
+<header><h1>紙針†</h1><button id="src-b" aria-expanded="false" aria-controls="src"><svg viewBox="0 0 18 18"><path d="M9 3v12M3 9h12"/></svg>音を入れる</button></header>
+<main>
+<section id="left">
+ <div id="src" class="row" hidden><button id="rec"><span>声を録音</span></button><label class="b">音や曲を選ぶ<input class="v" id="f-audio" type="file" accept="audio/*,video/mp4,.wav,.mp3,.m4a,.aac,.flac,.aif,.aiff"></label><label class="b">紙の写真から<input class="v" id="f-photo" type="file" accept="image/*"></label><button id="demo">見本に戻す</button></div>
+ <div id="paper" role="application" aria-label="音の溝が刻まれた紙。触れた場所に針が落ちます"><canvas id="g"></canvas><canvas id="o"></canvas></div>
+ <p id="say" role="status"><b id="wn">紙針</b><span id="wd">紙に触れると、そこに針が落ちます</span></p>
+ <button id="go">ガラッと変える</button>
+ <div class="row"><button id="play"><svg viewBox="0 0 18 18"><path d="M5 3l10 6-10 6z"/></svg><span>鳴らす</span></button><button id="undo" disabled>戻す</button><button id="cap"><svg viewBox="0 0 18 18"><circle cx="9" cy="9" r="5"/></svg><span>演奏を録る</span></button></div>
+</section>
+<style>
+#right{display:grid;gap:22px;align-content:start}
+h2{font:500 18px/1.3 "Shippori Mincho",serif;margin:0 0 8px}
+.tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:10px}.tabs button{padding:0 4px}.tabs i{width:10px;height:10px;border-radius:50%;flex:none}
+#mo{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px}#mo button{flex-direction:column;gap:2px;border-radius:14px;padding:7px 2px;font-size:14px;min-height:66px}#mo svg{width:30px;height:26px;stroke-width:1.2}
+.sl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 18px;margin-top:12px}
+.sl label{display:grid;font-size:14px}.sl span{display:flex;justify-content:space-between;gap:6px}.sl output{color:var(--sub);font-variant-numeric:tabular-nums}
+input[type=range]{width:100%;height:34px;margin:0;accent-color:var(--ink);background:none}
+#keep{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px}#keep button{padding:0 2px;font-size:14px;overflow:hidden}
+.note{margin:6px 0 0;font-size:14px;color:var(--sub)}
+@media(min-width:760px){main{grid-template-columns:minmax(0,1.25fr) minmax(300px,1fr);gap:32px}#left{position:sticky;top:12px;align-self:start}#paper{height:min(60vh,640px)}}
+</style>
+<section id="right">
+ <div><h2>針</h2><div class="tabs" id="needles"></div><div id="mo"></div><div class="sl" id="s1"></div></div>
+ <div><h2>効果</h2><div class="sl" id="s2" style="margin-top:0"></div><div class="row" style="margin-top:12px"><button id="fxr">効果だけ変える</button><button id="mor">針だけ変える</button><button id="clr">素の音に戻す</button></div></div>
+ <div><h2>とっておく</h2><div id="keep"></div><p class="note">空きを押すと今の設定が入ります。入っている枠は押すと呼び出し、長押しで空にします。</p></div>
+ <p class="note">指を2本、3本と置くと、針を別々に動かせます。キーボードでは、スペースで再生、Rでガラッと、1〜4で針の本数、Zで戻す。</p>
+</section>
+</main>
+<script>
+// ===== こえがみ core : 音 ⇄ 紙の溝。単位は mm、紙は A4 縦 =====
+const PC=(()=>{
+const FS=16000, X0=18, LEN=174, OV=3, Y0=28, YH=240;
+const MARK=[[15,15],[195,15],[195,282],[15,282]], BARS=[[13.6,1.2],[195.2,1.2]];
+// v: 紙の上を音が進む速さ mm/s, b: 上限周波数, p: 溝の間隔
+const MODES=[{v:2000,b:6800,p:1.6},{v:1000,b:3800,p:1.6},{v:600,b:2300,p:1.45},{v:1600,b:2700,p:2.4}]  // 3 = かざす用(太い溝);
+const BLK=20, CK=3;   // 20行ごとに「時計の溝」(波長3mm)を挟む
+const total=k=>2+k+Math.ceil(k/BLK)+1;
+const rowOf=k=>3+k+Math.floor(k/BLK);
+const clocks=k=>[...Array.from({length:Math.ceil(k/BLK)},(_,i)=>2+i*(BLK+1)),total(k)-1];
+const geo=m=>{const M=MODES[m],n=Math.round(LEN/M.v*FS),hop=Math.round((LEN-OV)/M.v*FS),max=Math.floor(YH/M.p);let data=max;while(total(data)>max)data--;return{...M,n,hop,max,data,sec:(data*hop+n-hop)/FS}};
+const rowY=(g,r)=>Y0+g.p*(r+.5);
+
+// ---- DSP ----
+function fft(re,im,inv){const n=re.length;for(let i=1,j=0;i<n;i++){let b=n>>1;for(;j&b;b>>=1)j^=b;j^=b;if(i<j){let t=re[i];re[i]=re[j];re[j]=t;t=im[i];im[i]=im[j];im[j]=t}}
+ for(let l=2;l<=n;l<<=1){const a=(inv?2:-2)*Math.PI/l,h=l>>1;for(let k=0;k<h;k++){const c=Math.cos(a*k),s=Math.sin(a*k);for(let i=k;i<n;i+=l){const j=i+h,x=re[j]*c-im[j]*s,y=re[j]*s+im[j]*c;re[j]=re[i]-x;im[j]=im[i]-y;re[i]+=x;im[i]+=y}}}
+ if(inv)for(let i=0;i<n;i++){re[i]/=n;im[i]/=n}}
+// STFT を通して周波数ごとに処理
+function stft(x,N,fn){const H=N/4,w=new Float32Array(N).map((_,i)=>Math.sin(Math.PI*(i+.5)/N)),out=new Float32Array(x.length),nrm=new Float32Array(x.length);
+ for(let p=-N+H;p<x.length;p+=H){const re=new Float64Array(N),im=new Float64Array(N);for(let i=0;i<N;i++)re[i]=(x[p+i]||0)*w[i];fft(re,im);
+  const g=fn(re,im);if(!g)continue;for(let k=0;k<=N/2;k++){re[k]*=g[k];im[k]*=g[k];if(k&&k<N/2){re[N-k]*=g[k];im[N-k]*=g[k]}}
+  fft(re,im,true);for(let i=0;i<N;i++){const q=p+i;if(q>=0&&q<x.length){out[q]+=re[i]*w[i];nrm[q]+=w[i]*w[i]}}}
+ for(let i=0;i<out.length;i++)out[i]/=nrm[i]||1;return out}
+const band=(x,lo,hi)=>stft(x,1024,()=>Float32Array.from({length:513},(_,k)=>{const f=k*FS/1024,a=Math.min(1,Math.max(0,(f-lo*.7)/(lo*.3))),b=Math.min(1,Math.max(0,(hi-f)/(hi*.06)));return a*b}));
+const emph=(f,b)=>1+1.6*Math.min(1,f/b);            // 高い音を少し大きく刻み、読み取り後に戻す
+const curve=(x,b,inv)=>stft(x,512,()=>Float32Array.from({length:257},(_,k)=>{const e=emph(k*FS/512,b);return inv?1/e:e}));
+function smooth(x,w){let a=x;const n=x.length,h=Math.max(1,w>>1);for(let t=0;t<3;t++){const s=new Float64Array(n+1),o=new Float32Array(n);for(let i=0;i<n;i++)s[i+1]=s[i]+a[i];for(let i=0;i<n;i++){const r=Math.min(h,i,n-1-i),l=i-r,e=i+r+1;o[i]=(s[e]-s[l])/(e-l)}a=o}return a}
+function chirp(g){const T=g.n/FS,f0=150,f1=g.b,x=new Float32Array(g.n);for(let i=0;i<g.n;i++){const t=i/FS,e=Math.min(1,i/60,(g.n-1-i)/60);x[i]=.42*e*Math.sin(2*Math.PI*(f0*t+(f1-f0)*t*t/2/T))}return x}
+const clock=g=>Float32Array.from({length:g.n},(_,i)=>.75*Math.sin(2*Math.PI*i*LEN/(g.n-1)/CK));
+// 音を溝向きに整える(FS のモノラル → -1..1)
+function prepare(x,m){const g=geo(m);let y=curve(band(x,130,g.b),g.b);const e=y.map(v=>v*v);const r=smooth(e,FS*.12|0);let pk=0;for(const v of r)pk=Math.max(pk,v);const fl=Math.sqrt(pk)*.06+1e-6;
+ for(let i=0;i<y.length;i++){const q=Math.sqrt(r[i])+fl;y[i]=Math.tanh(y[i]*.36/Math.pow(q,.65)/Math.pow(Math.sqrt(pk)+fl,.35))}
+ y=band(y,130,g.b);const f=FS*.01;for(let i=0;i<f;i++){y[i]*=i/f;y[y.length-1-i]*=i/f}return y}
+
+// ---- 紙面 ----
+const crc=b=>{let c=0x5a;for(const v of b){c^=v?0x80:0;c=c&0x80?(c<<1^0x07)&255:c<<1&255}return c};
+const bitsOf=(v,n)=>Array.from({length:n},(_,i)=>v>>(n-1-i)&1);
+function meta(m,rows,v=7){const b=[...bitsOf(v,4),...bitsOf(m,2),...bitsOf(rows,8)];return[...b,...bitsOf(crc(b),8)]}
+const MX=34.6,MC=3.2,MY=279.5,MH=4;
+function plan(x,m,look='plain'){if(look==='grain')return grains(x,GSPEC[m]?m:3);const g=geo(m),sig=new Float32Array(g.data*g.hop+g.n),k=g.data,used=Math.min(k,Math.max(1,Math.ceil((x.length-(g.n-g.hop))/g.hop)));  // used = 音が入っている行数
+ sig.set(prepare(x,m).subarray(0,sig.length));const rows=Array.from({length:total(k)},()=>new Float32Array(g.n));rows[0]=chirp(g);for(const r of clocks(k))rows[r]=clock(g);
+ for(let i=0;i<k;i++){rows[rowOf(i)].set(sig.subarray(i*g.hop,i*g.hop+g.n))}
+ const rects=[];for(const[x,y]of MARK){for(const[s,c]of[[9.1,0],[6.5,1],[3.9,0]])rects.push([x-s/2,y-s/2,s,s,c])}
+ const yb=Y0+g.p*rows.length;for(const[x,w]of BARS)rects.push([x,Y0-1,w,yb-Y0+2,0]);
+ meta(m,used).forEach((b,i)=>rects.push([MX+(i*2+(b?0:1))*MC,MY,MC,MH,0]));
+ qr(rects);
+ return{g,m,rows,rects,k,look}}
+// 紙の隅のQR: https://8viliv8.github.io/shiban
+const QR='1111111011010100101111111100000100101101010100000110111010101001110010111011011101010111111001011101101110101000100110101110110000010001001101010000011111111010101010101111111000000000011001110000000011110010110100111100111010110100010010100010100010101010110111101000001000000110101001101001011111001100101011000110111110111011110001000100101101000101000110110011101010101101001000110010010111110001001010101000010011111111100000000101101011000101011111111000100100101010111100000100010101110001001010111010011100001111110001011101011110100011011100101110101001110011101011010000010100001000110101001111111010111110001111111',QX=166,QY=8.8,QS=16/25;
+const qr=rects=>{for(let j=0;j<25;j++)for(let i=0;i<25;i++)if(QR[j*25+i]==='1'){let e=i;while(e<24&&QR[j*25+e+1]==='1')e++;rects.push([QX+i*QS,QY+j*QS,(e-i+1)*QS+.02,QS+.02,0]);i=e}};
+const AMP=.36;
+// ---- 溝の太さと色で絵を描く。中心線(=音)は動かさない ----
+const tree=(()=>{const T=[[58,122,5,42],[102,184,20,60],[160,240,34,78]],balls=[[92,100],[121,112],[80,136],[108,146],[133,160],[70,176],[97,190],[126,200],[150,212],[62,222],[90,228],[112,222]],snow=[];let z=7;const rnd=()=>(z=z*16807%2147483647)/2147483647;for(let i=0;i<90;i++)snow.push([20+rnd()*170,34+rnd()*230,1.8+rnd()*2.2]);
+ const star=[];for(let i=0;i<10;i++){const a=-Math.PI/2+i*Math.PI/5,r=i%2?6.5:15;star.push([105+r*Math.cos(a),48+r*Math.sin(a)])}
+ const inP=(P,x,y)=>{let c=false;for(let i=0,j=P.length-1;i<P.length;j=i++)if((P[i][1]>y)!==(P[j][1]>y)&&x<(P[j][0]-P[i][0])*(y-P[i][1])/(P[j][1]-P[i][1])+P[i][0])c=!c;return c};
+ return(x,y)=>{if(inP(star,x,y))return 3;const d=Math.abs(x-105);if(T.some(([a,b,p,q])=>y>=a&&y<=b&&d<=p+(q-p)*(y-a)/(b-a)))return balls.some(([a,b])=>(a-x)**2+(b-y)**2<36)?2:1;if(d<9&&y>240&&y<259)return 4;return snow.some(([a,b,r])=>(a-x)**2+(b-y)**2<r*r)?5:0}})();
+const LOOKS={plain:{ink:['#000000'],th:[.24],at:()=>0,text:'#000000'},xmas:{ink:['#2b3f78','#0b4f2d','#a8122c','#7c5400','#4a2c12','#1c2d63'],th:[.15,.31,.31,.31,.31,.29],at:tree,text:'#9c1128'}};
+// 写真:暗い所ほど溝を太くする。色は読み取れる暗さに抑える。揺れ幅は少し控えめ(読み取り側が自動で補正)
+let pic=null;const NT=16;
+LOOKS.photo={amp:.25,text:'#222222',at(x,y){if(!pic)return 0;const u=Math.min(pic.w-1,Math.max(0,(x-X0)/LEN*pic.w|0)),v=Math.min(pic.h-1,Math.max(0,(y-Y0)/YH*pic.h|0));return pic.c[v*pic.w+u]},th:k=>.1+.4*(k&15)/(NT-1),ink(k){const c=[k>>12&15,k>>8&15,k>>4&15].map(v=>v*17),L=c[0]*.25+c[1]*.5+c[2]*.25,m=L>74?74/L:1;return k?'#'+c.map(v=>Math.round(v*m).toString(16).padStart(2,'0')).join(''):'#2b2b2b'}};
+function setPhoto(d,w,h){const L=new Float32Array(w*h),H=new Uint32Array(256);for(let i=0;i<w*h;i++){L[i]=d[i*4]*.3+d[i*4+1]*.59+d[i*4+2]*.11;H[L[i]|0]++}const cdf=new Float32Array(256);let q=0;for(let i=0;i<256;i++){q+=H[i];cdf[i]=q/(w*h)}
+ // 周りとの差を強めて、顔の陰影を残す
+ const B=new Float32Array(w*h),r=26;for(let y=0;y<h;y++){let v=0,n=0;for(let x=-r;x<w;x++){if(x+r<w){v+=L[y*w+x+r];n++}if(x-r-1>=0){v-=L[y*w+x-r-1];n--}if(x>=0)B[y*w+x]=v/n}}
+ const C2=new Float32Array(w*h);for(let x=0;x<w;x++){let v=0,n=0;for(let y=-r;y<h;y++){if(y+r<h){v+=B[(y+r)*w+x];n++}if(y-r-1>=0){v-=B[(y-r-1)*w+x];n--}if(y>=0)C2[y*w+x]=v/n}}
+ const c=new Uint16Array(w*h);for(let i=0;i<w*h;i++){const m=L[i],l=Math.min(1,Math.max(0,.45*m/255+.55*cdf[m|0]+1.5*(m-C2[i])/255)),t=Math.round(Math.pow(1-l,.85)*(NT-1)),C=[0,1,2].map(j=>Math.min(15,Math.max(0,Math.round((m+(d[i*4+j]-m)*1.35)/17))));c[i]=C[0]<<12|C[1]<<8|C[2]<<4|t}pic={w,h,c}}
+const inkOf=(K,k)=>typeof K.ink==='function'?K.ink(k):K.ink[k],thOf=(K,k)=>typeof K.th==='function'?K.th(k):K.th[k];
+// 録音中の線:時刻 sec が紙のどこか
+const spot=(g,sec)=>{const p=sec*FS,k=Math.min(g.data-1,p/g.hop|0);return{k,x:X0+Math.min(1,(p-k*g.hop)/(g.n-1))*LEN,y:rowY(g,rowOf(k))}};
+function runs(P,r,put){const{g,rows}=P,K=LOOKS[P.look],s=rows[r],d=LEN/(g.n-1),st=d<.05?2:1,y=rowY(g,r),a=g.p*(K.amp||AMP),data=r>2;let i=0;const c=i=>data?K.at(X0+i*d,y):0;
+ while(i<g.n-1){const k=c(i);let e=i;while(e<g.n-1&&c(e)===k)e=Math.min(g.n-1,e+st);if(e===i)e=Math.min(g.n-1,i+st);const t=g.p*(data?thOf(K,k):Math.max(.2,thOf(K,k)))/2,Q=[];for(let j=i;;j=Math.min(e,j+st)){Q.push([X0+j*d,y+a*s[j]-t]);if(j===e)break}for(let j=e;;j=Math.max(i,j-st)){Q.push([X0+j*d,y+a*s[j]+t]);if(j===i)break}put(inkOf(K,k),Q);i=e}}
+// ===== 粒:大きさ=写真の濃さ、位置のずれ=音(1粒に2サンプル)。粒ごとに向きを乱して、ずれが模様に見えないようにする =====
+const GSPEC={3:{Q:1.25,GC:138,GR:192,GF:5500,GB:2500},0:{Q:.8,GC:216,GR:300,GF:13500,GB:6100}},GA=.118,R0=.15,R1=.365,CP=.7;  // 3=かざす用 0=高音質(細かい粒)
+const gsec=m=>{const{GR,GC,GF}=GSPEC[m];return(GR-2)*GC*2/GF},turn=Int8Array.from({length:300*216*2},(()=>{let z=9;return()=>(z=z*16807%2147483647)&64?1:-1})());
+const cellOf=({Q,GC})=>(r,c)=>[X0+(LEN-(GC+.5)*Q)/2+(c+.5+(r&1)*.5)*Q,Y0+(r+.5)*Q];
+function resamp(x,f0,f1){const n=Math.floor(x.length*f1/f0),o=new Float32Array(n),r=f0/f1;for(let i=0;i<n;i++){const p=i*r,k=Math.floor(p);let s=0,w=0;for(let j=k-9;j<=k+10;j++){const d=p-j,a=Math.PI*d,u=.5+.5*Math.cos(a/10.5),v=(Math.abs(d)<1e-6?1:Math.sin(a)/a)*u;w+=v;if(j>=0&&j<x.length)s+=x[j]*v}o[i]=s/w}return o}
+function grains(x,m){const{Q,GC,GR,GF,GB}=GSPEC[m],cell=cellOf(GSPEC[m]),y=resamp(band(prepare(x,m),130,GB),FS,GF),N=(GR-2)*GC*2,used=Math.min(GR-2,Math.max(1,Math.ceil(y.length/GC/2))),rects=[],dots=[],K=LOOKS.photo;
+ for(const[x,y]of MARK)for(const[s,c]of[[9.1,0],[6.5,1],[3.9,0]])rects.push([x-s/2,y-s/2,s,s,c]);
+ meta(m,m?used:Math.ceil(used/2),8).forEach((b,i)=>rects.push([MX+(i*2+(b?0:1))*MC,MY,MC,MH,0]));qr(rects);
+ for(let r=0;r<GR;r++)for(let c=0;c<GC;c++){const[a,b]=cell(r,c),i=((r-2)*GC+c)*2,k=K.at(a,b),t=pic?(k&15)/(NT-1):.35,v=j=>{const s=i<0?0:Math.max(-1,Math.min(1,y[i+j]||0));return Math.sign(s)*Math.abs(s)**CP*turn[r*GC*2+c*2+j]*GA*Q};dots.push([a+v(0),b+v(1),Q*Math.sqrt(R0*R0+(R1*R1-R0*R0)*t),K.ink(k)])}
+ return{g:{...geo(m),sec:gsec(m)},m,GC,rects,rows:[],k:GR-2,look:'grain',dots}}
+LOOKS.grain={...LOOKS.photo,grain:true};
+function readGrains(G,W,H,L,px){const S0=GSPEC[L.m];if(!S0)throw new Error('code');const{Q,GC,GR,GF,GB}=S0,cell=cellOf(S0),h=L.h,[a0,b0]=h(100,140),[a1,b1]=h(110,140),ppm=Math.hypot(a1-a0,b1-b0)/10,V=Math.max(9,Math.min(20,Math.ceil(Q*ppm*1.25))),U=new Float32Array(GR*GC*2),ok=new Uint8Array(GR*GC),Dx=new Float32Array(GC),Dy=new Float32Array(GC),w=new Float32Array(V*V);
+ const one=(r,c,dx,dy)=>{const[x,y]=cell(r,c),o=h(x+dx-Q/2,y+dy-Q/2),e=h(x+dx+Q/2,y+dy-Q/2),f=h(x+dx-Q/2,y+dy+Q/2),ex=(e[0]-o[0])/V,ey=(e[1]-o[1])/V,fx=(f[0]-o[0])/V,fy=(f[1]-o[1])/V;let hi=0,lo=1;for(let j=0;j<V;j++)for(let i=0;i<V;i++){const v=px(o[0]+(i+.5)*ex+(j+.5)*fx,o[1]+(i+.5)*ey+(j+.5)*fy);w[j*V+i]=v;if(v>hi)hi=v;if(v<lo)lo=v}
+  if(hi-lo<.045)return null;const cut=lo+(hi-lo)*.72;let m=0,sx=0,sy=0;for(let j=0;j<V;j++)for(let i=0;i<V;i++){const v=cut-w[j*V+i];if(v>0){m+=v;sx+=v*(i+.5);sy+=v*(j+.5)}}return[(sx/m/V-.5)*Q,(sy/m/V-.5)*Q]};
+ const ex=new Float32Array(GC),ey=new Float32Array(GC),box=(a,v,n)=>{const o=new Float32Array(n),A=new Float64Array(n+1),B=new Float64Array(n+1);for(let i=0;i<n;i++){A[i+1]=A[i]+a[i];B[i+1]=B[i]+v[i]}for(let i=0;i<n;i++){const l=Math.max(0,i-10),r=Math.min(n,i+11);o[i]=(A[r]-A[l])/(B[r]-B[l]+1)}return o};
+ for(let r=0;r<GR;r++)for(let t=0;t<(r?2:4);t++){const val=new Uint8Array(GC);for(let c=0;c<GC;c++){const p=one(r,c,Dx[c],Dy[c]);val[c]=p?1:0;ex[c]=p?p[0]:0;ey[c]=p?p[1]:0;const i=(r*GC+c)*2;ok[r*GC+c]=val[c];U[i]=Dx[c]+ex[c];U[i+1]=Dy[c]+ey[c]}
+  const one1=new Uint8Array(GC).fill(1),a=box(box(ex,val,GC),one1,GC),b=box(box(ey,val,GC),one1,GC),g=t<(r?1:3)?.75:0;for(let c=0;c<GC;c++){Dx[c]+=a[c]*g;Dy[c]+=b[c]*g}}
+ // 紙の反り = ずれの周辺平均。向きを乱してあるので音は平均で消える
+ const base=[0,1].map(j=>{const I=new Float64Array((GR+1)*(GC+1)),C=new Float64Array((GR+1)*(GC+1)),z=GC+1;for(let r=0;r<GR;r++)for(let c=0;c<GC;c++){const v=ok[r*GC+c];I[(r+1)*z+c+1]=I[r*z+c+1]+I[(r+1)*z+c]-I[r*z+c]+v*U[(r*GC+c)*2+j];C[(r+1)*z+c+1]=C[r*z+c+1]+C[(r+1)*z+c]-C[r*z+c]+v}return(r,c)=>{const k=Math.min(6,Math.max(1,Math.min(r,GR-1-r,c,GC-1-c))),a=Math.max(0,r-k),b=Math.min(GR,r+k+1),l=Math.max(0,c-k),q=Math.min(GC,c+k+1),S=A=>A[b*z+q]-A[a*z+q]-A[b*z+l]+A[a*z+l];return S(I)/(S(C)+1e-6)}});
+ const N=(GR-2)*GC*2,y=new Float32Array(N);let bad=0,cal=0;const pos=[],start=[];
+ for(let r=0;r<GR;r++){const P=[];for(let c=0;c<GC;c++){const i=(r*GC+c)*2,bx=base[0](r,c),by=base[1](r,c);if(r<2)cal+=(U[i]-bx)**2+(U[i+1]-by)**2;else for(let j=0;j<2;j++){let v=(U[i+j]-(j?by:bx))/(GA*Q)*turn[i+j];if(!ok[r*GC+c]||Math.abs(v)>1.6){v=0;bad++}y[i+j-GC*4]=Math.sign(v)*Math.min(1.2,Math.abs(v))**(1/CP)}if(c%(GC>>3)===0||c===GC-1){const[q,u]=cell(r,c);if(P.length<9)P.push(h(q+bx,u+by))}}while(P.length<9)P.push(P[P.length-1]);if(r>1)pos.push(P)}
+ let x=band(resamp(y,GF,FS),130,GB);const M=512,K=257,F=[];stft(x,M,(re,im)=>{F.push(Float32Array.from({length:K},(_,k)=>re[k]**2+im[k]**2));return null});const ns=Float32Array.from({length:K},(_,k)=>{const a=F.map(f=>f[k]).sort((a,b)=>a-b);return a[a.length*.12|0]*2.2}),pg=new Float32Array(K).fill(1);let sS=0,sN=0;
+ x=stft(x,M,(re,im)=>{const o=new Float32Array(K);for(let k=0;k<K;k++){const p=re[k]**2+im[k]**2;sS+=p;sN+=ns[k];pg[k]=Math.max(.07,1-1.6*ns[k]/(p+1e-12),pg[k]*.5);o[k]=pg[k]}return o});x=curve(x,GB,true);
+ const used=Math.max(1,Math.min(L.m?L.k:L.k*2,GR-2)),st=GC*2/GF*FS;if(used<GR-2)x=x.slice(0,Math.min(x.length,used*st|0));for(let i=0;i<Math.min(300,x.length);i++)x[x.length-1-i]*=i/300;let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));if(pk)x=x.map(v=>v*.9/pk);for(let k=0;k<GR-2;k++)start.push(Math.round(k*st));
+ const nz=Math.sqrt(cal/(4*GC))/(GA*Q);return{pcm:x,fs:FS,m:L.m,k:Math.min(used,GR-2),fit:Math.max(0,1-nz*.8),snr:-20*Math.log10(nz+1e-3)+3,weak:bad/N,ppm,start,hop:st,n:Math.round(st),pos,h,grain:true}}
+function draw(ctx,P,S){ctx.fillStyle='#fff';ctx.fillRect(0,0,210*S,297*S);for(const[x,y,w,h,c]of P.rects){ctx.fillStyle=c?'#fff':'#000';ctx.fillRect(x*S,y*S,w*S,h*S)}
+ if(P.dots)for(const[x,y,r,k]of P.dots){ctx.fillStyle=k;ctx.beginPath();ctx.arc(x*S,y*S,r*S,0,7);ctx.fill()}
+ for(let r=0;r<P.rows.length;r++)runs(P,r,(ink,Q)=>{ctx.fillStyle=ink;ctx.beginPath();Q.forEach(([x,y],i)=>i?ctx.lineTo(x*S,y*S):ctx.moveTo(x*S,y*S));ctx.fill()})}
+async function deflate(u){if(!self.CompressionStream)return null;return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer())}
+// label: {w,h,data(RGB),x,y,mmw,mmh}
+async function pdf(P,labels,[pw,ph]=[210,297]){const K=Math.min(pw/210,ph/297),ox=(pw-210*K)/2,oy=(ph-297*K)/2;const enc=new TextEncoder(),U=200,f=v=>Math.round(v*U);let s=[`${K} 0 0 ${K} ${ox*72/25.4} ${oy*72/25.4} cm\n`,`q ${72/25.4/U} 0 0 ${-72/25.4/U} 0 ${297/25.4*72} cm\n`];
+ for(const[x,y,w,h,c]of P.rects)s.push(`${c} g ${f(x)} ${f(y)} ${f(w)} ${f(h)} re f\n`);s.push('0 g\n');
+ const rgb=c=>[1,3,5].map(i=>(parseInt(c.slice(i,i+2),16)/255).toFixed(3)).join(' ');let last='';if(P.dots){s.push('1 J\n');for(const[x,y,r,k]of P.dots){if(k!==last)s.push(rgb(last=k)+' RG\n');s.push(`${f(r*2)} w ${f(x)} ${f(y)} m ${f(x)+1} ${f(y)} l S\n`)}}for(let r=0;r<P.rows.length;r++)runs(P,r,(ink,Q)=>{if(ink!==last)s.push(rgb(last=ink)+' rg\n');Q.forEach(([x,y],i)=>s.push(f(x)+' '+f(y)+(i?' l\n':' m\n')));s.push('h f\n')});s.push('Q\n');
+ const mm=72/25.4;labels.forEach((l,i)=>s.push(`q ${l.mmw*mm} 0 0 ${l.mmh*mm} ${l.x*mm} ${(297-l.y-l.mmh)*mm} cm /I${i} Do Q\n`));
+ const out=[];let pos=0;const off=[];const w=b=>{if(typeof b==='string')b=enc.encode(b);out.push(b);pos+=b.length};
+ const obj=async(n,d,st)=>{off[n]=pos;w(n+' 0 obj\n');if(st){const z=await deflate(st);const b=z||st;w(`<<${d}${z?'/Filter/FlateDecode':''}/Length ${b.length}>>\nstream\n`);w(b);w('\nendstream')}else w(d);w('\nendobj\n')};
+ w('%PDF-1.4\n');await obj(1,'<</Type/Catalog/Pages 2 0 R/ViewerPreferences<</PrintScaling/None>>>>');await obj(2,'<</Type/Pages/Kids[3 0 R]/Count 1>>');
+ await obj(3,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pw*mm} ${ph*mm}]/Contents 4 0 R/Resources<</XObject<<${labels.map((_,i)=>`/I${i} ${5+i} 0 R`).join('')}>>>>>>`);
+ await obj(4,'',enc.encode(s.join('')));for(let i=0;i<labels.length;i++){const l=labels[i];await obj(5+i,`/Type/XObject/Subtype/Image/Width ${l.w}/Height ${l.h}/ColorSpace/DeviceRGB/BitsPerComponent 8`,l.data)}
+ const n=5+labels.length,x=pos;w(`xref\n0 ${n}\n0000000000 65535 f \n`);for(let i=1;i<n;i++)w(String(off[i]).padStart(10,'0')+' 00000 n \n');w(`trailer<</Size ${n}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
+ return new Blob(out,{type:'application/pdf'})}
+
+// ---- 写真を読む ----
+function homography(src,dst){const A=[];for(let i=0;i<4;i++){const[x,y]=src[i],[u,v]=dst[i];A.push([x,y,1,0,0,0,-u*x,-u*y,u],[0,0,0,x,y,1,-v*x,-v*y,v])}
+ for(let c=0;c<8;c++){let p=c;for(let r=c+1;r<8;r++)if(Math.abs(A[r][c])>Math.abs(A[p][c]))p=r;[A[c],A[p]]=[A[p],A[c]];if(Math.abs(A[c][c])<1e-12)return null;for(let r=0;r<8;r++)if(r!==c){const f=A[r][c]/A[c][c];for(let k=c;k<9;k++)A[r][k]-=f*A[c][k]}}
+ const h=A.map((r,i)=>r[8]/r[i]);return(x,y)=>{const w=h[6]*x+h[7]*y+1;return[(h[0]*x+h[1]*y+h[2])/w,(h[3]*x+h[4]*y+h[5])/w]}}
+function markers(G,W,H,target,th){const q=Math.max(1,Math.round(Math.max(W,H)/target)),w=W/q|0,h=H/q|0,a=new Float32Array(w*h);
+ for(let y=0;y<h;y++)for(let x=0;x<w;x++){let s=0;for(let j=0;j<q;j++)for(let i=0;i<q;i++)s+=G[(y*q+j)*W+x*q+i];a[y*w+x]=s/q/q}
+ const I=new Float64Array((w+1)*(h+1));for(let y=0;y<h;y++){let s=0;for(let x=0;x<w;x++){s+=a[y*w+x];I[(y+1)*(w+1)+x+1]=I[y*(w+1)+x+1]+s}}
+ const R=Math.max(w,h)/22|0,B=new Uint8Array(w*h);for(let y=0;y<h;y++)for(let x=0;x<w;x++){const l=Math.max(0,x-R),r=Math.min(w,x+R+1),t=Math.max(0,y-R),b=Math.min(h,y+R+1),m=(I[b*(w+1)+r]-I[t*(w+1)+r]-I[b*(w+1)+l]+I[t*(w+1)+l])/((r-l)*(b-t));B[y*w+x]=a[y*w+x]<m*th?1:0}
+ const st=new Int32Array(w*h),C=[];for(let i=0;i<w*h;i++)if(B[i]===1){let n=0,x0=w,x1=0,y0=h,y1=0,sx=0,sy=0,A=0;st[n++]=i;B[i]=2;while(n){const p=st[--n],x=p%w,y=p/w|0;A++;sx+=x;sy+=y;if(x<x0)x0=x;if(x>x1)x1=x;if(y<y0)y0=y;if(y>y1)y1=y;
+   if(x&&B[p-1]===1){B[p-1]=2;st[n++]=p-1}if(x<w-1&&B[p+1]===1){B[p+1]=2;st[n++]=p+1}if(y&&B[p-w]===1){B[p-w]=2;st[n++]=p-w}if(y<h-1&&B[p+w]===1){B[p+w]=2;st[n++]=p+w}}
+  const bw=x1-x0+1,bh=y1-y0+1,s=Math.sqrt(bw*bh);if(A>=6&&s<w/5&&bw/bh<2&&bh/bw<2)C.push({A,s,x:sx/A,y:sy/A,f:A/(bw*bh)})}
+ const M=[];for(const d of C)if(d.f>.45)for(const r of C)if(r!==d&&r.f<.75&&r.s/d.s>1.7&&r.s/d.s<3.2&&r.A/d.A>1.2&&r.A/d.A<4&&Math.hypot(r.x-d.x,r.y-d.y)<r.s*.14){M.push({x:(d.x+.5)*q,y:(d.y+.5)*q,s:r.s*q,A:r.A});break}
+ for(const m of M)for(let t=0;t<2;t++){const R=m.s*.27,x0=Math.max(0,m.x-R|0),x1=Math.min(W-1,m.x+R|0),y0=Math.max(0,m.y-R|0),y1=Math.min(H-1,m.y+R|0);let lo=255,hi=0;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const v=G[y*W+x];if(v<lo)lo=v;if(v>hi)hi=v}const c=lo+(hi-lo)*.75;let s=0,sx=0,sy=0;for(let y=y0;y<=y1;y++)for(let x=x0;x<=x1;x++){const v=c-G[y*W+x];if(v>0){s+=v;sx+=v*(x+.5);sy+=v*(y+.5)}}if(s){m.x=sx/s;m.y=sy/s}}
+ return M}
+function locate(G,W,H,quick){let seen=0;
+ for(const[t,th]of quick?[[1300,.72]]:[[1300,.8],[1300,.62],[800,.72],[600,.62],[2000,.7]]){const M=markers(G,W,H,t,th).sort((a,b)=>b.s-a.s).slice(0,12);seen=Math.max(seen,M.length);const Q=[];
+  for(let a=0;a<M.length;a++)for(let b=a+1;b<M.length;b++)for(let c=b+1;c<M.length;c++)for(let d=c+1;d<M.length;d++){const q=[M[a],M[b],M[c],M[d]],s=q.map(m=>m.s);if(Math.max(...s)/Math.min(...s)>1.8)continue;const cx=q.reduce((s,m)=>s+m.x,0)/4,cy=q.reduce((s,m)=>s+m.y,0)/4;q.sort((m,n)=>Math.atan2(m.y-cy,m.x-cx)-Math.atan2(n.y-cy,n.x-cx));let A=0;for(let i=0;i<4;i++){const m=q[i],n=q[(i+1)%4];A+=m.x*n.y-n.x*m.y}Q.push({q,A})}
+  Q.sort((a,b)=>b.A-a.A);
+  for(const{q}of Q.slice(0,120))for(let r=0;r<4;r++){const h=homography(MARK,[0,1,2,3].map(i=>{const m=q[(i+r)%4];return[m.x,m.y]}));if(!h)continue;const b=[];
+   for(let i=0;i<22;i++){let d=0;for(const e of[0,1])for(const u of[.3,.5,.7])for(const z of[.3,.5,.7]){const[x,y]=h(MX+(i*2+e+u)*MC,MY+z*MH);d+=(e?1:-1)*(G[(y|0)*W+(x|0)]||0)}b.push(d>0?1:0)}
+   const n=(s,l)=>b.slice(s,s+l).reduce((a,v)=>a*2+v,0);if((n(0,4)===7||n(0,4)===8)&&crc(b.slice(0,14))===n(14,8))return{h,v:n(0,4),m:n(4,2),k:n(6,8)}}}
+ throw new Error(seen<4?'marks:'+seen:'code')}
+const LIN=new Float32Array(256).map((_,i)=>Math.pow(i/255,2.2));
+const sampler=(G,W,H)=>(x,y)=>{const i=x-.5|0,j=y-.5|0;if(i<0||j<0||i>=W-1||j>=H-1)return 1;const u=x-.5-i,v=y-.5-j,p=j*W+i;return(LIN[G[p]]*(1-u)+LIN[G[p+1]]*u)*(1-v)+(LIN[G[p+W]]*(1-u)+LIN[G[p+W+1]]*u)*v};
+function read(G,W,H){const L=locate(G,W,H);if(L.v===8)return readGrains(G,W,H,L,sampler(G,W,H));const g=geo(L.m),used=Math.max(1,Math.min(L.k,g.data));L.k=g.data;const R=total(L.k),h=L.h;
+ const px=sampler(G,W,H);
+ const[a0,b0]=h(100,140),[a1,b1]=h(110,140),ppm=Math.hypot(a1-a0,b1-b0)/10;
+ // 左右の縦線で、行ごとの横ずれを測る
+ const bar=BARS.map(([x,w])=>{const o=[];for(let r=0;r<R;r++){const N=48,s=[];let hi=0,lo=1;for(let i=0;i<=N;i++){let v=0;for(const d of[-.4,-.2,0,.2,.4]){const q=h(x+w/2+(i/N-.5)*3.2,rowY(g,r)+d*g.p);v+=px(q[0],q[1])/5}s.push(v);if(v>hi)hi=v;if(v<lo)lo=v}const c=lo+(hi-lo)*.7;let m=0,z=0;s.forEach((v,i)=>{if(v<c){m+=c-v;z+=(c-v)*(i/N-.5)*3.2}});o.push(m?z/m:0)}
+  return o.map((_,i)=>{const t=o.slice(Math.max(0,i-4),i+5).sort((a,b)=>a-b);return t[t.length>>1]})});
+ const n=g.n,d=LEN/(n-1),V=Math.max(18,Math.min(40,Math.ceil(g.p*ppm*1.3))),D=new Float32Array(n),sw=Math.round(9/d),win=new Float32Array(V),segs=[],pos=[];let weak=0,con=0;
+ const line=(r)=>{const c=new Float32Array(n),y0=rowY(g,r),bl=bar[0][r],br=bar[1][r];let lost=0;
+  for(let i=0;i<n;i++){const x=X0+i*d,xx=x+bl+(br-bl)*(x-BARS[0][0])/(BARS[1][0]-BARS[0][0]),yb=y0+D[i],p=h(xx,yb-g.p/2),q=h(xx,yb+g.p/2);let hi=0,lo=1;
+   for(let j=0;j<V;j++){const t=(j+.5)/V,v=px(p[0]+(q[0]-p[0])*t,p[1]+(q[1]-p[1])*t);win[j]=v;if(v>hi)hi=v;if(v<lo)lo=v}
+   const cut=lo+(hi-lo)*(L.m===3?.42:.55);let m=0,z=0;for(let j=0;j<V;j++){const e=cut-win[j];if(e>0){m+=e;z+=e*((j+.5)/V-.5)}}con+=hi-lo;if(hi-lo<.06||!m){lost++;c[i]=i?c[i-1]:0}else c[i]=z/m*g.p}
+  return[c,lost]};
+ for(let r=0;r<R;r++){let c,lost;for(let t=0;t<(r?2:4);t++){[c,lost]=line(r);const s=smooth(c,sw);let mx=0;for(let i=0;i<n;i++){const e=Math.max(-.35*g.p,Math.min(.35*g.p,s[i]));D[i]+=e;c[i]-=s[i];mx=Math.max(mx,Math.abs(e))}if(mx<g.p*.06)break}
+  weak+=lost;segs.push(c.map(v=>v/(g.p*AMP)));const P=[];for(let i=0;i<=8;i++){const x=X0+LEN*i/8,j=Math.round(i/8*(n-1));P.push(h(x+bar[0][r],rowY(g,r)+D[j]))}pos.push(P)}
+ // 時計の溝の位相から、紙の反りによる横の歪みを測って戻す
+ const cks=clocks(L.k),wp=cks.map(r=>{const s=segs[r],a=new Float32Array(n),b=new Float32Array(n);for(let i=0;i<n;i++){const t=2*Math.PI*i*d/CK;a[i]=s[i]*Math.sin(t);b[i]=s[i]*Math.cos(t)}const w=Math.round(CK*2/d),A=smooth(a,w),B=smooth(b,w),o=new Float32Array(n);let last=0;for(let i=0;i<n;i++){if(Math.hypot(A[i],B[i])>.08)last=-Math.atan2(B[i],A[i])/2/Math.PI*CK;o[i]=last}return smooth(o,w)});
+ const fix=(s,r)=>{let j=0;while(j<cks.length-2&&cks[j+1]<=r)j++;const u=Math.max(0,Math.min(1,(r-cks[j])/(cks[j+1]-cks[j]))),o=new Float32Array(n);for(let i=0;i<n;i++){const x=Math.max(0,Math.min(n-1.001,i+(wp[j][i]*(1-u)+wp[j+1][i]*u)/d)),k=x|0,t=x-k,a=s[Math.max(0,k-1)],b=s[k],c=s[k+1],e=s[Math.min(n-1,k+2)];o[i]=b+.5*t*(c-a+t*(2*a-5*b+4*c-e+t*(3*(b-c)+e-a)))}return o};
+ for(let r=0;r<R;r++)segs[r]=fix(segs[r],r);
+ const fit=(()=>{const c=clock(g);let v=0;for(const r of cks){let a=0,b=0,z=0;for(let i=0;i<n;i++){a+=segs[r][i]*c[i];b+=segs[r][i]**2;z+=c[i]**2}v+=a/Math.sqrt(b*z+1e-9)}return v/cks.length})();
+ // 行をつなぐ:重なりの相関で継ぎ目を合わせる
+ const ov=g.n-g.hop,sh=Math.max(2,Math.round(.5/d)),y=new Float32Array(L.k*g.hop+ov+L.k*sh+n);let at=0,prev=null;const start=[];
+ for(let k=0;k<L.k;k++){const s=segs[rowOf(k)];if(prev){let best=0,bl=0;for(let l=-sh;l<=sh;l++){let a=0,b=0,c=0;for(let i=sh;i<ov-sh;i++){const p=prev[g.hop+i],q=s[i+l];a+=p*q;b+=p*p;c+=q*q}const z=a/Math.sqrt(b*c+1e-9);if(z>best){best=z;bl=l}}if(best<.6)bl=0;at+=g.hop-bl}
+  start.push(at);const e=Math.min(12,ov>>2);for(let i=e;i<n-(k<L.k-1?e:0);i++){const w=k?Math.max(0,Math.min(1,(i-e)/(ov-2*e))):1;y[at+i]=y[at+i]*(1-w)+s[i]*w}prev=s}
+ let x=y.slice(0,at+n);
+ // 1行目(既知の音)で紙とレンズの癖を測り、2行目(無音)で雑音を測る
+ const N=512,K=N/2+1,acc=s=>{const p=new Float64Array(K);let c=0;stft(s,N,(re,im)=>{for(let k=0;k<K;k++)p[k]+=re[k]**2+im[k]**2;c++;return null});return p.map(v=>v/c)},sm=(p,w)=>p.map((_,k)=>{let s=0,c=0;for(let i=Math.max(0,k-w);i<=Math.min(K-1,k+w);i++){s+=p[i];c++}return s/c});
+ const ns=sm(acc(segs[1]),5),X=sm(acc(chirp(g)),8),Y=sm(acc(segs[0]),8),eq=new Float32Array(K);for(let k=0;k<K;k++){const f=k*FS/N;eq[k]=f>g.b*1.02||f<100?0:1/Math.max(.14,Math.min(1.3,Math.sqrt(Math.max(0,Y[k]-ns[k])/(X[k]+1e-12))||0))}
+ const pg=new Float32Array(K).fill(1);let sS=0,sN=0;x=stft(x,N,(re,im)=>{const o=new Float32Array(K);for(let k=0;k<K;k++){const P=re[k]**2+im[k]**2;sS+=P*eq[k]**2;sN+=ns[k]*eq[k]**2;const w=Math.max(.06,1-1.8*ns[k]/(P+1e-12));pg[k]=Math.max(w,pg[k]*.55+w*.0);o[k]=eq[k]*pg[k]}return o});
+ x=curve(x,g.b,true);let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));if(pk)x=x.map(v=>v*.9/pk);
+ if(used<L.k){x=x.slice(0,Math.min(x.length,start[used-1]+n));const f=Math.min(400,x.length);for(let i=0;i<f;i++)x[x.length-1-i]*=i/f}
+ return{pcm:x,fs:FS,m:L.m,k:L.k,snr:10*Math.log10(Math.max(1,sS/(sN+1e-12))),fit,weak:weak/(n*R),ppm,start,hop:g.hop,n,pos:Array.from({length:L.k},(_,k)=>pos[rowOf(k)]),h}}
+return{gsec,setPhoto,spot,inkOf,thOf,LOOKS,locate,FS,MODES,geo,plan,draw,pdf,read,prepare}})();
+// ===== 針の楽器のエンジン。紙 = 音を ROWS 行に折り畳んだもの。針 = 紙の上を動く読み取り位置 =====
+class Engine{
+ constructor(sr){this.sr=sr;this.ROWS=44;this.buf=null;this.N=0;this.t=0;this.run=false;this.duck=0;this.ev=[];
+  this.T={n:1,gap:1,bpm:96,slice:.5,rate:1,mo:[0,0,0,0],iv:[0,0,0,0],spread:.6,puchi:.4,skip:0,rep:0,wow:0,drive:0,crush:0,ring:0,rf:180,comb:0,root:45,filt:0,phase:0,gate:0,pat:0xeeee,bleed:0,echo:0,room:.15,shim:0,vol:.9};
+  this.C={...this.T};this.num=['spread','wow','drive','crush','ring','rf','comb','filt','phase','gate','bleed','echo','room','shim','vol'];
+  this.H=[0,1,2,3].map(i=>({i,pos:0,dir:1,left:0,step:0,wait:0,cx:.5,cy:.5,old:0,od:1,fade:0,flen:1,hand:null,base:0,p0:0}));
+  const z=n=>new Float32Array(Math.ceil(n*sr)+8);
+  this.tick=0;this.tk=0;this.hl=0;this.hr=0;this.hc=0;this.rp=0;this.lfo=0;this.s=new Float32Array(8);this.ap=new Float32Array(12);this.pf=[0,0];
+  this.cb=[0,1,2,3].map(()=>({b:z(.06),i:0,d:200,lp:0}));this.gr=z(2);this.gi=0;this.grains=Array.from({length:6},()=>({a:0,l:0,p:0,r:1,pan:0}));
+  this.dl=z(2.2);this.dr=z(2.2);this.di=0;this.dt=sr*.4;this.dlp=[0,0];
+  this.fd=[.0297,.0371,.0411,.0437,.0533,.0617,.0683,.0797].map(s=>({b:z(s*1.6),n:Math.round(s*1.6*sr),i:0,lp:0}));
+  this.sh=z(.12);this.si=0;this.sp=0;this.env=0;this.g=1;this.dc=new Float32Array(4);this.ge=1}
+ load(b){this.buf=b;this.N=b.length;this.hop=this.N/this.ROWS;for(const h of this.H){h.pos=h.pos%this.N;h.fade=0}this.start()}
+ set(o,hard){Object.assign(this.T,o);if(hard){this.duck=this.sr*.22|0;this.start()}}
+ beat(){return this.sr*60/this.T.bpm}
+ start(){const T=this.T;for(const h of this.H){h.step=0;h.left=0;h.wait=Math.round(h.i*T.gap*this.beat());h.fresh=true;if(!h.keep){h.cx=.5;h.cy=.5}h.base=T.mo[h.i]===1?this.N-1:0}}
+ // 指:紙の上の点 (x,y) 0..1
+ touch(i,x,y,down){const h=this.H[i],p=(Math.min(this.ROWS-1,y*this.ROWS|0)+x)*this.hop;if(down){h.hand={x,y,p,t:0};h.wait=0;h.left=0;h.cx=x;h.cy=y;h.step=0;for(const k of this.H)if(k!==h&&!k.hand&&k.i<this.T.n&&i===0){k.wait=Math.round(k.i*this.T.gap*this.beat());k.cx=x;k.cy=y;k.jump=p;k.left=0;k.step=0}}
+  else if(h.hand)h.hand={x,y,p,t:h.hand.t}}
+ lift(i){const h=this.H[i];if(h.hand){h.jump=null;h.hand=null;h.left=0;h.step=1}}
+ go(h,p,dir,len,jump){p=((p%this.N)+this.N)%this.N;if(jump){h.old=h.pos;h.od=h.dir;h.flen=h.fade=Math.max(6,Math.round(this.sr*(.006*(1-this.T.puchi)**2+.00015)));if(this.T.puchi>.02){this.tick+=(Math.random()<.5?-1:1)*this.T.puchi*(.16+Math.random()*.3)}this.flush(h);h.p0=p}else if(dir!==h.dir)this.flush(h);h.pos=p;h.dir=dir;h.left=Math.max(32,len|0)}
+ flush(h){if(h.p0!==h.pos)this.ev.push(h.i,h.p0,h.pos);h.p0=h.pos}
+ next(h){const T=this.T,R=this.ROWS,hop=this.hop,sl=T.slice*this.beat(),rt=this.rate(h),m=T.mo[h.i],s=h.step++,rnd=Math.random;
+  if(h.hand){h.hand.t++;return this.go(h,h.hand.p,m===1?-1:1,sl*.5,true)}
+  if(h.jump!=null){const p=h.jump;h.jump=null;h.fresh=false;return this.go(h,p,m===1?-1:1,sl,true)}
+  if(s&&rnd()<T.rep){const L=sl*[.5,.5,.25,1][rnd()*4|0];return this.go(h,h.seg??h.pos,h.dir,L,true)}
+  if(rnd()<T.skip&&m<3){const p=h.pos+(rnd()*2-1)*hop*5;h.seg=p;return this.go(h,p,h.dir,sl,true)}
+  if(m<2){const d=m?-1:1;if(h.fresh){h.fresh=false;h.seg=h.base;return this.go(h,h.base,d,sl,true)}h.seg=h.pos;return this.go(h,h.pos,d,sl,h.dir!==d)}
+  if(m===2){const r=((s+(h.cy*R|0)*(h.cy!==.5))%R),d=r%2?-1:1;h.seg=(r+(d>0?0:.9999))*hop;return this.go(h,h.seg,d,hop/rt,true)}
+  let x,y,d=1;const q=s+h.i*3;
+  if(m===3){x=h.cx;y=(h.cy+s/R)%1}
+  else if(m===4){x=(h.cx+s*.043)%1;y=(h.cy+s/R)%1}
+  else if(m===5){const t=(q%56)/56,a=t*Math.PI*9;x=.5+.48*(1-t)*Math.cos(a);y=.5+.48*(1-t)*Math.sin(a);d=Math.sin(a)>0?-1:1}
+  else if(m===6){const a=q/12*2*Math.PI;x=h.cx+.2*Math.cos(a);y=h.cy+.16*Math.sin(a);d=Math.sin(a)>0?-1:1}
+  else if(m===7){const a=q*.196;x=.5+.47*Math.sin(3*a+.6*h.i);y=.5+.47*Math.sin(2*a);d=Math.cos(3*a+.6*h.i)>0?1:-1}
+  else{x=rnd();y=rnd();d=rnd()<.3?-1:1}
+  x=Math.min(.97,Math.max(0,x));y=Math.min(.999,Math.max(0,y));h.seg=((y*R|0)+x)*hop;this.go(h,h.seg,d,sl,true)}
+ rate(h){return this.T.rate*2**(this.T.iv[h.i]/12)}
+ rd(p){const N=this.N;if(p<0)p+=N;else if(p>=N)p-=N;const i=p|0,f=p-i,b=this.buf;return b[i]*(1-f)+b[i+1<N?i+1:0]*f}
+ process(L,R,n){const sr=this.sr,T=this.T,C=this.C,H=this.H,TAU=6.283185307;
+  if(!this.buf){L.fill(0);R.fill(0);return}
+  for(let k=0;k<n;k++){
+   if((k&31)===0){for(const q of this.num)C[q]+=(T[q]-C[q])*(q==='rf'?.01:.03);const w=this.t/sr;this.wm=1+C.wow*(.035*Math.sin(TAU*.55*w)+.012*Math.sin(TAU*6.7*w)+.02*Math.sin(TAU*.13*w));this.lfo=Math.sin(TAU*.19*w);
+    const f=C.filt,a=Math.abs(f),lf=1+.35*a*Math.sin(TAU*.27*w);const fc=(f<0?14000*Math.pow(.018,a):30*Math.pow(130,a))*lf;this.fg=Math.tan(Math.PI*Math.min(.45,fc/sr));this.fk=2-1.45*Math.min(1,a*1.2);this.fa=Math.min(1,a*8);
+    const pf=250*Math.pow(18,.5+.5*Math.sin(TAU*.23*w)),tn=Math.tan(Math.PI*Math.min(.45,pf/sr));this.pa=(tn-1)/(tn+1);
+    const st=Math.floor(this.t/(this.beat()/4))&15;this.gt=(T.pat>>st&1)?1:1-C.gate;
+    const ch=[0,7,12,16];for(let c=0;c<4;c++)this.cb[c].d=Math.max(20,sr/(440*2**((T.root+12+ch[c]-69)/12)));
+    this.dg=this.beat()*.75;while(this.dg>sr*2)this.dg/=2;this.dt+=(this.dg-this.dt)*.02}
+   this.t++;let l=0,r=0;
+   if(this.run){const nn=T.n,gn=1/Math.sqrt(nn);
+    for(let i=0;i<4;i++){const h=H[i];if(i>=nn&&!h.hand){h.p0=h.pos;continue}if(h.wait>0){h.wait--;h.p0=h.pos;continue}if(h.left--<=0)this.next(h);const rt=this.rate(h)*this.wm;let v=this.rd(h.pos);
+     if(h.fade>0){const u=h.fade/h.flen;v=v*(1-u)+this.rd(h.old)*u;h.old+=rt*h.od;if(h.old<0)h.old+=this.N;else if(h.old>=this.N)h.old-=this.N;h.fade--}
+     h.pos+=rt*h.dir;if(h.pos>=this.N){this.flush(h);h.pos-=this.N;h.p0=h.pos}else if(h.pos<0){this.flush(h);h.pos+=this.N;h.p0=h.pos}
+     const pn=nn<2?0:(i%2?1:-1)*(i<2?1:.5)*C.spread;l+=v*gn*(1-Math.max(0,pn));r+=v*gn*(1+Math.min(0,pn))}}
+   // 針の「プチ」
+   if(this.tick){this.tk=this.tk*.55+this.tick;this.tick*=.62;if(Math.abs(this.tick)<1e-4)this.tick=0;l+=this.tk*.6;r+=this.tk*.5}else this.tk=0;
+   if(C.drive>.003){const g=1+C.drive*C.drive*26,q=1/(1+C.drive*1.7);l=Math.tanh(l*g+C.drive*.12)*q;r=Math.tanh(r*g+C.drive*.12)*q}
+   if(C.crush>.003){this.hc-=1;if(this.hc<=0){this.hc+=1+C.crush*C.crush*42;const s=Math.pow(2,1+11*(1-C.crush)**1.3);this.hl=Math.round(l*s)/s;this.hr=Math.round(r*s)/s}const m=Math.min(1,C.crush*5);l+=(this.hl-l)*m;r+=(this.hr-r)*m}
+   if(C.ring>.003){this.rp+=C.rf/sr;if(this.rp>1)this.rp-=1;const s=Math.sin(TAU*this.rp);l*=1-C.ring+C.ring*s*1.5;r*=1-C.ring+C.ring*Math.cos(TAU*this.rp)*1.5}
+   if(C.comb>.003){let a=0,b=0;const x=(l+r)*.09;for(let c=0;c<4;c++){const q=this.cb[c],Z=q.b.length;let p=q.i-q.d;if(p<0)p+=Z;const i=p|0,f=p-i,v=q.b[i]*(1-f)+q.b[(i+1)%Z]*f;q.lp+=(v-q.lp)*.55;q.b[q.i]=x+q.lp*.985;if(++q.i>=Z)q.i=0;if(c&1){a+=v;b+=v*.5}else{b+=v;a+=v*.5}}l=l*(1-C.comb*.75)+a*C.comb;r=r*(1-C.comb*.75)+b*C.comb}
+   if(this.fa>.02){const s=this.s,g=this.fg,kk=this.fk,d=1/(1+g*(g+kk));for(let c=0;c<2;c++){const x=c?r:l,o=c*2,hp=(x-(kk+g)*s[o]-s[o+1])*d,bp=g*hp+s[o];s[o]=g*hp+bp;const lp=g*bp+s[o+1];s[o+1]=g*bp+lp;const y=C.filt<0?lp:hp;if(c)r+=(y-r)*this.fa;else l+=(y-l)*this.fa}}
+   if(C.phase>.003){const a=this.ap,p=this.pa;for(let c=0;c<2;c++){let x=(c?r:l)+this.pf[c]*.6*C.phase;for(let j=0;j<6;j++){const y=p*x+a[c*6+j];a[c*6+j]=x-p*y;x=y}this.pf[c]=x;if(c)r=r*(1-.5*C.phase)+x*.5*C.phase;else l=l*(1-.5*C.phase)+x*.5*C.phase}}
+   this.ge+=(this.gt-this.ge)*.006;if(C.gate>.003){l*=this.ge;r*=this.ge}
+   // にじみ:少し前の音を粒にして重ねる
+   const G=this.gr,GZ=G.length;G[this.gi]=(l+r)*.5;if(C.bleed>.003){let a=0,b=0;for(const q of this.grains){if(q.a>=q.l){q.a=0;q.l=sr*(.12+Math.random()*.4)|0;q.r=[1,1,.5,2,1.498,-1][Math.random()*6|0];q.p=this.gi-sr*(q.r>1?q.r*.55:.2+Math.random()*1.1);q.pan=Math.random()}let p=q.p%GZ;if(p<0)p+=GZ;const e=Math.sin(Math.PI*q.a/q.l),v=G[p|0]*e*e;q.p+=q.r;q.a++;a+=v*(1-q.pan);b+=v*q.pan}l=l*(1-C.bleed*.55)+a*C.bleed*1.1;r=r*(1-C.bleed*.55)+b*C.bleed*1.1}if(++this.gi>=GZ)this.gi=0;
+   const alive=this.duck>0?(this.duck--,.0):1;
+   {const Z=this.dl.length;let p=this.di-this.dt;if(p<0)p+=Z;const i=p|0,f=p-i,j=(i+1)%Z,a=this.dl[i]*(1-f)+this.dl[j]*f,b=this.dr[i]*(1-f)+this.dr[j]*f;this.dlp[0]+=(a-this.dlp[0])*.4;this.dlp[1]+=(b-this.dlp[1])*.4;const fb=(.3+.52*C.echo)*alive;this.dl[this.di]=(l+r)*.5+this.dlp[1]*fb;this.dr[this.di]=this.dlp[0]*fb;if(++this.di>=Z)this.di=0;const w=C.echo*.8*alive;l+=a*w;r+=b*w}
+   {const F=this.fd,o=[0,0,0,0,0,0,0,0];let s=0;for(let i=0;i<8;i++){const q=F[i],v=q.b[q.i];q.lp+=(v-q.lp)*(.62-.25*C.room);o[i]=q.lp;s+=q.lp}s*=.25;
+    // きらめき:残響を1オクターブ上げて戻す
+    const S=this.sh,SZ=S.length;S[this.si]=(o[0]+o[3])*.6;let u=0;if(C.shim>.003){this.sp+=1/(sr*.1);if(this.sp>=1)this.sp-=1;for(let c=0;c<2;c++){const ph=(this.sp+c*.5)%1;let p=this.si-(1-ph)*sr*.1;if(p<0)p+=SZ;u+=S[p|0]*Math.sin(Math.PI*ph)}u*=C.shim*.55}if(++this.si>=SZ)this.si=0;
+    const fb=(.62+.35*C.room)*alive,x=(l+r)*.32;for(let i=0;i<8;i++){const q=F[i];q.b[q.i]=(o[i]-s)*fb+(i&1?l*.36:r*.36)+(i<4?u:-u)*.5;if(++q.i>=q.n)q.i=0}
+    const w=C.room*1.05*alive+C.shim*.25*alive;l=l*(1-C.room*.35)+(o[0]+o[2]-o[4]+o[6])*w*.6;r=r*(1-C.room*.35)+(o[1]+o[3]-o[5]+o[7])*w*.6}
+   const d=this.dc;let a=l-d[0]+.9985*d[1];d[0]=l;d[1]=a;let b=r-d[2]+.9985*d[3];d[2]=r;d[3]=b;
+   const e=Math.max(Math.abs(a),Math.abs(b));this.env=e>this.env?e:this.env*.99985;const tg=Math.min(2.2,.72/(this.env+.05));this.g+=(tg-this.g)*(tg<this.g?.02:.00004);
+   a=Math.tanh(a*this.g*1.05)*C.vol;b=Math.tanh(b*this.g*1.05)*C.vol;if(!(a===a&&b===b)){this.reset();a=b=0}L[k]=a;R[k]=b}}
+ reset(){for(const q of this.fd){q.b.fill(0);q.lp=0}for(const q of this.cb){q.b.fill(0);q.lp=0}this.dl.fill(0);this.dr.fill(0);this.s.fill(0);this.ap.fill(0);this.pf=[0,0];this.dc.fill(0);this.env=0;this.g=1;this.gr.fill(0);this.sh.fill(0);this.dlp=[0,0]}
+ events(){for(const h of this.H)if(this.run&&(h.i<this.T.n||h.hand)&&h.wait<=0)this.flush(h);const e=this.ev;this.ev=[];return e}
+}
+// 動き: 0順走 1逆走 2折り返し 3縦断 4斜め 5渦 6円 7リサジュー 8跳躍
+const MO=['順走','逆走','折り返し','縦断','斜め','渦','円','八の字','跳躍'];
+const FX=[['wow','反り'],['drive','焦げ'],['crush','粗刷り'],['ring','鈴'],['comb','共鳴'],['filt','曇り ↔ 透け'],['phase','ゆらぎ'],['gate','刻み'],['bleed','にじみ'],['echo','こだま'],['room','余白'],['shim','きらめき']];
+const pick=a=>a[Math.random()*a.length|0],rr=(a,b)=>a+Math.random()*(b-a);
+const WORLDS=[
+ ['氷原',()=>({n:3,mo:[1,1,5],iv:[0,12,7],gap:2,slice:2,rate:.5,bpm:rr(60,80),puchi:.05,room:.85,shim:.8,filt:.25})],
+ ['故障',()=>({n:2,mo:[8,8],iv:[0,-12],gap:.5,slice:.25,rate:1,bpm:rr(110,150),puchi:.9,rep:.55,crush:.45,gate:.3})],
+ ['教会',()=>({n:4,mo:[0,1,0,1],iv:[0,7,-12,12],gap:4,slice:4,rate:.5,bpm:rr(50,66),puchi:0,room:1,bleed:.4,filt:-.25})],
+ ['工場',()=>({n:2,mo:[3,4],iv:[0,-12],gap:.75,slice:.25,rate:1,bpm:rr(118,138),puchi:.7,drive:.65,gate:.85,comb:.35,pat:pick([0xb6db,0x9249,0xeaea])})],
+ ['水底',()=>({n:3,mo:[1,6,0],iv:[-12,0,-5],gap:1.5,slice:1,rate:.75,bpm:rr(66,84),puchi:.05,filt:-.72,wow:.7,phase:.7,room:.6,echo:.4})],
+ ['古いラジオ',()=>({n:1,mo:[0],iv:[0],gap:1,slice:1,rate:1,bpm:88,puchi:1,skip:.22,filt:.55,crush:.38,wow:.65,drive:.35})],
+ ['万華鏡',()=>({n:4,mo:[7,7,5,5],iv:[0,7,12,-12],gap:.25,slice:.25,rate:1,bpm:rr(96,124),puchi:.25,spread:1,echo:.55,phase:.4,room:.3})],
+ ['心拍',()=>({n:2,mo:[6,6],iv:[-12,0],gap:.5,slice:.5,rate:.75,bpm:rr(64,78),puchi:.6,drive:.4,filt:-.5,gate:1,pat:0x0303,room:.35})],
+ ['亡霊',()=>({n:3,mo:[1,2,1],iv:[0,3,-9],gap:1.33,slice:1.5,rate:.5,bpm:70,puchi:.1,bleed:.95,ring:.18,rf:rr(40,120),room:.8,wow:.4})],
+ ['星屑',()=>({n:4,mo:[8,5,8,7],iv:[12,19,24,12],gap:.33,slice:.125,rate:1,bpm:rr(84,112),puchi:.15,spread:1,echo:.7,shim:.7,room:.7,filt:.4})],
+ ['渦潮',()=>({n:2,mo:[5,5],iv:[0,-12],gap:2,slice:.25,rate:1,bpm:rr(120,150),puchi:.3,phase:.9,echo:.5,comb:.25,filt:-.2})],
+ ['鐘楼',()=>({n:2,mo:[3,8],iv:[0,12],gap:1.5,slice:.5,rate:1,bpm:rr(72,96),puchi:.8,comb:1,root:pick([40,43,45,48,50]),room:.75,echo:.3})],
+ ['虫の群れ',()=>({n:4,mo:[6,8,6,8],iv:[12,24,17,19],gap:.12,slice:.0625,rate:1.5,bpm:rr(110,140),puchi:.5,ring:.65,rf:rr(300,1100),spread:1,filt:.3,echo:.25})],
+ ['砂嵐',()=>({n:3,mo:[4,8,1],iv:[-12,0,-24],gap:.5,slice:.5,rate:1,bpm:rr(90,120),puchi:.6,crush:.75,drive:.6,bleed:.5,room:.3,filt:-.3})],
+ ['合わせ鏡',()=>({n:2,mo:[0,1],iv:[0,0],gap:0,slice:1,rate:1,bpm:rr(80,110),puchi:.2,spread:1,echo:.45,room:.35})],
+ ['踊り場',()=>({n:3,mo:[2,3,4],iv:[0,12,-12],gap:.75,slice:.25,rate:1,bpm:rr(124,140),puchi:.55,rep:.25,gate:.6,pat:pick([0xaeae,0xdddd,0xb5b5]),echo:.4,drive:.25})],
+ ['眠り',()=>({n:2,mo:[1,0],iv:[-12,-5],gap:3,slice:4,rate:.25,bpm:56,puchi:0,room:.9,shim:.45,bleed:.6,filt:-.55,wow:.35})],
+ ['針飛び',()=>({n:1,mo:[0],iv:[0],gap:1,slice:.25,rate:1,bpm:rr(100,130),puchi:1,skip:.35,rep:.4,echo:.35,room:.15})]];
+const BASE={n:1,gap:1,bpm:96,slice:1,rate:1,spread:.6,puchi:.4,skip:0,rep:0,wow:0,drive:0,crush:0,ring:0,rf:180,comb:0,root:45,filt:0,phase:0,gate:0,pat:0xeeee,bleed:0,echo:0,room:.12,shim:0};
+function world(i){const o={...BASE,...WORLDS[i][1]()},c=(v,a,b)=>Math.min(b,Math.max(a,v));o.mo=[...o.mo,0,1,3,8].slice(0,4);o.iv=[...o.iv,0,7,12,-12].slice(0,4);
+ for(const[k]of FX)if(o[k])o[k]=c(o[k]+rr(-.13,.13),k==='filt'?-1:0,1);if(Math.random()<.45){const k=pick(FX)[0];if(!o[k])o[k]=k==='filt'?rr(-.6,.5):rr(.25,.7)}
+ if(Math.random()<.3)o.mo[pick([0,1].slice(0,o.n))]=Math.random()*9|0;o.bpm=Math.round(o.bpm);return o}
+</script>
+<script>
+{
+const $=i=>document.getElementById(i),COL=['#d3203a','#1f5fbf','#b07a00','#0b7a50'],say=(b,t)=>{$('wn').textContent=b;$('wd').textContent=t},wait=ms=>new Promise(r=>setTimeout(r,ms));
+let S={...BASE,mo:[0,1,3,8],iv:[0,0,12,-12],name:'紙針'},sel=0,AC=null,eng=null,send=null,mono=null,sr0=48000,on=false,hist=[],lastW=-1,cap=null;
+const use=v=>{try{if(navigator.audioSession)navigator.audioSession.type=v}catch{}};
+
+// ---- 音の出口。AudioWorklet が使えない所では同じエンジンを別の方法で動かす ----
+let ready=null;
+function audio(){if(AC?.state!=='running')AC?.resume?.().catch(()=>{});return ready??=(async()=>{use('playback');AC=new(window.AudioContext||window.webkitAudioContext)({latencyHint:'interactive'});AC.resume().catch(()=>{});
+ try{const code=Engine.toString()+`;registerProcessor('needle',class extends AudioWorkletProcessor{constructor(){super();this.e=new Engine(sampleRate);this.c=0;this.rec=false;this.port.onmessage=({data:[k,...a]})=>{if(k==='run')this.e.run=a[0];else if(k==='rec')this.rec=a[0];else this.e[k](...a)}}process(_,o){const[L,R]=o[0];this.e.process(L,R||L,L.length);if(this.rec)this.port.postMessage(['pcm',L.slice(),R.slice()]);if(++this.c%6===0){const v=this.e.events();if(v.length)this.port.postMessage(['ev',v])}return true}})`,u=URL.createObjectURL(new Blob([code],{type:'text/javascript'}));await AC.audioWorklet.addModule(u);const n=new AudioWorkletNode(AC,'needle',{outputChannelCount:[2]});n.connect(AC.destination);n.port.onmessage=({data})=>data[0]==='ev'?trail(data[1]):cap?.push([data[1],data[2]]);send=(...a)=>n.port.postMessage(a)}
+ catch(e){console.info('worklet unavailable, using fallback');const x=new Engine(AC.sampleRate),n=AC.createScriptProcessor(1024,1,2);let rec=false;n.onaudioprocess=ev=>{const L=ev.outputBuffer.getChannelData(0),R=ev.outputBuffer.getChannelData(1);x.process(L,R,L.length);if(rec)cap?.push([L.slice(),R.slice()]);trail(x.events())};n.connect(AC.destination);audio.keep=n;send=(k,...a)=>{if(k==='run')x.run=a[0];else if(k==='rec')rec=a[0];else x[k](...a)}}
+ load();send('set',par(),true)})()}
+const par=()=>{const{name,...o}=S;return o};
+function load(){if(!send)return;const r=AC.sampleRate/sr0,n=Math.floor(mono.length*r),b=new Float32Array(n);for(let i=0;i<n;i++){const p=i/r,k=p|0,f=p-k;b[i]=mono[k]*(1-f)+(mono[k+1]||0)*f}send('load',b)}
+async function run(v){await audio();on=v;send('run',v);$('play').querySelector('path').setAttribute('d',v?'M4 4h10v10H4z':'M5 3l10 6-10 6z');$('play').querySelector('span').textContent=v?'止める':'鳴らす'}
+
+// ---- 見本:ピアノ風の和音と粒 ----
+function sample(){sr0=24000;const F=sr0,x=new Float32Array(F*10),nt=(t,m,g,d)=>{const s=t*F|0,f=440*2**((m-69)/12),n=Math.min(x.length-s,d*F|0);for(let i=0;i<n;i++){const u=i/F,e=Math.min(1,u*350)*Math.exp(-u*3.6/d);let v=0;for(let k=1;k<9;k++)v+=Math.sin(6.28318*f*k*(1+k*k*.0002)*u)*Math.exp(-u*k*1.7)/k**1.25;x[s+i]+=v*g*e}},ch=[[41,56,60,63,67],[37,53,56,60,63],[44,55,60,63,70],[39,55,58,62,65]];
+ let z=5;const rnd=()=>(z=z*16807%2147483647)/2147483647;for(let b=0;b<4;b++){const t=b*2.5+.03,c=ch[b];nt(t,c[0],.42,2.4);[1,2,3,4,3,2,4,1].forEach((k,i)=>nt(t+i*.3125,c[k]+(i%3===2?12:0),.2+rnd()*.1,1.5));for(let i=0;i<8;i++){const s=(t+i*.3125+.156)*F|0,g=i%4===1?.3:.07;for(let k=0;k<F*.09;k++)if(s+k<x.length)x[s+k]+=(rnd()-.5)*g*Math.exp(-k/F*(g>.2?45:110))}}return x}
+
+// ---- 紙:音を44行に折り畳んで溝として描く ----
+const ROWS=44;let W=0,H=0,D=1,wave=[],bins=0;const G=$('g').getContext('2d'),O=$('o').getContext('2d');
+const PX=.03,PY=.035,X=u=>W*(PX+u*(1-2*PX)),Y=r=>H*(PY+(r+.5)/ROWS*(1-2*PY));
+function fold(){bins=Math.max(160,Math.min(900,W/D/1.1|0));const n=ROWS*bins,k=mono.length/n;let pk=1e-6;for(const v of mono)pk=Math.max(pk,Math.abs(v));wave=new Float32Array(n+1);for(let i=0;i<n;i++){let m=0;const e=(i+1)*k|0,st=Math.max(1,k/40|0);for(let j=i*k|0;j<e;j+=st)if(Math.abs(mono[j])>Math.abs(m))m=mono[j];wave[i]=Math.sign(m)*Math.pow(Math.abs(m)/pk,.7)}}
+function line(c,r,a,b){const A=H*(1-2*PY)/ROWS*.62,i0=Math.max(0,Math.floor(a*bins)),i1=Math.min(bins-1,Math.ceil(b*bins));for(let i=i0;i<=i1;i++){const x=X(i/bins),y=Y(r)+wave[r*bins+i]*A;i===i0?c.moveTo(x,y):c.lineTo(x,y)}}
+function size(){const p=$('paper');D=Math.min(2,devicePixelRatio||1);const w=p.clientWidth*D|0,h=p.clientHeight*D|0;if(!w||(w===W&&h===H))return;W=w;H=h;for(const i of['g','o']){$(i).width=w;$(i).height=h}paint()}
+function paint(){if(!W||!mono)return;fold();G.fillStyle='#fff';G.fillRect(0,0,W,H);G.strokeStyle='#30383c';G.lineWidth=D*.9;G.lineJoin='round';G.beginPath();for(let r=0;r<ROWS;r++)line(G,r,0,1);G.stroke()}
+let segs=[],heads=[null,null,null,null],size_n=1;
+function trail(v){size_n=mono.length*(AC?AC.sampleRate/sr0:1);for(let i=0;i<v.length;i+=3)segs.push([v[i],v[i+1]/size_n*ROWS,v[i+2]/size_n*ROWS]);if(segs.length>900)segs.splice(0,segs.length-900)}
+function frame(){requestAnimationFrame(frame);if(!W)return;O.globalCompositeOperation='destination-out';O.fillStyle='rgba(0,0,0,.055)';O.fillRect(0,0,W,H);O.globalCompositeOperation='source-over';O.lineCap='round';
+ for(const[i,a,b]of segs){let p=Math.min(a,b),q=Math.max(a,b);O.strokeStyle=COL[i];O.lineWidth=D*2.6;O.beginPath();while(p<q){const r=Math.min(ROWS-1,p|0),e=Math.min(q,r+1);line(O,r,p-r,e-r);if(e<=p)break;p=e}O.stroke();heads[i]=[Math.min(ROWS-.0001,Math.max(0,b)),performance.now()]}segs=[];
+ for(let i=0;i<4;i++){const h=heads[i];if(!h||performance.now()-h[1]>160)continue;const r=h[0]|0,x=X(h[0]-r),y=Y(r);O.fillStyle=COL[i];O.beginPath();O.arc(x,y,D*5,0,7);O.fill();O.fillRect(x-D*.75,y-D*13,D*1.5,D*26)}}
+
+// ---- 操作部 ----
+const ICON=['M3 8h24M23 4l4 4-4 4M3 18h24M23 14l4 4-4 4','M27 8H3M7 4L3 8l4 4M27 18H3M7 14l-4 4 4 4','M3 6h22q4 0 4 4t-4 4H6q-4 0-4 4t4 4h21','M15 2v21M10 18l5 5 5-5M12 6h6M12 11h6','M4 3l21 20M25 16v7h-7','M15 13q3-3 4 1t-5 5-8-5 6-10 13 3 1 13','M15 3a10 10 0 1 1-8 4M7 2v5h5','M15 13C6 0 0 8 4 14s11-1 11-1 7-11 11-5-2 18-11 5','M4 20l6-9M10 11l5 11M15 22l5-17M20 5l6 12'];
+$('needles').innerHTML=COL.map((c,i)=>`<button id="nd-${i}"><i style="background:${c}"></i>${i+1}</button>`).join('');
+$('mo').innerHTML=MO.map((n,i)=>`<button id="mo-${i}"><svg viewBox="0 0 30 26"><path d="${ICON[i]}"/></svg>${n}</button>`).join('');
+const pc=v=>Math.round(v*100)+'',SLC=[.0625,.125,.25,.5,1,2,4],RT=[.25,.5,.75,1,1.5,2],near=(a,v)=>a.reduce((b,x,i)=>Math.abs(x-v)<Math.abs(a[b]-v)?i:b,0);
+const C1=[['gap','針の時間差',0,4,.01,v=>v.toFixed(2)+'拍'],['iv','この針の高さ',-24,24,1,v=>(v>0?'+':'')+v],['rate','全体の速さ',0,5,1,v=>'×'+RT[v],RT],['slice','ひと針の長さ',0,6,1,v=>['1/64','1/32','1/16','1/8','1拍','2拍','4拍'][v],SLC],['bpm','テンポ',40,180,1,v=>v+''],['puchi','プチ',0,1,.01,pc],['skip','針飛び',0,1,.01,pc],['rep','足踏み',0,1,.01,pc]],C2=FX.map(([k,n])=>[k,n,k==='filt'?-1:0,1,.01,k==='filt'?v=>(v>0?'+':'')+pc(v):pc]);
+const ctl=(a,to)=>{$(to).innerHTML=a.map(([k,n,lo,hi,st])=>`<label><span>${n}<output id="v-${k}"></output></span><input type="range" id="k-${k}" min="${lo}" max="${hi}" step="${st}"></label>`).join('');for(const[k,,,,,f,L]of a)$('k-'+k).oninput=e=>{const v=+e.target.value;if(k==='iv')S.iv[sel]=v;else S[k]=L?L[v]:v;$('v-'+k).textContent=f(v);push()}};
+ctl(C1,'s1');ctl(C2,'s2');
+function sync(){for(const[k,,,,,f,L]of[...C1,...C2]){const r=k==='iv'?S.iv[sel]:S[k],v=L?near(L,r):r;$('k-'+k).value=v;$('v-'+k).textContent=f(v)}for(let i=0;i<4;i++){const b=$('nd-'+i);b.setAttribute('aria-pressed',i===sel);b.style.opacity=i<S.n?1:.42;b.setAttribute('aria-label',`針${i+1}${i<S.n?'':'(休み)'}`)}MO.forEach((_,i)=>$('mo-'+i).setAttribute('aria-pressed',S.mo[sel]===i));$('undo').disabled=!hist.length}
+const push=hard=>send?.('set',par(),hard),copy=o=>JSON.parse(JSON.stringify(o));
+const about=()=>{const m=[...new Set(S.mo.slice(0,S.n).map(i=>MO[i]))].join('と'),f=FX.map(([k,n])=>[Math.abs(S[k]),k==='filt'?(S.filt<0?'曇り':'透け'):n]).filter(a=>a[0]>.2).sort((a,b)=>b[0]-a[0]).slice(0,3).map(a=>a[1]);return`針${S.n}本・${m}${f.length?'・'+f.join('・'):''}`};
+function change(o,turn=true){hist.push(copy(S));if(hist.length>40)hist.shift();S={...S,...copy(o)};if(sel>=S.n)sel=0;sync();say(S.name,about());push(true);if(turn){const p=$('paper');p.classList.remove('turn');void p.offsetWidth;p.classList.add('turn');O.clearRect(0,0,W,H)}save()}
+let bag=[];function shake(){if(!bag.length)bag=WORLDS.map((_,i)=>i).sort(()=>Math.random()-.5);let i=bag.pop();if(i===lastW&&bag.length)i=bag.pop();lastW=i;return{...world(i),name:WORLDS[i][0]}}
+$('go').onclick=async()=>{const o=shake();await audio();change(o);if(!on)run(true)};
+const FXK=[...FX.map(f=>f[0]),'rf','root','pat'],MOK=['n','mo','iv','gap','slice','rate','bpm','puchi','skip','rep','spread'],only=(o,k)=>Object.fromEntries(k.map(a=>[a,o[a]]));
+$('fxr').onclick=async()=>{await audio();const o=shake();change({...only(o,FXK),name:o.name+'の効果'},false);if(!on)run(true)};
+$('mor').onclick=async()=>{await audio();const o=shake();change({...only(o,MOK),name:o.name+'の針'},false);if(!on)run(true)};
+$('clr').onclick=()=>change({...BASE,mo:[0,1,3,8],iv:[0,0,0,0],name:'素の音'});
+$('undo').onclick=()=>{if(!hist.length)return;S=hist.pop();if(sel>=S.n)sel=0;sync();say(S.name,about());push(true);save()};
+$('play').onclick=()=>run(!on);
+for(let i=0;i<4;i++)$('nd-'+i).onclick=()=>{if(i>=S.n)S.n=i+1;else if(i===sel&&i===S.n-1&&i>0){S.n=i;sel=i-1;sync();say(S.name,about());push();return}sel=i;sync();say(S.name,about());push()};
+MO.forEach((_,i)=>$('mo-'+i).onclick=()=>{S.mo[sel]=i;sync();say(S.name,about());push(true)});
+
+// ---- 紙に触れる ----
+const P=$('paper'),fing=new Map;const at=e=>{const b=P.getBoundingClientRect();return[Math.min(.999,Math.max(0,((e.clientX-b.left)/b.width-PX)/(1-2*PX))),Math.min(.999,Math.max(0,((e.clientY-b.top)/b.height-PY)/(1-2*PY)))]};
+P.onpointerdown=e=>{e.preventDefault();P.setPointerCapture(e.pointerId);const used=[...fing.values()],i=[0,1,2,3].find(k=>!used.includes(k));if(i===undefined)return;fing.set(e.pointerId,i);const p=at(e);audio().then(()=>{if(!on)run(true);send('touch',i,...p,true);if(!fing.has(e.pointerId))send('lift',i)})};
+P.onpointermove=e=>{const i=fing.get(e.pointerId);if(i!==undefined)send?.('touch',i,...at(e),false)};
+P.onpointerup=P.onpointercancel=e=>{const i=fing.get(e.pointerId);if(i!==undefined){fing.delete(e.pointerId);send?.('lift',i)}};
+addEventListener('keydown',e=>{if(e.metaKey||e.ctrlKey||e.altKey||e.repeat)return;const k=e.key.toLowerCase();if(k===' '&&!/BUTTON/.test(e.target.tagName)){e.preventDefault();run(!on)}else if(k==='r')$('go').click();else if(k==='z')$('undo').click();else if('1234'.includes(k)){S.n=+k;sel=Math.min(sel,S.n-1);sync();say(S.name,about());push()}});
+
+// ---- とっておく ----
+let slots=Array(6).fill(null);const KEY='shishin-1';try{const d=JSON.parse(localStorage.getItem(KEY)||'null');if(Array.isArray(d?.slots))slots=d.slots.slice(0,6)}catch{}
+function save(){try{localStorage.setItem(KEY,JSON.stringify({slots}))}catch{}}
+function shelf(){$('keep').replaceChildren(...[0,1,2,3,4,5].map(i=>{const b=document.createElement('button'),s=slots[i];b.id='slot-'+i;b.textContent=s?s.name:'空き';b.style.opacity=s?1:.55;let t,held=false;b.onpointerdown=()=>{held=false;t=setTimeout(()=>{if(slots[i]){held=true;slots[i]=null;save();shelf();say('空にしました','枠'+(i+1))}},650)};b.onpointerup=b.onpointerleave=()=>clearTimeout(t);b.onclick=async()=>{if(held)return;if(slots[i]){await audio();change(slots[i]);if(!on)run(true)}else{slots[i]=copy(S);save();shelf();say(S.name,'枠'+(i+1)+'に入れました')}};return b}))}
+
+// ---- 音を入れる ----
+$('src-b').onclick=()=>{const v=$('src').hidden;$('src').hidden=!v;$('src-b').setAttribute('aria-expanded',v);size()};
+function put(a,sr,name){let pk=0;for(const v of a)pk=Math.max(pk,Math.abs(v));if(pk<.003)return say('音がありません','もう一度入れてください');mono=a.map(v=>v*.8/pk);sr0=sr;O.clearRect(0,0,W,H);paint();load();push(true);$('src').hidden=true;$('src-b').setAttribute('aria-expanded',false);size();say(name,(a.length/sr).toFixed(1)+'秒を紙に刻みました')}
+async function toMono(b){const a=await AC.decodeAudioData(b),n=Math.min(a.length,a.sampleRate*60),o=new Float32Array(n);for(let c=0;c<a.numberOfChannels;c++){const d=a.getChannelData(c);for(let i=0;i<n;i++)o[i]+=d[i]/a.numberOfChannels}return[o,a.sampleRate]}
+$('f-audio').onclick=$('f-photo').onclick=()=>{audio()};
+$('f-audio').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;say('読み込み中',f.name);try{await audio();const[a,r]=await toMono(await f.arrayBuffer());put(a,r,f.name.replace(/\.[^.]+$/,'').slice(0,18))}catch(x){console.error(x);say('開けませんでした','MP3・WAV・M4Aで試してください')}};
+$('f-photo').onchange=async e=>{const f=e.target.files[0];e.target.value='';if(!f)return;say('読み取り中','こえがみの音を探しています');await wait(40);const u=URL.createObjectURL(f);try{const i=new Image;i.src=u;await i.decode();const z=Math.min(1,Math.sqrt(16e6/(i.naturalWidth*i.naturalHeight))),w=Math.round(i.naturalWidth*z),h=Math.round(i.naturalHeight*z),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.drawImage(i,0,0,w,h);const d=x.getImageData(0,0,w,h).data,q=new Uint8Array(w*h);for(let k=0;k<q.length;k++)q[k]=(d[k*4]+d[k*4+1]*2+d[k*4+2])>>2;const r=PC.read(q,w,h);await audio();put(r.pcm,r.fs,'紙から')}catch(x){console.info(String(x.message));say('読めませんでした','こえがみの紙を、四隅の四角が全部入るように撮った写真を選んでください')}URL.revokeObjectURL(u)};
+$('demo').onclick=async()=>{const a=sample();put(a,sr0,'見本')};
+let mic=null;$('rec').onclick=async()=>{if(mic)return mic.stop();await audio();if(on)await run(false);use('play-and-record');let st;try{st=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:true}})}catch(e){use('playback');return say('マイクを使えません','ブラウザで許可するか、音のファイルを選んでください')}
+ const m=new MediaRecorder(st),c=[],t0=Date.now(),L=$('rec').querySelector('span');mic=m;m.ondataavailable=e=>e.data.size&&c.push(e.data);const iv=setInterval(()=>{const s=(Date.now()-t0)/1000;L.textContent='止める '+Math.floor(s)+'秒';if(s>30&&m.state==='recording')m.stop()},200);
+ m.onstop=async()=>{clearInterval(iv);mic=null;st.getTracks().forEach(t=>t.stop());use('playback');L.textContent='声を録音';try{const[a,r]=await toMono(await new Blob(c,{type:m.mimeType}).arrayBuffer());let pk=0;for(const v of a)pk=Math.max(pk,Math.abs(v));let i=0,j=a.length-1;while(i<j&&Math.abs(a[i])<pk*.06)i++;while(j>i&&Math.abs(a[j])<pk*.04)j--;put(a.slice(Math.max(0,i-r*.02|0),Math.min(a.length,j+r*.15|0)),r,'録音')}catch(x){console.error(x);say('録音を読めませんでした','もう一度試してください')}};m.start();say('録音中','声でも、机を叩く音でも。30秒まで')};
+
+// ---- 演奏を録る ----
+let DL=null;const own=!window.claude;window.claude?.use?.('downloads').then(d=>DL=d).catch(()=>{});
+$('cap').onclick=async()=>{const L=$('cap').querySelector('span');if(!cap){await audio();cap=[];cap.t=setTimeout(()=>cap&&$('cap').click(),3e5);send('rec',true);L.textContent='録り終える';$('cap').querySelector('circle').setAttribute('fill','#d3203a');if(!on)run(true);return}
+ const c=cap;clearTimeout(c.t);send('rec',false);cap=null;L.textContent='演奏を録る';$('cap').querySelector('circle').removeAttribute('fill');const n=c.reduce((s,b)=>s+b[0].length,0);if(!n)return;const v=new DataView(new ArrayBuffer(44+n*4)),w=(o,s)=>[...s].forEach((q,i)=>v.setUint8(o+i,q.charCodeAt(0))),sr=AC.sampleRate;w(0,'RIFF');v.setUint32(4,36+n*4,true);w(8,'WAVEfmt ');v.setUint32(16,16,true);v.setUint16(20,1,true);v.setUint16(22,2,true);v.setUint32(24,sr,true);v.setUint32(28,sr*4,true);v.setUint16(32,4,true);v.setUint16(34,16,true);w(36,'data');v.setUint32(40,n*4,true);let o=44;for(const[l,r]of c)for(let i=0;i<l.length;i++){v.setInt16(o,l[i]*32767,true);v.setInt16(o+2,r[i]*32767,true);o+=4}
+ const b=new Blob([v],{type:'audio/wav'}),name='紙針_'+S.name+'.wav';if(own){const a=document.createElement('a');a.href=URL.createObjectURL(b);a.download=name;a.click();return}if(!DL)return say('保存できません','この画面では保存が使えません');try{await DL.save({filename:name,data:b});say(S.name,'演奏を保存しました')}catch(e){say('保存されませんでした','もう一度録ってください')}};
+
+// ---- 始まり ----
+const hot=window.claude?.hot;hot?.snapshot?.(()=>({S,sel}));
+const boot=d=>{if(d?.S){S={...S,...d.S};sel=d.sel||0}mono=sample();sync();shelf();size();requestAnimationFrame(frame)};const ro=new ResizeObserver(size);ro.observe(P);hot?.ready?hot.ready(boot):boot(hot?.data);
+}
+</script></body></html>
