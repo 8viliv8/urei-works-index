@@ -96,7 +96,7 @@ const crc=b=>{let c=0x5a;for(const v of b){c^=v?0x80:0;c=c&0x80?(c<<1^0x07)&255:
 const bitsOf=(v,n)=>Array.from({length:n},(_,i)=>v>>(n-1-i)&1);
 function meta(m,rows,v=7){const b=[...bitsOf(v,4),...bitsOf(m,2),...bitsOf(rows,8)];return[...b,...bitsOf(crc(b),8)]}
 const MX=34.6,MC=3.2,MY=279.5,MH=4;
-function plan(x,m,look='plain'){if(look==='grain')return grains(x,GSPEC[m]?m:3);const g=geo(m),sig=new Float32Array(g.data*g.hop+g.n),k=g.data,used=Math.min(k,Math.max(1,Math.ceil((x.length-(g.n-g.hop))/g.hop)));  // used = 音が入っている行数
+function plan(x,m,look='plain'){if(LOOKS[look].grain){const P=grains(x,GSPEC[m]?m:3,LOOKS[look].tone?9:8);P.look=look;return P}const g=geo(m),sig=new Float32Array(g.data*g.hop+g.n),k=g.data,used=Math.min(k,Math.max(1,Math.ceil((x.length-(g.n-g.hop))/g.hop)));  // used = 音が入っている行数
  sig.set(prepare(x,m).subarray(0,sig.length));const rows=Array.from({length:total(k)},()=>new Float32Array(g.n));rows[0]=chirp(g);for(const r of clocks(k))rows[r]=clock(g);
  for(let i=0;i<k;i++){rows[rowOf(i)].set(sig.subarray(i*g.hop,i*g.hop+g.n))}
  const rects=[];for(const[x,y]of MARK){for(const[s,c]of[[9.1,0],[6.5,1],[3.9,0]])rects.push([x-s/2,y-s/2,s,s,c])}
@@ -132,15 +132,60 @@ const GSPEC={3:{Q:1.25,GC:138,GR:192,GF:5500,GB:2500},0:{Q:.8,GC:216,GR:300,GF:1
 const gsec=m=>{const{GR,GC,GF}=GSPEC[m];return(GR-2)*GC*2/GF},turn=Int8Array.from({length:300*216*2},(()=>{let z=9;return()=>(z=z*16807%2147483647)&64?1:-1})());
 const cellOf=({Q,GC})=>(r,c)=>[X0+(LEN-(GC+.5)*Q)/2+(c+.5+(r&1)*.5)*Q,Y0+(r+.5)*Q];
 function resamp(x,f0,f1){const n=Math.floor(x.length*f1/f0),o=new Float32Array(n),r=f0/f1;for(let i=0;i<n;i++){const p=i*r,k=Math.floor(p);let s=0,w=0;for(let j=k-9;j<=k+10;j++){const d=p-j,a=Math.PI*d,u=.5+.5*Math.cos(a/10.5),v=(Math.abs(d)<1e-6?1:Math.sin(a)/a)*u;w+=v;if(j>=0&&j<x.length)s+=x[j]*v}o[i]=s/w}return o}
-function grains(x,m){const{Q,GC,GR,GF,GB}=GSPEC[m],cell=cellOf(GSPEC[m]),y=resamp(band(prepare(x,m),130,GB),FS,GF),N=(GR-2)*GC*2,used=Math.min(GR-2,Math.max(1,Math.ceil(y.length/GC/2))),rects=[],dots=[],K=LOOKS.photo;
+function grains(x,m,ver){const{Q,GC,GR,GF,GB}=GSPEC[m],cell=cellOf(GSPEC[m]),y=resamp(band(prepare(x,m),130,GB),FS,GF),N=(GR-2)*GC*2,used=Math.min(GR-2,Math.max(1,Math.ceil(y.length/GC/2))),rects=[],dots=[],K=LOOKS.photo;
  for(const[x,y]of MARK)for(const[s,c]of[[9.1,0],[6.5,1],[3.9,0]])rects.push([x-s/2,y-s/2,s,s,c]);
- meta(m,m?used:Math.ceil(used/2),8).forEach((b,i)=>rects.push([MX+(i*2+(b?0:1))*MC,MY,MC,MH,0]));qr(rects);
+ meta(m,m?used:Math.ceil(used/2),ver).forEach((b,i)=>rects.push([MX+(i*2+(b?0:1))*MC,MY,MC,MH,0]));qr(rects);
  for(let r=0;r<GR;r++)for(let c=0;c<GC;c++){const[a,b]=cell(r,c),i=((r-2)*GC+c)*2,k=K.at(a,b),t=pic?(k&15)/(NT-1):.35,v=j=>{const s=i<0?0:Math.max(-1,Math.min(1,y[i+j]||0));return Math.sign(s)*Math.abs(s)**CP*turn[r*GC*2+c*2+j]*GA*Q};dots.push([a+v(0),b+v(1),Q*Math.sqrt(R0*R0+(R1*R1-R0*R0)*t),K.ink(k)])}
  return{g:{...geo(m),sec:gsec(m)},m,GC,rects,rows:[],k:GR-2,look:'grain',dots}}
-LOOKS.grain={...LOOKS.photo,grain:true};
+LOOKS.grain={...LOOKS.photo,grain:true};LOOKS.tone={...LOOKS.grain,tone:true};
+// ===== 高画質:写真を連続階調のまま敷き、粒は「周りより少し暗い点」として重ねる =====
+// 写真の模様が粒の重心を動かす分は、読み取り側と同じ計算(centroid)で先に測り、粒の位置で打ち消す。
+let HI=null,hiV=0;const setHi=c=>{HI=c;hiV++;levels(c)};
+// 暗い・眠い写真だけ、明るさをゆるく補正する
+function levels(c){const s=scratch(120,166),x=s.getContext('2d');x.drawImage(c,0,0,120,166);const d=x.getImageData(0,0,120,166).data,L=[];for(let i=0;i<d.length;i+=4)L.push((d[i]+2*d[i+1]+d[i+2])/1020);L.sort((a,b)=>a-b);const at=p=>L[Math.floor(p*(L.length-1))],a=Math.min(.12,at(.01)*.8),b=Math.max(a+.25,Math.min(1,at(.995))),m=Math.max(.03,(at(.5)-a)/(b-a)),g=m<.36?Math.max(.5,Math.log(.36)/Math.log(m)):1;for(let i=0;i<256;i++){const v=Math.min(1,Math.max(0,(i/255-a)/(b-a)))**g;T8[i]=v<=.04045?v/12.92:((v+.055)/1.055)**2.4}}
+// 窓の外周から背景の傾きを引き、残った暗い所の重心を出す。印刷側と読み取り側で共用
+const rings={};
+function centroid(w,V){const R=rings[V]??=(()=>{const i=[],x=[],y=[];let sx=0;for(let b=0;b<V;b++)for(let a=0;a<V;a++){const u=(a+.5)/V-.5,v=(b+.5)/V-.5;if(Math.hypot(u,v)>.44){i.push(b*V+a);x.push(u);y.push(v);sx+=u*u}}return{i,x,y,sx}})();
+ let m=0,a=0,b=0;const n=R.i.length;for(let k=0;k<n;k++){const v=w[R.i[k]];m+=v;a+=v*R.x[k];b+=v*R.y[k]}m/=n;a/=R.sx;b/=R.sx;let hi=0;const S=new Float32Array(V*V);for(let j=0;j<V;j++)for(let i=0;i<V;i++){const u=(i+.5)/V-.5,v=(j+.5)/V-.5,s=m+a*u+b*v-w[j*V+i];S[j*V+i]=s;if(s>hi&&u*u+v*v<.17)hi=s}
+ if(hi<.035)return null;const cut=hi*.3;let q=0,sx=0,sy=0;for(let j=0;j<V;j++)for(let i=0;i<V;i++){const u=(i+.5)/V-.5,v=(j+.5)/V-.5,s=S[j*V+i]-cut;if(s>0&&u*u+v*v<.23){q+=s;sx+=s*u;sy+=s*v}}return q?[sx/q,sy/q]:null}
+// PRINT=印刷・画面(音を優先) SEND=画像で送る(写真を濃く)
+const PRINT={C:.55,Cd:.42,r:.27,rd:.31},SEND={C:.45,Cd:.35,r:.29,rd:.32},SMALL={C:.7,Cd:.5,r:.28,rd:.32},TP={...PRINT};  // SMALL=2L以下の印刷
+const T8=Float32Array.from({length:256},(_,i)=>{const v=i/255;return v<=.04045?v/12.92:((v+.055)/1.055)**2.4}),TE=Float32Array.from({length:4097},(_,i)=>{const v=i/4096;return v<=.0031308?v*12.92:1.055*v**(1/2.4)-.055}),T2=Float32Array.from({length:4097},(_,i)=>(i/4096)**2.2),TG=Float32Array.from({length:4097},(_,i)=>(i/4096)**.8);
+const tenc=v=>TE[v<=0?0:v>=1?4096:v*4096+.5|0],tlum=(a,b,c)=>T2[(tenc(a)+2*tenc(b)+tenc(c))*1024+.5|0];
+const px3=new Float32Array(8);   // [t+C*cov, C, 半径比, y0, R,G,B]
+function tonePix(r,g,b){const R=T8[r],G=T8[g],B=T8[b],y=Math.max(.002,.25*R+.5*G+.25*B),q=TG[y*4096|0],u=Math.min(1,q/.6),C=TP.Cd+(TP.C-TP.Cd)*u,rr=TP.rd+(TP.r-TP.rd)*u,cv=Math.PI*rr*rr,lo=TP.Cd*(1-Math.PI*TP.rd*TP.rd)+.004,hi=1-TP.C*Math.PI*TP.r*TP.r,t=Math.max(C*(1-cv)+.002,lo+(hi-lo)*q);px3[0]=t+C*cv;px3[1]=C;px3[2]=rr;px3[3]=y;px3[4]=R;px3[5]=G;px3[6]=B}
+const cl=new Float32Array(3);
+function toneCol(yy){const y0=px3[3];let k=Math.min(1.6,yy/y0);for(let i=4;i<7;i++){const e=(px3[i]-y0)*k;if(yy+e<0)k*=yy/-e;else if(yy+e>1)k*=(1-yy)/e}if(k<0)k=0;let a=yy+(px3[4]-y0)*k,b=yy+(px3[5]-y0)*k,c=yy+(px3[6]-y0)*k,q=yy/Math.max(1e-4,tlum(a,b,c));if(q>1){let top=1/Math.max(a,b,c,1e-4);if(q>top){a=(a+yy)/2;b=(b+yy)/2;c=(c+yy)/2;top=1/Math.max(a,b,c,1e-4);q=Math.min(yy/tlum(a,b,c),top)}}cl[0]=a*q;cl[1]=b*q;cl[2]=c*q}
+const scratch=(w,h)=>{const c=document.createElement('canvas');c.width=w;c.height=h;return c};
+// 写真(HI)の y0..y1 mm を w×h の画素で取り出す
+function hiBand(x0,x1,y0,y1,w,h){const c=scratch(w,h),x=c.getContext('2d',{willReadFrequently:true});x.fillStyle='#999';x.fillRect(0,0,w,h);x.imageSmoothingQuality='high';if(HI){const sx=HI.width/LEN,sy=HI.height/YH;x.setTransform(w/(x1-x0)/sx,0,0,h/(y1-y0)/sy,-x0*w/(x1-x0),-y0*h/(y1-y0));x.drawImage(HI,0,0)}const d=x.getImageData(0,0,w,h).data;c.width=0;return d}
+function stamp(ink,w,h,ppm,oy,ox,rad,dots,i0,i1,off){const aa=1/ppm;for(let i=i0;i<i1;i++){const x=(off?off[i*2]:dots[i][0]-X0)*ppm-ox,y=(off?off[i*2+1]:dots[i][1]-Y0)*ppm-oy,R=.36*(off?off.Q:dots.Q)*ppm+1,a=Math.max(0,x-R|0),b=Math.min(w-1,x+R|0),c=Math.max(0,y-R|0),d=Math.min(h-1,y+R|0);for(let v=c;v<=d;v++)for(let u=a;u<=b;u++){const k=v*w+u,q=(rad[k]-Math.hypot(u+.5-x,v+.5-y)/ppm)/aa+.5;if(q>ink[k])ink[k]=q>1?1:q}}}
+let solved={};
+function toneSolve(P){const{Q,GC,GR}=GSPEC[P.m],n=GR*GC;let sig=hiV*31+P.m+(TP.C*1000|0);for(let i=0;i<n;i+=7)sig=(sig*33+(P.dots[i][0]*4096|0)*3+(P.dots[i][1]*4096|0))%2147483647;if(solved.sig===sig)return solved.D;
+ const cell=cellOf(GSPEC[P.m]),D=new Float32Array(n*2),p=8/Q*(P.m?1.25:1),w=Math.round(LEN*p),BR=16,MG=2,V=12,W=new Float32Array(V*V),sg=.13*Math.min(1,Q/1.1)*p,KR=Math.ceil(sg*2.5),K=Float32Array.from({length:KR*2+1},(_,i)=>Math.exp(-((i-KR)**2)/2/sg/sg)),KS=K.reduce((a,b)=>a+b);K.forEach((v,i)=>K[i]=v/KS);
+ for(let r0=0;r0<GR;r0+=BR){const a=Math.max(0,r0-MG),b=Math.min(GR,r0+BR+MG),y0=Math.floor(a*Q*p),y1=Math.min(Math.round(YH*p),Math.ceil(b*Q*p)),h=y1-y0,d=hiBand(0,LEN,y0/p,y1/p,w,h),A=new Float32Array(w*h),B=new Float32Array(w*h),R=new Float32Array(w*h);
+  for(let i=0;i<w*h;i++){tonePix(d[i*4],d[i*4+1],d[i*4+2]);R[i]=px3[2]*Q;toneCol(px3[0]);A[i]=tlum(cl[0],cl[1],cl[2]);toneCol(Math.max(0,px3[0]-px3[1]));B[i]=tlum(cl[0],cl[1],cl[2])}
+  const m=(b-a)*GC,pos=new Float32Array(m*2),tgt=new Float32Array(m*2);pos.Q=Q;for(let i=0;i<m;i++){const g=P.dots[a*GC+i];pos[i*2]=g[0]-X0;pos[i*2+1]=g[1]-Y0;const[cx,cy]=cell(a+(i/GC|0),i%GC);tgt[i*2]=(g[0]-cx)/Q;tgt[i*2+1]=(g[1]-cy)/Q}const o0=pos.slice();
+  const ink=new Float32Array(w*h),T=new Float32Array(w*h),Z=new Float32Array(w*h);
+  for(let it=0;it<5;it++){ink.fill(0);stamp(ink,w,h,p,y0,0,R,null,0,m,pos);for(let i=0;i<w*h;i++)ink[i]=A[i]+(B[i]-A[i])*ink[i];
+   for(let y=0;y<h;y++)for(let x=0;x<w;x++){let v=0;for(let k=-KR;k<=KR;k++)v+=K[k+KR]*ink[y*w+(x+k<0?0:x+k>=w?w-1:x+k)];T[y*w+x]=v}
+   for(let y=0;y<h;y++)for(let k=-KR;k<=KR;k++){const f=K[k+KR],s=(y+k<0?0:y+k>=h?h-1:y+k)*w,o=y*w;if(k===-KR)for(let x=0;x<w;x++)Z[o+x]=f*T[s+x];else for(let x=0;x<w;x++)Z[o+x]+=f*T[s+x]}
+   for(let i=0;i<m;i++){const[cx,cy]=cell(a+(i/GC|0),i%GC);for(let j=0;j<V;j++)for(let k=0;k<V;k++){const X=Math.min(w-1.01,Math.max(0,(cx-X0+((k+.5)/V-.5)*Q)*p-.5)),Y=Math.min(h-1.01,Math.max(0,(cy-Y0+((j+.5)/V-.5)*Q)*p-.5-y0)),x=X|0,y=Y|0,u=X-x,v=Y-y,q=y*w+x;W[j*V+k]=(Z[q]*(1-u)+Z[q+1]*u)*(1-v)+(Z[q+w]*(1-u)+Z[q+w+1]*u)*v}
+    const c=centroid(W,V);if(!c)continue;for(let e=0;e<2;e++){const l=.09*Q;pos[i*2+e]=Math.max(o0[i*2+e]-l,Math.min(o0[i*2+e]+l,pos[i*2+e]+.8*Q*(tgt[i*2+e]-c[e])))}}}
+  for(let r=r0;r<Math.min(GR,r0+BR);r++)for(let c=0;c<GC;c++){const i=(r-a)*GC+c,k=r*GC+c;D[k*2]=pos[i*2]+X0;D[k*2+1]=pos[i*2+1]+Y0}}
+ solved={sig,D};return D}
+// ctx は平行移動だけがかかっている前提。帯ごとに描くので大きな紙でもメモリを使いすぎない
+function toneDraw(ctx,P,S){Object.assign(TP,P.tp||PRINT);const{Q,GC,GR}=GSPEC[P.m],D=P.fast?null:toneSolve(P),t=ctx.getTransform(),dots=D?Array.from({length:GR*GC},(_,i)=>[D[i*2],D[i*2+1]]):P.dots.slice();dots.Q=Q;
+ const L=Math.round(X0*S+t.e),R=Math.round((X0+LEN)*S+t.e),top=Math.round(Y0*S+t.f),bot=Math.round((Y0+YH)*S+t.f),w=R-L,ox=(L-t.e)-X0*S;
+ for(let y=top;y<bot;y+=192){const h=Math.min(192,bot-y),oy=(y-t.f)-Y0*S,d=hiBand(ox/S,(ox+w)/S,oy/S,(oy+h)/S,w,h),n=w*h,rad=new Float32Array(n),ink=new Float32Array(n);for(let i=0;i<n;i++){tonePix(d[i*4],d[i*4+1],d[i*4+2]);rad[i]=px3[2]*Q}
+  const a=Math.max(0,Math.floor(oy/S/Q)-1),b=Math.min(GR,Math.ceil((oy+h)/S/Q)+1);stamp(ink,w,h,S,oy,ox,rad,dots,a*GC,b*GC,null);
+  for(let i=0;i<n;i++){tonePix(d[i*4],d[i*4+1],d[i*4+2]);toneCol(Math.max(0,px3[0]-px3[1]*ink[i]));d[i*4]=255*tenc(cl[0])+.5;d[i*4+1]=255*tenc(cl[1])+.5;d[i*4+2]=255*tenc(cl[2])+.5;d[i*4+3]=255}
+  ctx.putImageData(new ImageData(d,w,h),L,y)}}
+async function toneJpeg(P){const p=15.7,c=scratch(Math.round(LEN*p),Math.round(YH*p)),x=c.getContext('2d');x.translate(-X0*p,-Y0*p);toneDraw(x,P,p);const b=await new Promise(r=>c.toBlob(r,'image/jpeg',.96)),o={w:c.width,h:c.height,jpg:new Uint8Array(await b.arrayBuffer()),x:X0,y:Y0,mmw:LEN,mmh:YH};c.width=0;return o}
+
 function readGrains(G,W,H,L,px){const S0=GSPEC[L.m];if(!S0)throw new Error('code');const{Q,GC,GR,GF,GB}=S0,cell=cellOf(S0),h=L.h,[a0,b0]=h(100,140),[a1,b1]=h(110,140),ppm=Math.hypot(a1-a0,b1-b0)/10,V=Math.max(9,Math.min(20,Math.ceil(Q*ppm*1.25))),U=new Float32Array(GR*GC*2),ok=new Uint8Array(GR*GC),Dx=new Float32Array(GC),Dy=new Float32Array(GC),w=new Float32Array(V*V);
  const one=(r,c,dx,dy)=>{const[x,y]=cell(r,c),o=h(x+dx-Q/2,y+dy-Q/2),e=h(x+dx+Q/2,y+dy-Q/2),f=h(x+dx-Q/2,y+dy+Q/2),ex=(e[0]-o[0])/V,ey=(e[1]-o[1])/V,fx=(f[0]-o[0])/V,fy=(f[1]-o[1])/V;let hi=0,lo=1;for(let j=0;j<V;j++)for(let i=0;i<V;i++){const v=px(o[0]+(i+.5)*ex+(j+.5)*fx,o[1]+(i+.5)*ey+(j+.5)*fy);w[j*V+i]=v;if(v>hi)hi=v;if(v<lo)lo=v}
-  if(hi-lo<.045)return null;const cut=lo+(hi-lo)*.72;let m=0,sx=0,sy=0;for(let j=0;j<V;j++)for(let i=0;i<V;i++){const v=cut-w[j*V+i];if(v>0){m+=v;sx+=v*(i+.5);sy+=v*(j+.5)}}return[(sx/m/V-.5)*Q,(sy/m/V-.5)*Q]};
+  if(L.v===9){const q=centroid(w,V);return q&&[q[0]*Q,q[1]*Q]}if(hi-lo<.045)return null;const cut=lo+(hi-lo)*.72;let m=0,sx=0,sy=0;for(let j=0;j<V;j++)for(let i=0;i<V;i++){const v=cut-w[j*V+i];if(v>0){m+=v;sx+=v*(i+.5);sy+=v*(j+.5)}}return[(sx/m/V-.5)*Q,(sy/m/V-.5)*Q]};
  const ex=new Float32Array(GC),ey=new Float32Array(GC),box=(a,v,n)=>{const o=new Float32Array(n),A=new Float64Array(n+1),B=new Float64Array(n+1);for(let i=0;i<n;i++){A[i+1]=A[i]+a[i];B[i+1]=B[i]+v[i]}for(let i=0;i<n;i++){const l=Math.max(0,i-10),r=Math.min(n,i+11);o[i]=(A[r]-A[l])/(B[r]-B[l]+1)}return o};
  for(let r=0;r<GR;r++)for(let t=0;t<(r?2:4);t++){const val=new Uint8Array(GC);for(let c=0;c<GC;c++){const p=one(r,c,Dx[c],Dy[c]);val[c]=p?1:0;ex[c]=p?p[0]:0;ey[c]=p?p[1]:0;const i=(r*GC+c)*2;ok[r*GC+c]=val[c];U[i]=Dx[c]+ex[c];U[i+1]=Dy[c]+ey[c]}
   const one1=new Uint8Array(GC).fill(1),a=box(box(ex,val,GC),one1,GC),b=box(box(ey,val,GC),one1,GC),g=t<(r?1:3)?.75:0;for(let c=0;c<GC;c++){Dx[c]+=a[c]*g;Dy[c]+=b[c]*g}}
@@ -153,19 +198,19 @@ function readGrains(G,W,H,L,px){const S0=GSPEC[L.m];if(!S0)throw new Error('code
  const used=Math.max(1,Math.min(L.m?L.k:L.k*2,GR-2)),st=GC*2/GF*FS;if(used<GR-2)x=x.slice(0,Math.min(x.length,used*st|0));for(let i=0;i<Math.min(300,x.length);i++)x[x.length-1-i]*=i/300;let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));if(pk)x=x.map(v=>v*.9/pk);for(let k=0;k<GR-2;k++)start.push(Math.round(k*st));
  const nz=Math.sqrt(cal/(4*GC))/(GA*Q);return{pcm:x,fs:FS,m:L.m,k:Math.min(used,GR-2),fit:Math.max(0,1-nz*.8),snr:-20*Math.log10(nz+1e-3)+3,weak:bad/N,ppm,start,hop:st,n:Math.round(st),pos,h,grain:true}}
 function draw(ctx,P,S){ctx.fillStyle='#fff';ctx.fillRect(0,0,210*S,297*S);for(const[x,y,w,h,c]of P.rects){ctx.fillStyle=c?'#fff':'#000';ctx.fillRect(x*S,y*S,w*S,h*S)}
- if(P.dots)for(const[x,y,r,k]of P.dots){ctx.fillStyle=k;ctx.beginPath();ctx.arc(x*S,y*S,r*S,0,7);ctx.fill()}
+ if(P.look==='tone')toneDraw(ctx,P,S);else if(P.dots)for(const[x,y,r,k]of P.dots){ctx.fillStyle=k;ctx.beginPath();ctx.arc(x*S,y*S,r*S,0,7);ctx.fill()}
  for(let r=0;r<P.rows.length;r++)runs(P,r,(ink,Q)=>{ctx.fillStyle=ink;ctx.beginPath();Q.forEach(([x,y],i)=>i?ctx.lineTo(x*S,y*S):ctx.moveTo(x*S,y*S));ctx.fill()})}
 async function deflate(u){if(!self.CompressionStream)return null;return new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new CompressionStream('deflate'))).arrayBuffer())}
 // label: {w,h,data(RGB),x,y,mmw,mmh}
-async function pdf(P,labels,[pw,ph]=[210,297]){const K=Math.min(pw/210,ph/297),ox=(pw-210*K)/2,oy=(ph-297*K)/2;const enc=new TextEncoder(),U=200,f=v=>Math.round(v*U);let s=[`${K} 0 0 ${K} ${ox*72/25.4} ${oy*72/25.4} cm\n`,`q ${72/25.4/U} 0 0 ${-72/25.4/U} 0 ${297/25.4*72} cm\n`];
+async function pdf(P,labels,[pw,ph]=[210,297]){if(P.look==='tone'){labels=[await toneJpeg(P),...labels];P={...P,dots:null}}const K=Math.min(pw/210,ph/297),ox=(pw-210*K)/2,oy=(ph-297*K)/2;const enc=new TextEncoder(),U=200,f=v=>Math.round(v*U);let s=[`${K} 0 0 ${K} ${ox*72/25.4} ${oy*72/25.4} cm\n`,`q ${72/25.4/U} 0 0 ${-72/25.4/U} 0 ${297/25.4*72} cm\n`];
  for(const[x,y,w,h,c]of P.rects)s.push(`${c} g ${f(x)} ${f(y)} ${f(w)} ${f(h)} re f\n`);s.push('0 g\n');
  const rgb=c=>[1,3,5].map(i=>(parseInt(c.slice(i,i+2),16)/255).toFixed(3)).join(' ');let last='';if(P.dots){s.push('1 J\n');for(const[x,y,r,k]of P.dots){if(k!==last)s.push(rgb(last=k)+' RG\n');s.push(`${f(r*2)} w ${f(x)} ${f(y)} m ${f(x)+1} ${f(y)} l S\n`)}}for(let r=0;r<P.rows.length;r++)runs(P,r,(ink,Q)=>{if(ink!==last)s.push(rgb(last=ink)+' rg\n');Q.forEach(([x,y],i)=>s.push(f(x)+' '+f(y)+(i?' l\n':' m\n')));s.push('h f\n')});s.push('Q\n');
  const mm=72/25.4;labels.forEach((l,i)=>s.push(`q ${l.mmw*mm} 0 0 ${l.mmh*mm} ${l.x*mm} ${(297-l.y-l.mmh)*mm} cm /I${i} Do Q\n`));
  const out=[];let pos=0;const off=[];const w=b=>{if(typeof b==='string')b=enc.encode(b);out.push(b);pos+=b.length};
- const obj=async(n,d,st)=>{off[n]=pos;w(n+' 0 obj\n');if(st){const z=await deflate(st);const b=z||st;w(`<<${d}${z?'/Filter/FlateDecode':''}/Length ${b.length}>>\nstream\n`);w(b);w('\nendstream')}else w(d);w('\nendobj\n')};
+ const obj=async(n,d,st,raw)=>{off[n]=pos;w(n+' 0 obj\n');if(st){const z=raw?null:await deflate(st);const b=z||st;w(`<<${d}${z?'/Filter/FlateDecode':''}/Length ${b.length}>>\nstream\n`);w(b);w('\nendstream')}else w(d);w('\nendobj\n')};
  w('%PDF-1.4\n');await obj(1,'<</Type/Catalog/Pages 2 0 R/ViewerPreferences<</PrintScaling/None>>>>');await obj(2,'<</Type/Pages/Kids[3 0 R]/Count 1>>');
  await obj(3,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 ${pw*mm} ${ph*mm}]/Contents 4 0 R/Resources<</XObject<<${labels.map((_,i)=>`/I${i} ${5+i} 0 R`).join('')}>>>>>>`);
- await obj(4,'',enc.encode(s.join('')));for(let i=0;i<labels.length;i++){const l=labels[i];await obj(5+i,`/Type/XObject/Subtype/Image/Width ${l.w}/Height ${l.h}/ColorSpace/DeviceRGB/BitsPerComponent 8`,l.data)}
+ await obj(4,'',enc.encode(s.join('')));for(let i=0;i<labels.length;i++){const l=labels[i];await obj(5+i,`/Type/XObject/Subtype/Image/Width ${l.w}/Height ${l.h}/ColorSpace/DeviceRGB/BitsPerComponent 8${l.jpg?'/Filter/DCTDecode':''}`,l.jpg||l.data,!!l.jpg)}
  const n=5+labels.length,x=pos;w(`xref\n0 ${n}\n0000000000 65535 f \n`);for(let i=1;i<n;i++)w(String(off[i]).padStart(10,'0')+' 00000 n \n');w(`trailer<</Size ${n}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);
  return new Blob(out,{type:'application/pdf'})}
 
@@ -189,11 +234,11 @@ function locate(G,W,H,quick){let seen=0;
   Q.sort((a,b)=>b.A-a.A);
   for(const{q}of Q.slice(0,120))for(let r=0;r<4;r++){const h=homography(MARK,[0,1,2,3].map(i=>{const m=q[(i+r)%4];return[m.x,m.y]}));if(!h)continue;const b=[];
    for(let i=0;i<22;i++){let d=0;for(const e of[0,1])for(const u of[.3,.5,.7])for(const z of[.3,.5,.7]){const[x,y]=h(MX+(i*2+e+u)*MC,MY+z*MH);d+=(e?1:-1)*(G[(y|0)*W+(x|0)]||0)}b.push(d>0?1:0)}
-   const n=(s,l)=>b.slice(s,s+l).reduce((a,v)=>a*2+v,0);if((n(0,4)===7||n(0,4)===8)&&crc(b.slice(0,14))===n(14,8))return{h,v:n(0,4),m:n(4,2),k:n(6,8)}}}
+   const n=(s,l)=>b.slice(s,s+l).reduce((a,v)=>a*2+v,0);if(n(0,4)>6&&n(0,4)<10&&crc(b.slice(0,14))===n(14,8))return{h,v:n(0,4),m:n(4,2),k:n(6,8)}}}
  throw new Error(seen<4?'marks:'+seen:'code')}
 const LIN=new Float32Array(256).map((_,i)=>Math.pow(i/255,2.2));
 const sampler=(G,W,H)=>(x,y)=>{const i=x-.5|0,j=y-.5|0;if(i<0||j<0||i>=W-1||j>=H-1)return 1;const u=x-.5-i,v=y-.5-j,p=j*W+i;return(LIN[G[p]]*(1-u)+LIN[G[p+1]]*u)*(1-v)+(LIN[G[p+W]]*(1-u)+LIN[G[p+W+1]]*u)*v};
-function read(G,W,H){const L=locate(G,W,H);if(L.v===8)return readGrains(G,W,H,L,sampler(G,W,H));const g=geo(L.m),used=Math.max(1,Math.min(L.k,g.data));L.k=g.data;const R=total(L.k),h=L.h;
+function read(G,W,H){const L=locate(G,W,H);if(L.v>7)return readGrains(G,W,H,L,sampler(G,W,H));const g=geo(L.m),used=Math.max(1,Math.min(L.k,g.data));L.k=g.data;const R=total(L.k),h=L.h;
  const px=sampler(G,W,H);
  const[a0,b0]=h(100,140),[a1,b1]=h(110,140),ppm=Math.hypot(a1-a0,b1-b0)/10;
  // 左右の縦線で、行ごとの横ずれを測る
@@ -224,7 +269,7 @@ function read(G,W,H){const L=locate(G,W,H);if(L.v===8)return readGrains(G,W,H,L,
  x=curve(x,g.b,true);let pk=0;for(const v of x)pk=Math.max(pk,Math.abs(v));if(pk)x=x.map(v=>v*.9/pk);
  if(used<L.k){x=x.slice(0,Math.min(x.length,start[used-1]+n));const f=Math.min(400,x.length);for(let i=0;i<f;i++)x[x.length-1-i]*=i/f}
  return{pcm:x,fs:FS,m:L.m,k:L.k,snr:10*Math.log10(Math.max(1,sS/(sN+1e-12))),fit,weak:weak/(n*R),ppm,start,hop:g.hop,n,pos:Array.from({length:L.k},(_,k)=>pos[rowOf(k)]),h}}
-return{gsec,setPhoto,spot,inkOf,thOf,LOOKS,locate,FS,MODES,geo,plan,draw,pdf,read,prepare}})();
+return{setHi,TP,SEND,PRINT,SMALL,gsec,setPhoto,spot,inkOf,thOf,LOOKS,locate,FS,MODES,geo,plan,draw,pdf,read,prepare}})();
 // ===== 針の楽器のエンジン。紙 = 音を ROWS 行に折り畳んだもの。針 = 紙の上を動く読み取り位置 =====
 class Engine{
  constructor(sr){this.sr=sr;this.ROWS=44;this.buf=null;this.N=0;this.t=0;this.run=false;this.duck=0;this.ev=[];
